@@ -349,7 +349,7 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
   var RIC = null, ricErr = false, ricFiltro = 'tutte', ricCerca = '', ricAperta = null;
   var TIPI_RIC = ['PURE B', 'PURE', 'SPECIAL', 'ENJOY', 'B-LIGHT'];
   function caricaRicette() {
-    fetch('ricette.json?v=2', { cache: 'no-cache' }).then(function (x) { return x.json(); })
+    fetch('ricette.json?v=3', { cache: 'no-cache' }).then(function (x) { return x.json(); })
       .then(function (d) { RIC = d; if (vista === 'ricette') vistaRicette(); })
       .catch(function () { ricErr = true; if (vista === 'ricette') vistaRicette(); });
   }
