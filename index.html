@@ -87,7 +87,10 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
 .ric .chips button[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
 .ric input[type=search]{width:100%;font:inherit;font-size:.9em;padding:10px 12px;border:1px solid var(--line);border-radius:10px;min-height:48px;margin-bottom:6px}
 .ric h3{font-size:.85em;color:var(--red);margin:18px 0 6px;letter-spacing:.03em}
-.rvoce{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;font-size:.9em;color:var(--ink);padding:10px 0;min-height:48px}
+.rvoce{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;font-size:.9em;color:var(--ink);padding:10px 0;min-height:48px}
+.rvoce img,.rvoce .nofoto{display:block;width:56px;height:56px;border-radius:10px;object-fit:cover;flex:none;background:var(--grey)}
+.rvoce span{flex:1}
+.dett .hero{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;margin:4px 0 10px;background:var(--grey);display:block}
 .rvoce small{display:block;color:var(--soft);font-size:.75em;margin-top:2px}
 .dett h2{font-size:1.1em;margin:4px 0 10px;line-height:1.25}
 .dett h3{font-size:.85em;color:var(--red);margin:18px 0 6px;letter-spacing:.03em}
@@ -346,7 +349,7 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
   var RIC = null, ricErr = false, ricFiltro = 'tutte', ricCerca = '', ricAperta = null;
   var TIPI_RIC = ['PURE B', 'PURE', 'SPECIAL', 'ENJOY', 'B-LIGHT'];
   function caricaRicette() {
-    fetch('ricette.json?v=1', { cache: 'no-cache' }).then(function (x) { return x.json(); })
+    fetch('ricette.json?v=2', { cache: 'no-cache' }).then(function (x) { return x.json(); })
       .then(function (d) { RIC = d; if (vista === 'ricette') vistaRicette(); })
       .catch(function () { ricErr = true; if (vista === 'ricette') vistaRicette(); });
   }
@@ -382,7 +385,7 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
     if (ricAperta) {
       var r = RIC.filter(function (x) { return x.id === ricAperta; })[0];
       if (r) {
-        var h = '<div class="dett"><button type="button" class="indietro" id="ricIndietro">← Tutte le ricette</button><h2>' + esc(r.titolo) + '</h2>' + testoPosto(r);
+        var h = '<div class="dett"><button type="button" class="indietro" id="ricIndietro">← Tutte le ricette</button><h2>' + esc(r.titolo) + '</h2>' + (r.foto ? '<img class="hero" alt="' + esc(r.titolo) + '" src="foto/' + r.id + '.jpg">' : '') + testoPosto(r);
         h += '<h3>Ingredienti</h3><ul>' + r.ingredienti.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
         h += '<button type="button" class="ripri" id="ricSpesa" style="margin-top:10px">+ Aggiungi gli ingredienti alla spesa</button>';
         h += '<h3>Preparazione</h3><ol>' + r.passi.map(function (p) { return '<li>' + (p.t ? '<b>' + esc(p.t) + '</b><br>' : '') + esc(p.x) + '</li>'; }).join('') + '</ol>';
@@ -411,7 +414,7 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
         if (!per[r.sez]) { per[r.sez] = []; sez.push(r.sez); }
         per[r.sez].push(r);
       });
-      $('ricLista').innerHTML = sez.length ? sez.map(function (s) { return '<h3>' + esc(s) + '</h3>' + per[s].map(function (r) { return '<button type="button" class="rvoce" data-id="' + r.id + '">' + esc(r.titolo) + '<small>Al posto di: ' + esc(r.tipi.join(', ')) + (r.regola === 'carne_pesce' ? ' (solo pasti con carne o pesce)' : r.regola === 'uova' ? ' (solo pasti con uova)' : r.regola === 'max2mese' ? ' · max 2 volte al mese' : '') + '</small></button>'; }).join(''); }).join('') : '<p class="vuoto" style="padding:30px 0">Nessuna ricetta trovata.</p>';
+      $('ricLista').innerHTML = sez.length ? sez.map(function (s) { return '<h3>' + esc(s) + '</h3>' + per[s].map(function (r) { return '<button type="button" class="rvoce" data-id="' + r.id + '">' + (r.foto ? '<img loading="lazy" alt="" src="foto/' + r.id + 'p.jpg">' : '<i class="nofoto"></i>') + '<span>' + esc(r.titolo) + '<small>Al posto di: ' + esc(r.tipi.join(', ')) + (r.regola === 'carne_pesce' ? ' (solo pasti con carne o pesce)' : r.regola === 'uova' ? ' (solo pasti con uova)' : r.regola === 'max2mese' ? ' · max 2 volte al mese' : '') + '</small></span></button>'; }).join(''); }).join('') : '<p class="vuoto" style="padding:30px 0">Nessuna ricetta trovata.</p>';
       Array.prototype.forEach.call(document.querySelectorAll('.rvoce'), function (b) { b.onclick = function () { ricAperta = Number(b.getAttribute('data-id')); vistaRicette(); window.scrollTo(0, 0); }; });
     }
     Array.prototype.forEach.call(document.querySelectorAll('.ric .chips button'), function (b) { b.onclick = function () { ricFiltro = b.getAttribute('data-f'); vistaRicette(); }; });
