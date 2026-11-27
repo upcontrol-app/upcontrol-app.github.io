@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Il mio piano</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Il mio piano">
+<style>
+:root{color-scheme:light;--ink:#1a1a1a;--soft:#5e5e5e;--line:#dcdcdc;--red:#e0200b;--grey:#efefef;--bg:#ffffff;--fs:19px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:400 var(--fs)/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body.grande{--fs:23px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 16px 0}
+.top{display:flex;align-items:center;gap:10px}
+.top h1{font-size:1.15em;margin:0;flex:1;line-height:1.2}
+.top h1 small{display:block;font-size:.62em;color:var(--soft);font-weight:500}
+.cat{color:var(--red);font-weight:800;font-size:.8em;text-align:right}
+.aa{border:1px solid var(--line);background:var(--bg);border-radius:10px;min-width:48px;min-height:44px;font-size:.85em;font-weight:700;color:var(--ink)}
+nav{display:flex;gap:4px;margin-top:10px}
+nav button{flex:1;border:0;background:none;padding:12px 4px;font:inherit;font-size:.9em;font-weight:600;color:var(--soft);border-bottom:3px solid transparent;min-height:48px}
+nav button[aria-selected="true"]{color:var(--red);border-bottom-color:var(--red)}
+main{padding:16px;max-width:720px;margin:0 auto 60px}
+.giorni{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px}
+.giorni button{flex:1;min-width:46px;min-height:58px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font:inherit;font-size:.8em;color:var(--ink);line-height:1.1}
+.giorni button b{display:block;font-size:1.15em}
+.giorni button[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
+.giorni button.oggi:not([aria-pressed="true"]){border-color:var(--red);border-width:2px}
+.card{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.card h2{margin:0 0 4px;font-size:.72em;letter-spacing:.06em;color:var(--red);font-weight:800;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.card.piccola{background:var(--grey);border-color:var(--grey)}
+.tipo{display:inline-block;background:var(--grey);color:var(--ink);border-radius:6px;padding:1px 8px;font-size:.95em;letter-spacing:0;font-weight:700}
+.card p{margin:0}
+.sett h2{font-size:.85em;color:var(--red);margin:18px 0 8px;letter-spacing:.05em}
+.sett .r{display:grid;grid-template-columns:3.2em 1fr;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.sett .r .g{font-weight:800}
+.sett .r .tipo{font-size:.7em;margin-bottom:2px}
+.sett .r.oggi{background:#fff6f4}
+.info p,.info li{margin:0 0 10px}
+.info h3{font-size:.9em;margin:20px 0 8px;color:var(--red)}
+.tw{overflow-x:auto}
+.info table{border-collapse:collapse;width:100%;font-size:.8em}
+.info th,.info td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.info th{background:var(--grey)}
+.info td:first-child{font-weight:700}
+.disc{font-size:.75em;color:var(--soft)}
+.nota{background:var(--grey);border-left:4px solid var(--red);padding:10px 12px;border-radius:8px;margin-bottom:14px}
+.avviso{background:#fff6f4;border:1px solid #f3c4bb;border-radius:12px;padding:10px 12px;margin-bottom:14px;font-size:.85em}
+.vai{display:block;width:100%;text-align:left;background:#fff6f4;border:2px solid var(--red);border-radius:12px;padding:12px 14px;margin:0 0 14px;font:inherit;font-size:.9em;font-weight:700;color:var(--red);min-height:48px}
+.vuoto{text-align:center;color:var(--soft);padding:60px 20px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1 id="titolo">Il mio piano<small id="sotto">Caricamento…</small></h1><div class="cat" id="cat"></div><button class="aa" id="aa" type="button" aria-label="Ingrandisci il testo">A+</button></div>
+  <nav role="tablist" id="nav" hidden>
+    <button role="tab" data-v="giorno" aria-selected="true">Giorno</button>
+    <button role="tab" data-v="settimana" aria-selected="false">Settimana</button>
+    <button role="tab" data-v="info" aria-selected="false">Istruzioni</button>
+  </nav>
+</header>
+<main id="main"><div class="vuoto">Caricamento del tuo piano…</div></main>
+<script>
+(function () {
+  var GIORNI = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
+  var BREVI = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
+  var MOM = ['COLAZIONE', 'PRANZO', 'CENA'];
+  var NOMI = { COLAZIONE: 'Colazione', PRANZO: 'Pranzo', CENA: 'Cena' };
+  var P = null, prossimo = null, vista = 'giorno';
+  var oggi = (new Date().getDay() + 6) % 7, giorno = oggi;
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  function leggi(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function scrivi(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  if (leggi('pc_grande') === '1') document.body.classList.add('grande');
+  $('aa').onclick = function () { var g = document.body.classList.toggle('grande'); scrivi('pc_grande', g ? '1' : '0'); $('aa').textContent = g ? 'A−' : 'A+'; };
+  $('aa').textContent = document.body.classList.contains('grande') ? 'A−' : 'A+';
+
+  function pasto(m, d) { for (var i = 0; i < P.righe.length; i++) if (P.righe[i].m === m && P.righe[i].d === d) return P.righe[i]; return null; }
+  function data(t) { return new Date(t).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }); }
+  function richiamo() { return '<button type="button" class="vai" id="vaiIstr">Prima di iniziare leggi le Istruzioni \u2192</button>'; }
+  function attivaRichiamo() { var b = $('vaiIstr'); if (b) b.onclick = function () { vista = 'info'; mostra(); }; }
+  function bannerProssimo() { return prossimo ? '<div class="avviso">Il tuo nuovo piano sarà qui da <b>' + esc(data(prossimo)) + '</b>. Fino ad allora segui questo.</div>' : ''; }
+
+  function card(titolo, tipo, testo, piccola) {
+    return '<section class="card' + (piccola ? ' piccola' : '') + '"><h2><span>' + esc(titolo) + '</span>' + (tipo ? '<span class="tipo">' + esc(tipo) + '</span>' : '') + '</h2><p>' + esc(testo) + '</p></section>';
+  }
+  function vistaGiorno() {
+    var h = bannerProssimo() + richiamo() + '<div class="giorni" role="group" aria-label="Giorno della settimana">';
+    for (var d = 0; d < 7; d++) h += '<button type="button" data-d="' + d + '" aria-pressed="' + (d === giorno) + '" class="' + (d === oggi ? 'oggi' : '') + '"><b>' + (d + 1) + '</b>' + BREVI[d] + '</button>';
+    h += '</div><h2 style="margin:0 0 10px;font-size:1.05em">' + GIORNI[giorno] + (giorno === oggi ? ' · oggi' : '') + '</h2>';
+    MOM.forEach(function (m) {
+      var r = pasto(m, giorno);
+      h += card(NOMI[m], r && r.tipo, r ? r.t : '');
+      if (m === 'COLAZIONE' && P.spuntino) h += card('Spuntino', '', P.spuntino, true);
+      if (m === 'PRANZO' && P.merenda) h += card('Merenda', '', P.merenda, true);
+    });
+    $('main').innerHTML = h;
+    attivaRichiamo();
+    Array.prototype.forEach.call(document.querySelectorAll('.giorni button'), function (b) {
+      b.onclick = function () { giorno = Number(b.getAttribute('data-d')); vistaGiorno(); };
+    });
+    var sel = document.querySelector('.giorni [aria-pressed="true"]'); if (sel && sel.scrollIntoView) sel.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }
+  function vistaSettimana() {
+    var h = bannerProssimo() + richiamo() + '<div class="sett">';
+    MOM.forEach(function (m) {
+      h += '<h2>' + NOMI[m].toUpperCase() + '</h2>';
+      for (var d = 0; d < 7; d++) { var r = pasto(m, d); if (!r) continue; h += '<div class="r' + (d === oggi ? ' oggi' : '') + '"><div class="g">' + BREVI[d] + '</div><div>' + (r.tipo ? '<span class="tipo">' + esc(r.tipo) + '</span><br>' : '') + esc(r.t) + '</div></div>'; }
+      if (m === 'COLAZIONE' && P.spuntino) h += '<h2>SPUNTINO</h2><p>' + esc(P.spuntino) + '</p>';
+      if (m === 'PRANZO' && P.merenda) h += '<h2>MERENDA</h2><p>' + esc(P.merenda) + '</p>';
+    });
+    $('main').innerHTML = h + '</div>';
+    attivaRichiamo();
+  }
+  function vistaInfo() {
+    var h = '<div class="info"><h2 style="margin:0 0 12px;font-size:1.05em">Istruzioni</h2>';
+    if (P.nota) h += '<div class="nota">' + esc(P.nota) + '</div>';
+    if (P.note && P.note.length) h += '<ul>' + P.note.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>';
+    (P.sezioni || []).forEach(function (x) {
+      if (x.tipo === 'p') h += '<p>' + esc(x.testo) + '</p>';
+      else if (x.tipo === 'lista') h += '<h3>' + esc(x.titolo) + '</h3><ol>' + x.voci.map(function (v) { return '<li>' + esc(v) + '</li>'; }).join('') + '</ol>';
+      else if (x.tipo === 'tabella') h += '<h3>' + esc(x.titolo) + '</h3><div class="tw"><table>' + (x.testa ? '<tr>' + x.testa.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr>' : '') + x.righe.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
+      else h += '<div class="disc"><h3>' + esc(x.titolo) + '</h3>' + x.voci.map(function (v) { return '<p>' + esc(v) + '</p>'; }).join('') + '</div>';
+    });
+    $('main').innerHTML = h + '</div>';
+  }
+  function mostra() {
+    Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-v') === vista)); });
+    if (vista === 'giorno') vistaGiorno(); else if (vista === 'settimana') vistaSettimana(); else vistaInfo();
+    window.scrollTo(0, 0);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { b.onclick = function () { vista = b.getAttribute('data-v'); mostra(); }; });
+
+  function errore(msg) { $('sotto').textContent = ''; $('nav').hidden = true; $('main').innerHTML = '<div class="vuoto">' + msg + '</div>'; }
+  var API = 'https://script.google.com/macros/s/AKfycbw_arUeUKxe_7lbKZEecvM3NSuxmOjnrnlP8JHRk8NMN1rLZpQ3117xoSfOiZyrYq5P/exec';
+  var token = (new URLSearchParams(location.search).get('k') || '').trim();
+  var ultimo = 0, firma = '';
+  function carica(silenzioso) {
+    if (!/^[a-f0-9]{20}$/.test(token)) { errore('Questo link non \u00e8 valido. Chiedi un nuovo link al tuo nutrizionista.'); return; }
+    ultimo = Date.now();
+    fetch(API + '?api=1&t=' + encodeURIComponent(token), { cache: 'no-store', credentials: 'omit' })
+      .then(function (x) { return x.json(); })
+      .then(function (r) {
+        if (!r || r.errore) { errore('Questo link non \u00e8 valido. Chiedi un nuovo link al tuo nutrizionista.'); return; }
+        var f = JSON.stringify(r);
+        if (silenzioso && f === firma) return;
+        firma = f; prossimo = r.prossimo;
+        if (!r.piano) { errore(prossimo ? 'Il tuo piano sar\u00e0 disponibile da <b>' + esc(data(prossimo)) + '</b>.' : 'Il piano non \u00e8 ancora disponibile.'); return; }
+        var nuovo = P && P.codice !== r.piano.codice;
+        P = r.piano;
+        $('sotto').textContent = 'Men\u00f9 d\u2019esempio ' + P.codice;
+        $('cat').textContent = P.categoria ? 'Cat. ' + P.categoria : '';
+        $('nav').hidden = false;
+        if (nuovo) { vista = 'giorno'; }
+        oggi = (new Date().getDay() + 6) % 7; if (!silenzioso) giorno = oggi;
+        mostra();
+      })
+      .catch(function () { if (!silenzioso) errore('Non riesco a caricare il piano. Controlla la connessione e riprova.'); });
+  }
+  carica(false);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && Date.now() - ultimo > 30000) carica(true); });
+})();
+</script>
+</body>
+</html>
