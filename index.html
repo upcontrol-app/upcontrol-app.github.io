@@ -354,13 +354,13 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
   function pastiCon(tipoRegola) {
     var out = [];
     var carne = DIZ.filter(function (e) { return e[2] === 1; });
-    MOM.forEach(function (m) { for (var d = 0; d < 7; d++) {
-      var r = pastoV(m, d); if (!r || !/^PURE/.test(r.tipo || '')) continue;
+    for (var d = 0; d < 7; d++) { MOM.forEach(function (m) {
+      var r = pastoV(m, d); if (!r || !/^PURE/.test(r.tipo || '')) return;
       var s = primaScelta(r.t), ok = false;
       if (tipoRegola === 'uova') ok = /uov[ao]|album|tuorl|frittata|omelette/.test(s);
       else ok = carne.some(function (e) { var re; try { re = new RegExp(e[0]); } catch (x) { return false; } return re.test(s); });
       if (ok) out.push(BREVI[d] + ' ' + NOMI[m].toLowerCase());
-    } });
+    }); }
     return out;
   }
   function testoPosto(r) {
