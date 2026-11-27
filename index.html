@@ -19,8 +19,8 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px so
 .top h1 small{display:block;font-size:.62em;color:var(--soft);font-weight:500}
 .cat{color:var(--red);font-weight:800;font-size:.8em;text-align:right}
 .aa{border:1px solid var(--line);background:var(--bg);border-radius:10px;min-width:48px;min-height:44px;font-size:.85em;font-weight:700;color:var(--ink)}
-nav{display:flex;gap:4px;margin-top:10px}
-nav button{flex:1;border:0;background:none;padding:12px 2px;font:inherit;font-size:.82em;font-weight:600;color:var(--soft);border-bottom:3px solid transparent;min-height:48px}
+nav{display:flex;gap:2px;margin-top:10px}
+nav button{flex:1;border:0;background:none;padding:12px 2px;font:inherit;font-size:.76em;font-weight:600;color:var(--soft);border-bottom:3px solid transparent;min-height:48px}
 nav button[aria-selected="true"]{color:var(--red);border-bottom-color:var(--red)}
 main{padding:16px;max-width:720px;margin:0 auto 60px}
 .giorni{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px}
@@ -82,6 +82,24 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
 .app .az button{border:1px solid var(--line);background:var(--bg);border-radius:10px;font:inherit;font-size:.72em;font-weight:700;padding:8px 12px;min-height:40px;color:var(--ink)}
 .app .az button.salva{background:var(--red);border-color:var(--red);color:#fff}
 .sett .ap{display:block;font-size:.8em;font-style:italic;color:var(--soft);margin-top:3px;white-space:pre-wrap}
+.ric .chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.ric .chips button{border:1px solid var(--line);background:var(--bg);border-radius:999px;font:inherit;font-size:.72em;font-weight:700;padding:6px 12px;min-height:38px;color:var(--ink)}
+.ric .chips button[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
+.ric input[type=search]{width:100%;font:inherit;font-size:.9em;padding:10px 12px;border:1px solid var(--line);border-radius:10px;min-height:48px;margin-bottom:6px}
+.ric h3{font-size:.85em;color:var(--red);margin:18px 0 6px;letter-spacing:.03em}
+.rvoce{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;font-size:.9em;color:var(--ink);padding:10px 0;min-height:48px}
+.rvoce small{display:block;color:var(--soft);font-size:.75em;margin-top:2px}
+.dett h2{font-size:1.1em;margin:4px 0 10px;line-height:1.25}
+.dett h3{font-size:.85em;color:var(--red);margin:18px 0 6px;letter-spacing:.03em}
+.dett ul,.dett ol{margin:0;padding-left:1.3em}
+.dett li{margin:0 0 6px}
+.dett .posto{background:#fff6f4;border:1px solid #f3c4bb;border-radius:12px;padding:10px 12px;font-size:.85em}
+.dett .posto b{color:var(--red)}
+.dett .ok{color:#1d7a3a;font-weight:700}.dett .no{color:var(--red);font-weight:700}
+.dett details{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.dett summary{font-weight:700;font-size:.85em;min-height:36px;display:flex;align-items:center}
+.dett details p{font-size:.85em;margin:6px 0}
+.indietro{border:0;background:none;font:inherit;font-size:.85em;font-weight:700;color:var(--red);padding:8px 0;min-height:44px}
 .nota-sc{font-size:.72em;color:var(--soft);margin:-6px 0 12px}
 .stampabtn{display:block;width:100%;margin:18px 0 0;border:2px solid var(--ink);background:var(--bg);border-radius:12px;padding:12px;font:inherit;font-size:.9em;font-weight:700;color:var(--ink);min-height:52px}
 #stampa{display:none}
@@ -112,6 +130,7 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
     <button role="tab" data-v="giorno" aria-selected="true">Giorno</button>
     <button role="tab" data-v="settimana" aria-selected="false">Settimana</button>
     <button role="tab" data-v="spesa" aria-selected="false">Spesa</button>
+    <button role="tab" data-v="ricette" aria-selected="false">Ricette</button>
     <button role="tab" data-v="info" aria-selected="false">Istruzioni</button>
   </nav>
 </header>
@@ -324,6 +343,81 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
     $('nuovaVoce').onkeydown = function (e) { if (e.key === 'Enter') aggiungi(); };
     $('azzeraSpesa').onclick = function () { try { localStorage.removeItem(chiaveSpunte()); } catch (e) {} var ex = leggiJSON('pc_extra', []); ex.forEach(function (x) { x.ok = false; }); scrivi('pc_extra', JSON.stringify(ex)); vistaSpesa(); };
   }
+  var RIC = null, ricErr = false, ricFiltro = 'tutte', ricCerca = '', ricAperta = null;
+  var TIPI_RIC = ['PURE B', 'PURE', 'SPECIAL', 'ENJOY', 'B-LIGHT'];
+  function caricaRicette() {
+    fetch('ricette.json?v=1', { cache: 'no-cache' }).then(function (x) { return x.json(); })
+      .then(function (d) { RIC = d; if (vista === 'ricette') vistaRicette(); })
+      .catch(function () { ricErr = true; if (vista === 'ricette') vistaRicette(); });
+  }
+  function norm(t) { return String(t || '').toLowerCase().normalize ? String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') : String(t || '').toLowerCase(); }
+  function pastiCon(tipoRegola) {
+    var out = [];
+    var carne = DIZ.filter(function (e) { return e[2] === 1; });
+    MOM.forEach(function (m) { for (var d = 0; d < 7; d++) {
+      var r = pastoV(m, d); if (!r || !/^PURE/.test(r.tipo || '')) continue;
+      var s = primaScelta(r.t), ok = false;
+      if (tipoRegola === 'uova') ok = /uov[ao]|album|tuorl|frittata|omelette/.test(s);
+      else ok = carne.some(function (e) { var re; try { re = new RegExp(e[0]); } catch (x) { return false; } return re.test(s); });
+      if (ok) out.push(BREVI[d] + ' ' + NOMI[m].toLowerCase());
+    } });
+    return out;
+  }
+  function testoPosto(r) {
+    var h = '<div class="posto">';
+    if (r.regola === 'carne_pesce' || r.regola === 'uova') {
+      var cosa = r.regola === 'uova' ? 'le uova' : 'carne o pesce';
+      var lista = pastiCon(r.regola);
+      h += 'Puoi usarla <b>solo al posto di un pasto PURE che ha già ' + cosa + '</b>, non al posto di altri pasti.';
+      h += '<br>' + (lista.length ? '<span class="ok">✓ Nel tuo menù di questa settimana:</span> ' + esc(lista.join(', ')) : '<span class="no">✗ Nel tuo menù di questa settimana non ci sono pasti PURE con ' + cosa + ': per ora non usarla.</span>');
+    } else {
+      h += 'Puoi usarla <b>al posto di un pasto ' + esc(r.tipi.join(' o ')) + '</b>.';
+      if (r.regola === 'max2mese') h += '<br><b>Massimo 2 volte al mese.</b>';
+    }
+    return h + '<br><small style="color:var(--soft)">Dal ricettario: “' + esc(r.dove) + '”</small></div>';
+  }
+  function vistaRicette() {
+    var m = $('main');
+    if (!RIC) { m.innerHTML = '<div class="vuoto">' + (ricErr ? 'Non riesco a caricare le ricette. Controlla la connessione.' : 'Caricamento delle ricette…') + '</div>'; if (!ricErr) caricaRicette(); return; }
+    if (ricAperta) {
+      var r = RIC.filter(function (x) { return x.id === ricAperta; })[0];
+      if (r) {
+        var h = '<div class="dett"><button type="button" class="indietro" id="ricIndietro">← Tutte le ricette</button><h2>' + esc(r.titolo) + '</h2>' + testoPosto(r);
+        h += '<h3>Ingredienti</h3><ul>' + r.ingredienti.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+        h += '<button type="button" class="ripri" id="ricSpesa" style="margin-top:10px">+ Aggiungi gli ingredienti alla spesa</button>';
+        h += '<h3>Preparazione</h3><ol>' + r.passi.map(function (p) { return '<li>' + (p.t ? '<b>' + esc(p.t) + '</b><br>' : '') + esc(p.x) + '</li>'; }).join('') + '</ol>';
+        if (r.proprieta.length) h += '<details><summary>Proprietà degli ingredienti</summary>' + r.proprieta.map(function (p) { return '<p>' + (p.n ? '<b>' + esc(p.n) + '</b> – ' : '') + esc(p.t) + '</p>'; }).join('') + '</details>';
+        m.innerHTML = h + '</div>';
+        $('ricIndietro').onclick = function () { ricAperta = null; vistaRicette(); window.scrollTo(0, 0); };
+        $('ricSpesa').onclick = function () {
+          var ex = leggiJSON('pc_extra', []), ci = {}; ex.forEach(function (x) { ci[norm(x.t)] = 1; });
+          var n = 0; r.ingredienti.forEach(function (x) { if (!/^(sale|pepe|peperoncino)/i.test(x) && !ci[norm(x)]) { ex.push({ t: x, ok: false }); n++; } });
+          scrivi('pc_extra', JSON.stringify(ex)); this.textContent = n ? '✓ Aggiunti ' + n + ' ingredienti in “Altro che mi serve”' : '✓ Già nella lista della spesa'; this.disabled = true;
+        };
+        return;
+      }
+      ricAperta = null;
+    }
+    var presenti = TIPI_RIC.filter(function (t) { return RIC.some(function (r) { return r.tipi.indexOf(t) >= 0; }); });
+    var h = '<div class="ric"><h2 style="margin:0 0 6px;font-size:1.05em">Ricette</h2><p class="nota-sc" style="margin:0 0 12px">Queste ricette sono <b>alternative</b>: puoi usarle al posto di un pasto del tipo indicato (guarda il bollino del pasto che vuoi cambiare). Usale in modo equilibrato, variando e senza ripetere sempre la stessa. Non mangiare mai cibi a cui sei allergica/o e, se un cibo non ti fa sentire bene, evitalo.</p>';
+    h += '<div class="chips" role="group" aria-label="Tipo di pasto"><button type="button" data-f="tutte" aria-pressed="' + (ricFiltro === 'tutte') + '">Tutte</button>' + presenti.map(function (t) { return '<button type="button" data-f="' + t + '" aria-pressed="' + (ricFiltro === t) + '">' + t + '</button>'; }).join('') + '</div>';
+    h += '<input type="search" id="ricCerca" placeholder="Cerca per nome o ingrediente" value="' + esc(ricCerca) + '"><div id="ricLista"></div></div>';
+    m.innerHTML = h;
+    function lista() {
+      var q = norm(ricCerca.trim()), sez = [], per = {};
+      RIC.forEach(function (r) {
+        if (ricFiltro !== 'tutte' && r.tipi.indexOf(ricFiltro) < 0) return;
+        if (q && norm(r.titolo + ' ' + r.ingredienti.join(' ')).indexOf(q) < 0) return;
+        if (!per[r.sez]) { per[r.sez] = []; sez.push(r.sez); }
+        per[r.sez].push(r);
+      });
+      $('ricLista').innerHTML = sez.length ? sez.map(function (s) { return '<h3>' + esc(s) + '</h3>' + per[s].map(function (r) { return '<button type="button" class="rvoce" data-id="' + r.id + '">' + esc(r.titolo) + '<small>Al posto di: ' + esc(r.tipi.join(', ')) + (r.regola === 'carne_pesce' ? ' (solo pasti con carne o pesce)' : r.regola === 'uova' ? ' (solo pasti con uova)' : r.regola === 'max2mese' ? ' · max 2 volte al mese' : '') + '</small></button>'; }).join(''); }).join('') : '<p class="vuoto" style="padding:30px 0">Nessuna ricetta trovata.</p>';
+      Array.prototype.forEach.call(document.querySelectorAll('.rvoce'), function (b) { b.onclick = function () { ricAperta = Number(b.getAttribute('data-id')); vistaRicette(); window.scrollTo(0, 0); }; });
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('.ric .chips button'), function (b) { b.onclick = function () { ricFiltro = b.getAttribute('data-f'); vistaRicette(); }; });
+    $('ricCerca').oninput = function () { ricCerca = this.value; lista(); };
+    lista();
+  }
   function istruzioniHtml() {
     var h = '<h2 style="margin:0 0 12px;font-size:1.05em">Istruzioni</h2>';
     if (P.nota) h += '<div class="nota">' + esc(P.nota) + '</div>';
@@ -342,7 +436,7 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
   }
   function mostra() {
     Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-v') === vista)); });
-    if (vista === 'giorno') vistaGiorno(); else if (vista === 'settimana') vistaSettimana(); else if (vista === 'spesa') vistaSpesa(); else vistaInfo();
+    if (vista === 'giorno') vistaGiorno(); else if (vista === 'settimana') vistaSettimana(); else if (vista === 'spesa') vistaSpesa(); else if (vista === 'ricette') vistaRicette(); else vistaInfo();
     window.scrollTo(0, 0);
   }
   Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { b.onclick = function () { vista = b.getAttribute('data-v'); mostra(); }; });
