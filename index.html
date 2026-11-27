@@ -99,8 +99,8 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
 .dett .posto{background:#fff6f4;border:1px solid #f3c4bb;border-radius:12px;padding:10px 12px;font-size:.85em}
 .dett .posto b{color:var(--red)}
 .dett .ok{color:#1d7a3a;font-weight:700}.dett .no{color:var(--red);font-weight:700}
-.dett details{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
-.dett summary{font-weight:700;font-size:.85em;min-height:36px;display:flex;align-items:center}
+.dett details{margin-top:14px;border:2px solid var(--red);border-radius:12px;padding:8px 12px}
+.dett summary{font-weight:800;font-size:.9em;min-height:44px;display:flex;align-items:center;color:var(--red);text-transform:uppercase;letter-spacing:.03em;cursor:pointer}
 .dett details p{font-size:.85em;margin:6px 0}
 .indietro{border:0;background:none;font:inherit;font-size:.85em;font-weight:700;color:var(--red);padding:8px 0;min-height:44px}
 .nota-sc{font-size:.72em;color:var(--soft);margin:-6px 0 12px}
@@ -389,7 +389,7 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
         h += '<h3>Ingredienti</h3><ul>' + r.ingredienti.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
         h += '<button type="button" class="ripri" id="ricSpesa" style="margin-top:10px">+ Aggiungi gli ingredienti alla spesa</button>';
         h += '<h3>Preparazione</h3><ol>' + r.passi.map(function (p) { return '<li>' + (p.t ? '<b>' + esc(p.t) + '</b><br>' : '') + esc(p.x) + '</li>'; }).join('') + '</ol>';
-        if (r.proprieta.length) h += '<details><summary>Proprietà degli ingredienti</summary>' + r.proprieta.map(function (p) { return '<p>' + (p.n ? '<b>' + esc(p.n) + '</b> – ' : '') + esc(p.t) + '</p>'; }).join('') + '</details>';
+        if (r.proprieta.length) h += '<details><summary>Proprietà degli ingredienti — tocca per leggere</summary>' + r.proprieta.map(function (p) { return '<p>' + (p.n ? '<b>' + esc(p.n) + '</b> – ' : '') + esc(p.t) + '</p>'; }).join('') + '</details>';
         m.innerHTML = h + '</div>';
         $('ricIndietro').onclick = function () { ricAperta = null; vistaRicette(); window.scrollTo(0, 0); };
         $('ricSpesa').onclick = function () {
