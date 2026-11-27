@@ -107,25 +107,30 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
 .indietro{border:0;background:none;font:inherit;font-size:.85em;font-weight:700;color:var(--red);padding:8px 0;min-height:44px}
 .nota-sc{font-size:.72em;color:var(--soft);margin:-6px 0 12px}
 .stampabtn{display:block;width:100%;margin:18px 0 0;border:2px solid var(--ink);background:var(--bg);border-radius:12px;padding:12px;font:inherit;font-size:.9em;font-weight:700;color:var(--ink);min-height:52px}
-#stampa{display:none}
+#stampa{display:none;font-family:Arial,Helvetica,sans-serif;color:#000;line-height:1.3}
+#stampa .st-pag{width:186mm}
+#stampa .st-testa{display:flex;justify-content:space-between;font-size:1.3em;margin-bottom:.5em;color:#e0200b}
+#stampa .st-tab{width:100%;border-collapse:collapse}
+#stampa .st-tab td,#stampa .st-tab th{border:0.5pt solid #999;padding:.25em .45em;text-align:left;vertical-align:top}
+#stampa .st-sez th{background:#efefef;color:#e0200b;font-size:.9em;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#stampa .st-tipo{width:20mm;font-weight:700;font-size:.85em}
+#stampa .st-n{width:8mm;text-align:center}
+#stampa .st-retro p,#stampa .st-retro li{text-align:justify;hyphens:auto;-webkit-hyphens:auto;margin:0 0 .4em}
+#stampa .st-retro h2{font-size:1.15em!important;margin:0 0 .5em!important;color:#e0200b}
+#stampa .st-retro h3{color:#e0200b;font-size:1.05em;margin:.7em 0 .3em}
+#stampa .st-retro ul,#stampa .st-retro ol{padding-left:1.3em;margin:0 0 .4em}
+#stampa .st-retro .tw{overflow:visible}
+#stampa .st-retro table{border-collapse:collapse;width:100%;font-size:.92em}
+#stampa .st-retro th,#stampa .st-retro td{border:0.5pt solid #999;padding:.2em .4em;text-align:left;vertical-align:top}
+#stampa .st-retro th{background:#efefef;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#stampa .st-retro .nota{border-left:.3em solid #e0200b;padding:.3em .6em;background:#efefef;margin:0 0 .6em;border-radius:0;text-align:justify;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#stampa .st-retro .disc{font-size:.85em;color:#333}
 @media print{
   @page{size:A4;margin:12mm}
   body>*:not(#stampa){display:none!important}
-  #stampa{display:block;font:10pt/1.35 Arial,Helvetica,sans-serif;color:#000}
-  .st-testa{display:flex;justify-content:space-between;font-size:13pt;margin-bottom:6pt;color:#e0200b}
-  .st-tab{width:100%;border-collapse:collapse}
-  .st-tab td,.st-tab th{border:0.5pt solid #999;padding:3pt 5pt;text-align:left;vertical-align:top}
-  .st-sez th{background:#efefef;color:#e0200b;font-size:9pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .st-tipo{width:20mm;font-weight:700;font-size:8.5pt}
-  .st-n{width:8mm;text-align:center}
-  .st-tab tr{break-inside:avoid}
-  .st-retro{break-before:page;font-size:9pt}
-  .st-retro p,.st-retro li,.st-retro .nota{text-align:justify;hyphens:auto}
-  .st-retro table{border-collapse:collapse;width:100%;font-size:8.5pt}
-  .st-retro th,.st-retro td{border:0.5pt solid #999;padding:3pt 5pt;text-align:left;vertical-align:top}
-  .st-retro h3{color:#e0200b;font-size:10pt;margin:10pt 0 4pt}
-  .st-retro .nota{border-left:3pt solid #e0200b;padding:4pt 8pt;background:#efefef;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .st-retro .disc{font-size:7.5pt;color:#333}
+  #stampa{display:block!important;position:static!important}
+  #stampa .st-retro{break-before:page;page-break-before:always}
+  #stampa .st-tab tr{break-inside:avoid}
 }
 </style>
 </head>
@@ -208,16 +213,22 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
   }
   function ripristina() { if (!window.confirm || window.confirm('Rimettere i pasti nell\u2019ordine originale?')) { mappa = {}; salvaScambi(); mostra(); } }
   function stampa() {
-    var h = '<div class="st-testa"><b>Men\u00f9 d\u2019esempio n\u00b0 ' + esc(P.codice) + '</b><span>' + esc(P.categoria ? 'Categoria ' + P.categoria : '') + '</span></div><table class="st-tab">';
+    var h = '<div class="st-pag st-fronte"><div class="st-testa"><b>Men\u00f9 d\u2019esempio n\u00b0 ' + esc(P.codice) + '</b><span>' + esc(P.categoria ? 'Categoria ' + P.categoria : '') + '</span></div><table class="st-tab">';
     MOM.forEach(function (m) {
       h += '<tr class="st-sez"><th>TIPO</th><th>N\u00b0</th><th>' + NOMI[m].toUpperCase() + '</th></tr>';
       for (var d = 0; d < 7; d++) { var r = pastoV(m, d); if (!r) continue; h += '<tr><td class="st-tipo">' + esc(r.tipo || '') + '</td><td class="st-n">' + (d + 1) + '</td><td>' + esc(r.t) + (notaDi(m, d) ? '<br><i>\u270e ' + esc(notaDi(m, d)) + '</i>' : '') + '</td></tr>'; }
       if (m === 'COLAZIONE' && P.spuntino) h += '<tr class="st-sez"><th></th><th></th><th>SPUNTINO</th></tr><tr><td></td><td></td><td>' + esc(P.spuntino) + '</td></tr>';
       if (m === 'PRANZO' && P.merenda) h += '<tr class="st-sez"><th></th><th></th><th>MERENDA</th></tr><tr><td></td><td></td><td>' + esc(P.merenda) + '</td></tr>';
     });
-    h += '</table><div class="st-retro info">' + istruzioniHtml() + '</div>';
+    h += '</table></div><div class="st-pag st-retro">' + istruzioniHtml() + '</div>';
     var c = $('stampa'); if (!c) { c = document.createElement('div'); c.id = 'stampa'; document.body.appendChild(c); }
     c.innerHTML = h;
+    // ogni facciata deve stare in un A4 (273 mm utili): riduco il carattere finché ci sta
+    c.style.cssText = 'display:block;position:absolute;left:-10000px;top:0';
+    function adatta(el, f, min) { var max = 266 * 96 / 25.4; el.style.fontSize = f + 'pt'; while (el.scrollHeight > max && f > min) { f -= 0.25; el.style.fontSize = f + 'pt'; } }
+    adatta(c.querySelector('.st-fronte'), 10, 5);
+    adatta(c.querySelector('.st-retro'), 9.5, 4.5);
+    c.style.cssText = '';
     setTimeout(function () { window.print(); }, 50);
   }
   function bottoneStampa() { return '<button type="button" class="stampabtn" id="btnStampa">\ud83d\udda8 Stampa il menù d’esempio</button>'; }
