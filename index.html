@@ -20,7 +20,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px so
 .cat{color:var(--red);font-weight:800;font-size:.8em;text-align:right}
 .aa{border:1px solid var(--line);background:var(--bg);border-radius:10px;min-width:48px;min-height:44px;font-size:.85em;font-weight:700;color:var(--ink)}
 nav{display:flex;gap:4px;margin-top:10px}
-nav button{flex:1;border:0;background:none;padding:12px 4px;font:inherit;font-size:.9em;font-weight:600;color:var(--soft);border-bottom:3px solid transparent;min-height:48px}
+nav button{flex:1;border:0;background:none;padding:12px 2px;font:inherit;font-size:.82em;font-weight:600;color:var(--soft);border-bottom:3px solid transparent;min-height:48px}
 nav button[aria-selected="true"]{color:var(--red);border-bottom-color:var(--red)}
 main{padding:16px;max-width:720px;margin:0 auto 60px}
 .giorni{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px}
@@ -63,6 +63,17 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
 .chiudi{display:block;width:100%;border:0;background:var(--grey);border-radius:12px;padding:12px;font:inherit;font-weight:700;min-height:48px;margin-top:6px}
 .vuoto{text-align:center;color:var(--soft);padding:60px 20px}
 [hidden]{display:none!important}
+.spesa h3{font-size:.85em;color:var(--red);margin:18px 0 6px;letter-spacing:.03em}
+.voce{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.92em}
+.voce input{width:26px;height:26px;accent-color:var(--red);flex:none}
+.voce small{color:var(--soft);font-size:.78em}
+.voce.fatta span{text-decoration:line-through;color:var(--soft)}
+.voce.extra{justify-content:space-between}
+.voce.extra label{display:flex;align-items:center;gap:10px;flex:1}
+.togli{border:0;background:none;font-size:1em;color:var(--soft);min-width:44px;min-height:44px}
+.aggiungi{display:flex;gap:8px;margin-bottom:6px}
+.aggiungi input{flex:1;font:inherit;font-size:.9em;padding:10px 12px;border:1px solid var(--line);border-radius:10px;min-height:48px}
+.aggiungi button{border:0;background:var(--red);color:#fff;font:inherit;font-weight:700;font-size:.85em;border-radius:10px;padding:0 16px;min-height:48px}
 .nota-sc{font-size:.72em;color:var(--soft);margin:-6px 0 12px}
 .stampabtn{display:block;width:100%;margin:18px 0 0;border:2px solid var(--ink);background:var(--bg);border-radius:12px;padding:12px;font:inherit;font-size:.9em;font-weight:700;color:var(--ink);min-height:52px}
 #stampa{display:none}
@@ -92,6 +103,7 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
   <nav role="tablist" id="nav" hidden>
     <button role="tab" data-v="giorno" aria-selected="true">Giorno</button>
     <button role="tab" data-v="settimana" aria-selected="false">Settimana</button>
+    <button role="tab" data-v="spesa" aria-selected="false">Spesa</button>
     <button role="tab" data-v="info" aria-selected="false">Istruzioni</button>
   </nav>
 </header>
@@ -196,6 +208,92 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
     attivaRichiamo(); attivaStampa();
     if ($('ripri')) $('ripri').onclick = ripristina;
   }
+  var REPARTI = ['Frutta e verdura', 'Carne e pesce', 'Uova e latticini', 'Pane, cereali e legumi', 'Dispensa'];
+  var DIZ = [
+    ['verdur|insalata', 'Verdure di stagione (a scelta)', 0],
+    ['pomodorin', 'Pomodorini', 0], ['pomodoro cuore', 'Pomodori cuore di bue', 0],
+    ['zucchin', 'Zucchine', 0], ['melanzan', 'Melanzane', 0], ['peperon', 'Peperoni', 0],
+    ['broccol', 'Broccoli', 0], ['cavolfior', 'Cavolfiore', 0], ['cavolo nero', 'Cavolo nero', 0], ['cavolo cappuccio', 'Cavolo cappuccio', 0],
+    ['finocchi', 'Finocchi', 0], ['radicchio', 'Radicchio', 0], ['songino', 'Songino', 0], ['belga', 'Insalata belga', 0],
+    ['asparag', 'Asparagi', 0], ['fagiolin', 'Fagiolini', 0], ['piselli', 'Piselli', 0], ['spinaci', 'Spinaci', 0],
+    ['carot', 'Carote', 0], ['sedano', 'Sedano', 0], ['cetriol', 'Cetrioli', 0], ['zucca(?! )|zucca ', 'Zucca', 0],
+    ['porro', 'Porri', 0], ['cipoll', 'Cipolle', 0], ['rapa bianca|tapinambur', 'Rapa bianca o topinambur', 0],
+    ['patat', 'Patate', 0], ['avocado', 'Avocado', 0], ['edamame', 'Edamame', 0],
+    ['limon', 'Limoni', 0], ['zenzero', 'Zenzero fresco', 0], ['basilico', 'Basilico', 0],
+    ['banan', 'Banane', 0], ['mel[ae] |mele$|mela$|mele cotte|mela,', 'Mele', 0], ['pera|pere', 'Pere', 0], ['kiwi', 'Kiwi', 0],
+    ['arance|arancia', 'Arance', 0], ['clementin', 'Clementine', 0], ['ananas', 'Ananas', 0],
+    ['mirtill|frutti rossi|lampon|fragol', 'Frutti rossi (mirtilli, lamponi, fragole)', 0],
+    ['uva', 'Uva', 0], ['anguria', 'Anguria', 0], ['pesche', 'Pesche', 0], ['albicocch', 'Albicocche', 0], ['ciliegie', 'Ciliegie', 0],
+    ['prugne fresche', 'Prugne fresche', 0], ['melograno', 'Melograno', 0], ['melone', 'Melone', 0],
+    ['frutto|frutta di stagione', 'Frutta di stagione', 0],
+    ['carne cruda', 'Carne cruda (manzo, vitello o cavallo)', 1], ['filetto', 'Filetto (manzo, vitello o cavallo)', 1],
+    ['bistecca', 'Bistecca di manzo o vitello', 1], ['hamburger di (manzo|bue)', 'Hamburger di manzo', 1],
+    ['pollo', 'Petto di pollo', 1], ['tacchino', 'Tacchino', 1], ['bresaola(?! vegana)', 'Bresaola', 1],
+    ['prosciutto cotto', 'Prosciutto cotto', 1], ['prosciutto crudo', 'Prosciutto crudo', 1], ['bacon|pancetta', 'Bacon o pancetta', 1],
+    ['secondo di carne o pesce', 'Carne o pesce per il secondo', 1],
+    ['salmone', 'Salmone', 1], ['tonno al naturale', 'Tonno al naturale', 1], ['sashimi di tonno|tonno \\+', 'Tonno fresco', 1],
+    ['merluzzo|nasello', 'Merluzzo o nasello', 1], ['orata|branzino', 'Orata o branzino', 1], ['sogliola', 'Sogliola', 1],
+    ['trota', 'Trota', 1], ['pesce spada', 'Pesce spada', 1], ['gamber', 'Gamberoni', 1], ['sardine', 'Sardine', 1], ['sgombro', 'Sgombro', 1],
+    ['pesce (bianco )?a scelta|pesce bianco', 'Pesce a scelta', 1],
+    ['uov[ao]|album|tuorl|frittata|omelette', 'Uova', 2],
+    ['ricotta', 'Ricotta (meglio di capra)', 2], ['yogurt', 'Yogurt', 2], ['kefir', 'Kefir senza zucchero', 2],
+    ['parmigiano', 'Parmigiano 30 mesi', 2], ['mozzarella', 'Mozzarella di bufala', 2], ['feta', 'Feta greca', 2],
+    ['primo sale', 'Primo sale di capra', 2], ['gorgonzola', 'Gorgonzola', 2], ['pecorino', 'Pecorino', 2],
+    ['fontina|toma', 'Fontina o toma', 2],
+    ['riso basmati', 'Riso basmati', 3], ['riso rosso', 'Riso rosso integrale', 3], ['riso venere', 'Riso venere', 3],
+    ['carnaroli|risotto', 'Riso Carnaroli', 3], ['pasta di grano saraceno', 'Pasta di grano saraceno', 3],
+    ['pasta di riso', 'Pasta di riso integrale', 3], ['pasta di lenticchie', 'Pasta di lenticchie', 3], ['pasta di ceci', 'Pasta di ceci', 3],
+    ['pasta all.uovo', 'Pasta all’uovo', 3], ['quinoa', 'Quinoa', 3], ['miglio', 'Miglio', 3], ['sorgo', 'Sorgo integrale', 3],
+    ['(?<!pasta di |gallette di |biscotti di |piadina di |farina di )grano saraceno(?! \\()', 'Grano saraceno', 3], ['polenta', 'Polenta', 3],
+    ['(?<!pasta di |polpette di )lenticchie', 'Lenticchie', 3], ['(?<!pasta di |farina di )ceci(?! decort)', 'Ceci', 3], ['ceci decorticati', 'Ceci decorticati', 3],
+    ['cannellini', 'Fagioli cannellini', 3], ['fagioli neri', 'Fagioli neri', 3], ['azuki', 'Azuki rossi', 3], ['fagioli con l', 'Fagioli con l’occhio', 3],
+    ['tofu', 'Tofu', 3], ['tempeh', 'Tempeh', 3], ['hamburger (vegetale|di verdure|di soya)', 'Hamburger vegetale', 3],
+    ['gallette di mais', 'Gallette di mais', 3], ['gallette', 'Gallette di grano saraceno o riso', 3],
+    ['piadina', 'Piadina di grano saraceno o farro', 3], ['toast', 'Pane per toast', 3],
+    ['fiocchi di mais', 'Fiocchi di mais senza zucchero', 3], ['fiocchi d.avena|fiocchi di avena|porridge', 'Fiocchi d’avena', 3],
+    ['crusca', 'Crusca d’avena', 3], ['biscotti', 'Biscotti di avena o grano saraceno', 3], ['farina di ceci|farinata', 'Farina di ceci', 3],
+    ['olio extra', 'Olio extravergine d’oliva', 4], ['olive taggiasche', 'Olive taggiasche', 4], ['olive verdi', 'Olive verdi', 4],
+    ['capperi', 'Capperi', 4], ['noci di macadamia', 'Noci di macadamia', 4], ['noci(?! di)', 'Noci', 4], ['mandorle', 'Mandorle', 4],
+    ['anacardi', 'Anacardi', 4], ['frutta secca', 'Frutta secca mista', 4], ['semi di zucca|semi di girasole', 'Semi di zucca o girasole', 4],
+    ['semi di lino', 'Semi di lino', 4], ['uvetta', 'Uvetta', 4], ['prugne secche|fichi secchi', 'Prugne o fichi secchi', 4],
+    ['miele', 'Miele', 4], ['marmellata', 'Marmellata senza zucchero', 4], ['eritritolo', 'Eritritolo', 4],
+    ['cioccolato 85', 'Cioccolato 85%', 4], ['latte di cocco', 'Latte di cocco', 4], ['latte di mandorl', 'Latte di mandorle', 4],
+    ['latte di avena', 'Latte di avena', 4], ['tisana di malva|fiori di malva', 'Tisana di malva', 4], ['kukicha', 'Thè kukicha', 4],
+    ['thè verde', 'Thè verde', 4], ['caffè', 'Caffè', 4], ['amino', 'Amino', 4], ['aceto di mele', 'Aceto di mele', 4],
+    ['budino', 'Budino vegetale', 4], ['cannoncini|sfogliatell', 'Cannoncini o sfogliatelle', 3], ['proteine di riso', 'Proteine di riso', 4]
+  ];
+  function primaScelta(t) { return String(t || '').split(/ oppure /i)[0].split(' — ')[0].toLowerCase(); }
+  function listaSpesa() {
+    var conta = {}, ordine = [], testi = P.righe.map(function (r) { return r.t; });
+    for (var i = 0; i < 7; i++) { if (P.spuntino) testi.push(P.spuntino); if (P.merenda) testi.push(P.merenda); }
+    testi.forEach(function (t) { var s = primaScelta(t), visti = {};
+      DIZ.forEach(function (e) { if (visti[e[1]]) return; var re; try { re = new RegExp(e[0]); } catch (x) { try { re = new RegExp(e[0].replace(/\(\?<![^)]*\)/g, '')); } catch (y) { re = /^$/; } } if (re.test(s)) { visti[e[1]] = 1; if (!conta[e[1]]) { conta[e[1]] = { n: 0, rep: e[2] }; ordine.push(e[1]); } conta[e[1]].n++; } });
+    });
+    return REPARTI.map(function (nome, i) { return { nome: nome, voci: ordine.filter(function (v) { return conta[v].rep === i; }).map(function (v) { return { v: v, n: conta[v].n }; }) }; });
+  }
+  function chiaveSpunte() { return 'pc_spesa_' + (P ? P.codice : '') + '_' + lunediISO(); }
+  function leggiJSON(k, def) { try { var x = JSON.parse(leggi(k) || 'null'); return x == null ? def : x; } catch (e) { return def; } }
+  function vistaSpesa() {
+    try { for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && k.indexOf('pc_spesa_') === 0 && k !== chiaveSpunte()) localStorage.removeItem(k); } } catch (e) {}
+    var sp = leggiJSON(chiaveSpunte(), {}), extra = leggiJSON('pc_extra', []);
+    var h = '<div class="spesa"><h2 style="margin:0 0 6px;font-size:1.05em">Lista della spesa</h2><p class="nota-sc" style="margin:0 0 12px">Lista indicativa preparata dal tuo piano della settimana: le quantità le trovi nel piano. Spunta quello che hai già comprato.</p>';
+    listaSpesa().forEach(function (r) {
+      if (!r.voci.length) return;
+      h += '<h3>' + esc(r.nome) + '</h3>';
+      r.voci.forEach(function (x) { var ok = !!sp[x.v]; h += '<label class="voce' + (ok ? ' fatta' : '') + '"><input type="checkbox" data-v="' + esc(x.v) + '"' + (ok ? ' checked' : '') + '><span>' + esc(x.v) + (x.n > 1 ? ' <small>(in ' + x.n + ' pasti)</small>' : '') + '</span></label>'; });
+    });
+    h += '<h3>Altro che mi serve</h3><div class="aggiungi"><input type="text" id="nuovaVoce" placeholder="Scrivi qui (es. detersivo, acqua)" maxlength="80"><button type="button" id="btnAggiungi">Aggiungi</button></div>';
+    extra.forEach(function (x, i) { h += '<div class="voce extra' + (x.ok ? ' fatta' : '') + '"><label><input type="checkbox" data-e="' + i + '"' + (x.ok ? ' checked' : '') + '><span>' + esc(x.t) + '</span></label><button type="button" class="togli" data-e="' + i + '" aria-label="Togli ' + esc(x.t) + '">✕</button></div>'; });
+    h += '<button type="button" class="ripri" id="azzeraSpesa" style="margin-top:16px">Togli tutte le spunte</button></div>';
+    $('main').innerHTML = h;
+    Array.prototype.forEach.call(document.querySelectorAll('.spesa input[data-v]'), function (c) { c.onchange = function () { var sp = leggiJSON(chiaveSpunte(), {}); if (c.checked) sp[c.getAttribute('data-v')] = 1; else delete sp[c.getAttribute('data-v')]; scrivi(chiaveSpunte(), JSON.stringify(sp)); c.parentNode.classList.toggle('fatta', c.checked); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('.spesa input[data-e]'), function (c) { c.onchange = function () { var ex = leggiJSON('pc_extra', []), i = Number(c.getAttribute('data-e')); if (ex[i]) { ex[i].ok = c.checked; scrivi('pc_extra', JSON.stringify(ex)); } c.closest('.voce').classList.toggle('fatta', c.checked); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('.spesa .togli'), function (b) { b.onclick = function () { var ex = leggiJSON('pc_extra', []); ex.splice(Number(b.getAttribute('data-e')), 1); scrivi('pc_extra', JSON.stringify(ex)); vistaSpesa(); }; });
+    function aggiungi() { var t = $('nuovaVoce').value.trim(); if (!t) return; var ex = leggiJSON('pc_extra', []); ex.push({ t: t, ok: false }); scrivi('pc_extra', JSON.stringify(ex)); vistaSpesa(); setTimeout(function () { var i = $('nuovaVoce'); if (i) i.focus(); }, 0); }
+    $('btnAggiungi').onclick = aggiungi;
+    $('nuovaVoce').onkeydown = function (e) { if (e.key === 'Enter') aggiungi(); };
+    $('azzeraSpesa').onclick = function () { try { localStorage.removeItem(chiaveSpunte()); } catch (e) {} var ex = leggiJSON('pc_extra', []); ex.forEach(function (x) { x.ok = false; }); scrivi('pc_extra', JSON.stringify(ex)); vistaSpesa(); };
+  }
   function istruzioniHtml() {
     var h = '<h2 style="margin:0 0 12px;font-size:1.05em">Istruzioni</h2>';
     if (P.nota) h += '<div class="nota">' + esc(P.nota) + '</div>';
@@ -214,7 +312,7 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
   }
   function mostra() {
     Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-v') === vista)); });
-    if (vista === 'giorno') vistaGiorno(); else if (vista === 'settimana') vistaSettimana(); else vistaInfo();
+    if (vista === 'giorno') vistaGiorno(); else if (vista === 'settimana') vistaSettimana(); else if (vista === 'spesa') vistaSpesa(); else vistaInfo();
     window.scrollTo(0, 0);
   }
   Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { b.onclick = function () { vista = b.getAttribute('data-v'); mostra(); }; });
@@ -236,7 +334,7 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
         if (!r.piano) { errore(prossimo ? 'Il tuo piano sar\u00e0 disponibile da <b>' + esc(data(prossimo)) + '</b>.' : 'Il piano non \u00e8 ancora disponibile.'); return; }
         var nuovo = P && P.codice !== r.piano.codice;
         P = r.piano; caricaScambi();
-        $('sotto').textContent = 'Men\u00f9 d\u2019esempio ' + P.codice;
+        $('titolo').firstChild.nodeValue = 'Piano n\u00b0 ' + P.codice; $('sotto').textContent = 'Men\u00f9 d\u2019esempio';
         $('cat').textContent = P.categoria ? 'Cat. ' + P.categoria : '';
         $('nav').hidden = false;
         if (nuovo) { vista = 'giorno'; }
