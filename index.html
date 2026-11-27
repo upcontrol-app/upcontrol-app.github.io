@@ -63,6 +63,7 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
 .chiudi{display:block;width:100%;border:0;background:var(--grey);border-radius:12px;padding:12px;font:inherit;font-weight:700;min-height:48px;margin-top:6px}
 .vuoto{text-align:center;color:var(--soft);padding:60px 20px}
 [hidden]{display:none!important}
+.nota-sc{font-size:.72em;color:var(--soft);margin:-6px 0 12px}
 .stampabtn{display:block;width:100%;margin:18px 0 0;border:2px solid var(--ink);background:var(--bg);border-radius:12px;padding:12px;font:inherit;font-size:.9em;font-weight:700;color:var(--ink);min-height:52px}
 #stampa{display:none}
 @media print{
@@ -112,8 +113,10 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
   $('aa').textContent = document.body.classList.contains('grande') ? 'A−' : 'A+';
 
   var mappa = {};
-  function chiaveScambi() { return 'pc_scambi2_' + (P ? P.codice : ''); }
-  function caricaScambi() { mappa = {}; try { mappa = JSON.parse(leggi(chiaveScambi()) || '{}') || {}; } catch (e) { mappa = {}; } }
+  function lunediISO() { var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function chiaveScambi() { return 'pc_scambi3_' + (P ? P.codice : '') + '_' + lunediISO(); }
+  function pulisciVecchi() { try { for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && k.indexOf('pc_scambi') === 0 && k !== chiaveScambi()) localStorage.removeItem(k); } } catch (e) {} }
+  function caricaScambi() { pulisciVecchi(); mappa = {}; try { mappa = JSON.parse(leggi(chiaveScambi()) || '{}') || {}; } catch (e) { mappa = {}; } }
   function modificato() { for (var k in mappa) if (mappa[k] !== k) return true; return false; }
   function salvaScambi() { if (!modificato()) { mappa = {}; try { localStorage.removeItem(chiaveScambi()); } catch (e) {} } else scrivi(chiaveScambi(), JSON.stringify(mappa)); }
   function sorgente(m, d) { var k = m + ':' + d; return k in mappa ? mappa[k] : k; }
@@ -130,11 +133,6 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
     v.addEventListener('click', function (e) { if (e.target === v) chiudiFoglio(); });
     v.querySelector('.chiudi').onclick = chiudiFoglio;
     Array.prototype.forEach.call(v.querySelectorAll('.scelta'), function (b) { b.onclick = function () { var x = voci[Number(b.getAttribute('data-i'))]; chiudiFoglio(); x.fai(); }; });
-  }
-  function sceltaPasto(m, d) {
-    var voci = [];
-    MOM.forEach(function (m2) { if (m2 === m) return; var r = pastoV(m2, d); if (!r) return; voci.push({ etichetta: NOMI[m2], testo: r.t, fai: function () { scambiaSlot(m, d, m2, d); mostra(); } }); });
-    apriFoglio('Scambia ' + NOMI[m].toLowerCase() + ' di ' + GIORNI[d], 'Scegli con quale pasto della stessa giornata scambiarlo:', voci);
   }
   function sceltaGiorno(d) {
     var voci = [];
@@ -164,13 +162,13 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
   function bannerProssimo() { return prossimo ? '<div class="avviso">Il tuo nuovo piano sarà qui da <b>' + esc(data(prossimo)) + '</b>. Fino ad allora segui questo.</div>' : ''; }
 
   function card(titolo, tipo, testo, piccola, extra) {
-    return '<section class="card' + (piccola ? ' piccola' : '') + '"><h2><span>' + esc(titolo) + (extra && extra.spostato ? '<span class="spostato">(spostato)</span>' : '') + '</span>' + (tipo ? '<span class="tipo">' + esc(tipo) + '</span>' : '') + '</h2><p>' + esc(testo) + '</p>' + (extra && extra.m ? '<button type="button" class="scambia" data-m="' + extra.m + '">\u21c4 Scambia con un altro pasto di oggi</button>' : '') + '</section>';
+    return '<section class="card' + (piccola ? ' piccola' : '') + '"><h2><span>' + esc(titolo) + (extra && extra.spostato ? '<span class="spostato">(spostato)</span>' : '') + '</span>' + (tipo ? '<span class="tipo">' + esc(tipo) + '</span>' : '') + '</h2><p>' + esc(testo) + '</p>' + '' + '</section>';
   }
   function vistaGiorno() {
     var h = bannerProssimo() + richiamo() + '<div class="giorni" role="group" aria-label="Giorno della settimana">';
     for (var d = 0; d < 7; d++) h += '<button type="button" data-d="' + d + '" aria-pressed="' + (d === giorno) + '" class="' + (d === oggi ? 'oggi' : '') + '"><b>' + (d + 1) + '</b>' + BREVI[d] + '</button>';
     h += '</div><h2 style="margin:0 0 10px;font-size:1.05em">' + GIORNI[giorno] + (giorno === oggi ? ' \u00b7 oggi' : '') + '</h2>';
-    h += '<div class="barra"><button type="button" id="scGiorno">\u21c4 Scambia tutto il giorno</button>' + (modificato() ? '<button type="button" class="ripri" id="ripri">Ripristina ordine originale</button>' : '') + '</div>';
+    h += '<div class="barra"><button type="button" id="scGiorno">\u21c4 Scambia tutto il giorno</button>' + (modificato() ? '<button type="button" class="ripri" id="ripri">Ripristina ordine originale</button>' : '') + '</div>' + (modificato() ? '<p class="nota-sc">Gli scambi valgono per questa settimana: luned\u00ec tutto torna nell\u2019ordine originale.</p>' : '');
     MOM.forEach(function (m) {
       var r = pastoV(m, giorno);
       h += card(NOMI[m], r && r.tipo, r ? r.t : '', false, { m: m, spostato: spostato(m, giorno) });
@@ -181,7 +179,6 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
     attivaRichiamo();
     $('scGiorno').onclick = function () { sceltaGiorno(giorno); };
     if ($('ripri')) $('ripri').onclick = ripristina;
-    Array.prototype.forEach.call(document.querySelectorAll('.scambia'), function (b) { b.onclick = function () { sceltaPasto(b.getAttribute('data-m'), giorno); }; });
     Array.prototype.forEach.call(document.querySelectorAll('.giorni button'), function (b) {
       b.onclick = function () { giorno = Number(b.getAttribute('data-d')); vistaGiorno(); };
     });
