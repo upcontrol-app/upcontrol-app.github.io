@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Il mio piano</title>
+<title>Menù d’esempio</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Il mio piano">
+<meta name="apple-mobile-web-app-title" content="Menù d’esempio">
 <style>
 :root{color-scheme:light;--ink:#1a1a1a;--soft:#5e5e5e;--line:#dcdcdc;--red:#e0200b;--grey:#efefef;--bg:#ffffff;--fs:19px}
 *{box-sizing:border-box}
@@ -107,7 +107,7 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
 </head>
 <body>
 <header>
-  <div class="top"><h1 id="titolo">Il mio piano<small id="sotto">Caricamento…</small></h1><div class="cat" id="cat"></div><button class="aa" id="aa" type="button" aria-label="Ingrandisci il testo">A+</button></div>
+  <div class="top"><h1 id="titolo">Menù d’esempio<small id="sotto">Caricamento…</small></h1><div class="cat" id="cat"></div><button class="aa" id="aa" type="button" aria-label="Ingrandisci il testo">A+</button></div>
   <nav role="tablist" id="nav" hidden>
     <button role="tab" data-v="giorno" aria-selected="true">Giorno</button>
     <button role="tab" data-v="settimana" aria-selected="false">Settimana</button>
@@ -115,7 +115,7 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
     <button role="tab" data-v="info" aria-selected="false">Istruzioni</button>
   </nav>
 </header>
-<main id="main"><div class="vuoto">Caricamento del tuo piano…</div></main>
+<main id="main"><div class="vuoto">Caricamento del tuo menù d’esempio…</div></main>
 <script>
 (function () {
   var GIORNI = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
@@ -183,7 +183,7 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
   }
   function ripristina() { if (!window.confirm || window.confirm('Rimettere i pasti nell\u2019ordine originale?')) { mappa = {}; salvaScambi(); mostra(); } }
   function stampa() {
-    var h = '<div class="st-testa"><b>Men\u00f9 d\u2019esempio ' + esc(P.codice) + '</b><span>' + esc(P.categoria ? 'Categoria ' + P.categoria : '') + '</span></div><table class="st-tab">';
+    var h = '<div class="st-testa"><b>Men\u00f9 d\u2019esempio n\u00b0 ' + esc(P.codice) + '</b><span>' + esc(P.categoria ? 'Categoria ' + P.categoria : '') + '</span></div><table class="st-tab">';
     MOM.forEach(function (m) {
       h += '<tr class="st-sez"><th>TIPO</th><th>N\u00b0</th><th>' + NOMI[m].toUpperCase() + '</th></tr>';
       for (var d = 0; d < 7; d++) { var r = pastoV(m, d); if (!r) continue; h += '<tr><td class="st-tipo">' + esc(r.tipo || '') + '</td><td class="st-n">' + (d + 1) + '</td><td>' + esc(r.t) + (notaDi(m, d) ? '<br><i>\u270e ' + esc(notaDi(m, d)) + '</i>' : '') + '</td></tr>'; }
@@ -195,13 +195,13 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
     c.innerHTML = h;
     setTimeout(function () { window.print(); }, 50);
   }
-  function bottoneStampa() { return '<button type="button" class="stampabtn" id="btnStampa">\ud83d\udda8 Stampa il piano</button>'; }
+  function bottoneStampa() { return '<button type="button" class="stampabtn" id="btnStampa">\ud83d\udda8 Stampa il menù d’esempio</button>'; }
   function attivaStampa() { var b = $('btnStampa'); if (b) b.onclick = stampa; }
   function pasto(m, d) { for (var i = 0; i < P.righe.length; i++) if (P.righe[i].m === m && P.righe[i].d === d) return P.righe[i]; return null; }
   function data(t) { return new Date(t).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }); }
   function richiamo() { return '<button type="button" class="vai" id="vaiIstr">Prima di iniziare leggi le Istruzioni \u2192</button>'; }
   function attivaRichiamo() { var b = $('vaiIstr'); if (b) b.onclick = function () { vista = 'info'; mostra(); }; }
-  function bannerProssimo() { return prossimo ? '<div class="avviso">Il tuo nuovo piano sarà qui da <b>' + esc(data(prossimo)) + '</b>. Fino ad allora segui questo.</div>' : ''; }
+  function bannerProssimo() { return prossimo ? '<div class="avviso">Il tuo nuovo menù d’esempio sarà qui da <b>' + esc(data(prossimo)) + '</b>. Fino ad allora segui questo.</div>' : ''; }
 
   function card(titolo, tipo, testo, piccola, extra) {
     return '<section class="card' + (piccola ? ' piccola' : '') + '"><h2><span>' + esc(titolo) + (extra && extra.spostato ? '<span class="spostato">(spostato)</span>' : '') + '</span>' + (tipo ? '<span class="tipo">' + esc(tipo) + '</span>' : '') + '</h2><p>' + esc(testo) + '</p>' + (extra && extra.appunto ? boxAppunto(extra.m, extra.d) : '') + '</section>';
@@ -306,7 +306,7 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
   function vistaSpesa() {
     try { for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && k.indexOf('pc_spesa_') === 0 && k !== chiaveSpunte()) localStorage.removeItem(k); } } catch (e) {}
     var sp = leggiJSON(chiaveSpunte(), {}), extra = leggiJSON('pc_extra', []);
-    var h = '<div class="spesa"><h2 style="margin:0 0 6px;font-size:1.05em">Lista della spesa</h2><p class="nota-sc" style="margin:0 0 12px">Lista indicativa preparata dal tuo piano della settimana: le quantità le trovi nel piano. Spunta quello che hai già comprato.</p>';
+    var h = '<div class="spesa"><h2 style="margin:0 0 6px;font-size:1.05em">Lista della spesa</h2><p class="nota-sc" style="margin:0 0 12px">Lista indicativa preparata dal tuo menù d’esempio della settimana: le quantità le trovi nel menù. Spunta quello che hai già comprato.</p>';
     listaSpesa().forEach(function (r) {
       if (!r.voci.length) return;
       h += '<h3>' + esc(r.nome) + '</h3>';
@@ -361,17 +361,17 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
         var f = JSON.stringify(r);
         if (silenzioso && f === firma) return;
         firma = f; prossimo = r.prossimo;
-        if (!r.piano) { errore(prossimo ? 'Il tuo piano sar\u00e0 disponibile da <b>' + esc(data(prossimo)) + '</b>.' : 'Il piano non \u00e8 ancora disponibile.'); return; }
+        if (!r.piano) { errore(prossimo ? 'Il tuo men\u00f9 d\u2019esempio sar\u00e0 disponibile da <b>' + esc(data(prossimo)) + '</b>.' : 'Il men\u00f9 d\u2019esempio non \u00e8 ancora disponibile.'); return; }
         var nuovo = P && P.codice !== r.piano.codice;
         P = r.piano; caricaScambi(); pulisciNote();
-        $('titolo').firstChild.nodeValue = 'Piano n\u00b0 ' + P.codice; $('sotto').textContent = 'Men\u00f9 d\u2019esempio';
+        $('titolo').firstChild.nodeValue = 'Men\u00f9 d\u2019esempio n\u00b0 ' + P.codice; $('sotto').textContent = '';
         $('cat').textContent = P.categoria ? 'Cat. ' + P.categoria : '';
         $('nav').hidden = false;
         if (nuovo) { vista = 'giorno'; }
         oggi = (new Date().getDay() + 6) % 7; if (!silenzioso) giorno = oggi;
         mostra();
       })
-      .catch(function () { if (!silenzioso) errore('Non riesco a caricare il piano. Controlla la connessione e riprova.'); });
+      .catch(function () { if (!silenzioso) errore('Non riesco a caricare il menù d’esempio. Controlla la connessione e riprova.'); });
   }
   carica(false);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && Date.now() - ultimo > 30000) carica(true); });
