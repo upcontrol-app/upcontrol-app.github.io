@@ -162,18 +162,41 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
   $('aa').onclick = function () { var g = document.body.classList.toggle('grande'); scrivi('pc_grande', g ? '1' : '0'); $('aa').textContent = g ? 'A−' : 'A+'; };
   $('aa').textContent = document.body.classList.contains('grande') ? 'A−' : 'A+';
 
-  var mappa = {};
+  // Scambi dei giorni su due livelli: "mese" (dura 31 giorni o fino al nuovo menù) e "settimana" (torna a posto lunedì).
+  var mappa = {}, mese = { m: {}, scade: 0 };
   function lunediISO() { var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   function chiaveScambi() { return 'pc_scambi3_' + (P ? P.codice : '') + '_' + lunediISO(); }
-  function pulisciVecchi() { try { for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && k.indexOf('pc_scambi') === 0 && k !== chiaveScambi()) localStorage.removeItem(k); } } catch (e) {} }
-  function caricaScambi() { pulisciVecchi(); mappa = {}; try { mappa = JSON.parse(leggi(chiaveScambi()) || '{}') || {}; } catch (e) { mappa = {}; } }
-  function modificato() { for (var k in mappa) if (mappa[k] !== k) return true; return false; }
-  function salvaScambi() { if (!modificato()) { mappa = {}; try { localStorage.removeItem(chiaveScambi()); } catch (e) {} } else scrivi(chiaveScambi(), JSON.stringify(mappa)); }
-  function sorgente(m, d) { var k = m + ':' + d; return k in mappa ? mappa[k] : k; }
+  function chiaveMese() { return 'pc_scambiM_' + (P ? P.codice : ''); }
+  function pulisciVecchi() { try { for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && k.indexOf('pc_scambi') === 0 && k !== chiaveScambi() && k !== chiaveMese()) localStorage.removeItem(k); } } catch (e) {} }
+  function caricaScambi() {
+    pulisciVecchi(); mappa = {}; mese = { m: {}, scade: 0 };
+    try { mappa = JSON.parse(leggi(chiaveScambi()) || '{}') || {}; } catch (e) { mappa = {}; }
+    try { var x = JSON.parse(leggi(chiaveMese()) || 'null'); if (x && x.scade > Date.now()) mese = x; else localStorage.removeItem(chiaveMese()); } catch (e) {}
+  }
+  function cambiato(mp) { for (var k in mp) if (mp[k] !== k) return true; return false; }
+  function modificato() { return cambiato(mappa) || cambiato(mese.m); }
+  function salvaScambi() {
+    if (!cambiato(mappa)) { mappa = {}; try { localStorage.removeItem(chiaveScambi()); } catch (e) {} } else scrivi(chiaveScambi(), JSON.stringify(mappa));
+    if (!cambiato(mese.m)) { mese = { m: {}, scade: 0 }; try { localStorage.removeItem(chiaveMese()); } catch (e) {} } else scrivi(chiaveMese(), JSON.stringify(mese));
+  }
+  function srcW(k) { return k in mappa ? mappa[k] : k; }
+  function srcM(k) { return k in mese.m ? mese.m[k] : k; }
+  function sorgente(m, d) { return srcM(srcW(m + ':' + d)); }
   function pastoV(m, d) { var s = sorgente(m, d).split(':'); return pasto(s[0], Number(s[1])); }
   function spostato(m, d) { return sorgente(m, d) !== m + ':' + d; }
-  function scambiaSlot(m1, d1, m2, d2) { var a = sorgente(m1, d1), b = sorgente(m2, d2); mappa[m1 + ':' + d1] = b; mappa[m2 + ':' + d2] = a; salvaScambi(); }
-  function scambiaGiorno(a, b) { MOM.forEach(function (m) { scambiaSlot(m, a, m, b); }); }
+  function scambiaSlot(m1, d1, m2, d2, perMese) {
+    var k1 = m1 + ':' + d1, k2 = m2 + ':' + d2;
+    if (perMese) { var p1 = srcW(k1), p2 = srcW(k2), a = srcM(p1), b = srcM(p2); mese.m[p1] = b; mese.m[p2] = a; if (!mese.scade) mese.scade = Date.now() + 31 * 864e5; }
+    else { var x = srcW(k1), y = srcW(k2); mappa[k1] = y; mappa[k2] = x; }
+    salvaScambi();
+  }
+  function scambiaGiorno(a, b, perMese) { MOM.forEach(function (m) { scambiaSlot(m, a, m, b, perMese); }); }
+  function notaScambi() {
+    var t = [];
+    if (cambiato(mappa)) t.push('Gli scambi “solo questa settimana” tornano a posto lunedì.');
+    if (cambiato(mese.m)) t.push('Gli scambi “per tutto il mese” restano fino a ' + new Date(mese.scade).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + ' (o fino al nuovo menù).');
+    return t.length ? '<p class="nota-sc">' + t.join(' ') + '</p>' : '';
+  }
   function chiaveNote() { return 'pc_note_' + (P ? P.codice : ''); }
   function pulisciNote() { try { for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && k.indexOf('pc_note_') === 0 && k !== chiaveNote()) localStorage.removeItem(k); } } catch (e) {} }
   function leggiNote() { try { return JSON.parse(leggi(chiaveNote()) || '{}') || {}; } catch (e) { return {}; } }
@@ -208,10 +231,16 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
   }
   function sceltaGiorno(d) {
     var voci = [];
-    for (var g = 0; g < 7; g++) { if (g === d) continue; (function (g) { var r = pastoV('PRANZO', g); voci.push({ etichetta: GIORNI[g], testo: 'Pranzo: ' + (r ? r.t : ''), fai: function () { scambiaGiorno(d, g); mostra(); } }); })(g); }
+    for (var g = 0; g < 7; g++) { if (g === d) continue; (function (g) { var r = pastoV('PRANZO', g); voci.push({ etichetta: GIORNI[g], testo: 'Pranzo: ' + (r ? r.t : ''), fai: function () { sceltaDurata(d, g); } }); })(g); }
     apriFoglio('Scambia tutto ' + GIORNI[d], 'Colazione, pranzo e cena si scambiano con quelli del giorno che scegli:', voci);
   }
-  function ripristina() { if (!window.confirm || window.confirm('Rimettere i pasti nell\u2019ordine originale?')) { mappa = {}; salvaScambi(); mostra(); } }
+  function sceltaDurata(a, b) {
+    apriFoglio('Per quanto tempo?', 'Scambi ' + GIORNI[a] + ' con ' + GIORNI[b] + ':', [
+      { etichetta: 'Solo questa settimana', testo: 'Lunedì i giorni tornano nell’ordine originale.', fai: function () { scambiaGiorno(a, b, false); mostra(); } },
+      { etichetta: 'Per tutto il mese', testo: 'Lo scambio resta per 31 giorni (o finché non arriva il nuovo menù).', fai: function () { scambiaGiorno(a, b, true); mostra(); } }
+    ]);
+  }
+  function ripristina() { if (!window.confirm || window.confirm('Rimettere i pasti nell\u2019ordine originale? (anche gli scambi per il mese)')) { mappa = {}; mese = { m: {}, scade: 0 }; salvaScambi(); mostra(); } }
   function stampa() {
     var h = '<div class="st-pag st-fronte"><div class="st-testa"><b>Men\u00f9 d\u2019esempio n\u00b0 ' + esc(P.codice) + '</b><span>' + esc(P.categoria ? 'Categoria ' + P.categoria : '') + '</span></div><table class="st-tab">';
     MOM.forEach(function (m) {
@@ -246,7 +275,7 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
     var h = bannerProssimo() + richiamo() + '<div class="giorni" role="group" aria-label="Giorno della settimana">';
     for (var d = 0; d < 7; d++) h += '<button type="button" data-d="' + d + '" aria-pressed="' + (d === giorno) + '" class="' + (d === oggi ? 'oggi' : '') + '"><b>' + (d + 1) + '</b>' + BREVI[d] + '</button>';
     h += '</div><h2 style="margin:0 0 10px;font-size:1.05em">' + GIORNI[giorno] + (giorno === oggi ? ' \u00b7 oggi' : '') + '</h2>';
-    h += '<div class="barra"><button type="button" id="scGiorno">\u21c4 Scambia tutto il giorno</button>' + (modificato() ? '<button type="button" class="ripri" id="ripri">Ripristina ordine originale</button>' : '') + '</div>' + (modificato() ? '<p class="nota-sc">Gli scambi valgono per questa settimana: luned\u00ec tutto torna nell\u2019ordine originale.</p>' : '');
+    h += '<div class="barra"><button type="button" id="scGiorno">\u21c4 Scambia tutto il giorno</button>' + (modificato() ? '<button type="button" class="ripri" id="ripri">Ripristina ordine originale</button>' : '') + '</div>' + notaScambi();
     MOM.forEach(function (m) {
       var r = pastoV(m, giorno);
       h += card(NOMI[m], r && r.tipo, r ? r.t : '', false, { m: m, d: giorno, appunto: !!r, spostato: spostato(m, giorno) });
