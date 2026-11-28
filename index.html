@@ -514,7 +514,20 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
       .catch(function () { if (!silenzioso) errore('Non riesco a caricare il menù d’esempio. Controlla la connessione e riprova.'); });
   }
   carica(false);
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && Date.now() - ultimo > 30000) carica(true); });
+  // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
+  var VERSIONE = '2026-11-28b', ultimoControllo = Date.now();
+  function controllaVersione() {
+    ultimoControllo = Date.now();
+    fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
+      var m = t.match(/var VERSIONE = '([^']+)'/);
+      if (m && m[1] !== VERSIONE && !document.getElementById('velo')) location.reload();
+    }).catch(function () {});
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible') return;
+    if (Date.now() - ultimo > 30000) carica(true);
+    if (Date.now() - ultimoControllo > 60000) controllaVersione();
+  });
 })();
 </script>
 </body>
