@@ -194,7 +194,6 @@ nav button{position:relative}
       '<h3>' + esc(a.t) + '</h3><div class="quando">Arrivato ' + esc(a.arrivo) + ' \u00b7 ' + esc(a.durata) + '</div>' +
       '<iframe class="lettore" src="https://clyp.it/' + a.id + '/widget" allow="autoplay" title="' + esc(a.t) + '"></iframe>' +
       '<label class="ascoltato"><input type="checkbox" id="ascA"' + (st.ascoltati[a.id] ? ' checked' : '') + '> L\u2019ho ascoltato</label></div>' +
-      '<div class="prossimoaudio">Gli audio arrivano il <b>marted\u00ec</b> e il <b>venerd\u00ec</b> alle 18.</div>' +
       '<div class="sett"><h2>AUDIO GI\u00c0 ARRIVATI</h2></div><p class="disc">Qui troverai tutti gli audio precedenti, dal pi\u00f9 recente, per riascoltarli quando vuoi.</p>';
     $('ascA').onchange = function () { var s2 = statoAudio(); s2.ascoltati = s2.ascoltati || {}; s2.ascoltati[a.id] = this.checked ? 1 : 0; salvaAudio(s2); };
   }
@@ -593,7 +592,7 @@ nav button{position:relative}
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-11-29b', ultimoControllo = Date.now();
+  var VERSIONE = '2026-11-29c', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
