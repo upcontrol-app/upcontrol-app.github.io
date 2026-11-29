@@ -52,6 +52,17 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
 .info td:first-child{font-weight:700}
 .disc{font-size:.75em;color:var(--soft)}
 .nota{background:var(--grey);border-left:4px solid var(--red);padding:10px 12px;border-radius:8px;margin-bottom:14px}
+nav button{position:relative}
+.pallino{position:absolute;top:6px;right:2px;width:9px;height:9px;border-radius:50%;background:var(--red)}
+.pallino[hidden]{display:none}
+.vai.audio{display:flex;gap:10px;align-items:center}
+.audiocard h3{margin:2px 0;font-size:1em}
+.audiocard .quando{font-size:.75em;color:var(--soft);margin-bottom:10px}
+.nuovo{display:inline-block;background:var(--red);color:#fff;border-radius:6px;padding:1px 8px;font-size:.85em;font-weight:800;letter-spacing:.05em;margin-left:6px}
+.lettore{width:100%;height:160px;border:0;border-radius:10px;background:var(--grey)}
+.ascoltato{margin-top:10px;display:flex;gap:8px;align-items:center;font-size:.8em;color:var(--soft)}
+.ascoltato input{width:22px;height:22px;accent-color:var(--red)}
+.prossimoaudio{background:var(--grey);border-radius:12px;padding:10px 12px;font-size:.8em;color:var(--soft);margin-bottom:12px}
 .valido{font-size:.8em;color:var(--soft);margin:0 0 12px}
 .avviso.forte{background:#fde3de;border-color:var(--red)}
 .avviso{background:#fff6f4;border:1px solid #f3c4bb;border-radius:12px;padding:10px 12px;margin-bottom:14px;font-size:.85em}
@@ -155,6 +166,7 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
     <button role="tab" data-v="settimana" aria-selected="false">Settimana</button>
     <button role="tab" data-v="spesa" aria-selected="false">Spesa</button>
     <button role="tab" data-v="ricette" aria-selected="false">Ricette</button>
+    <button role="tab" data-v="audio" aria-selected="false" hidden>Audio<span class="pallino" id="palAudio" hidden></span></button>
     <button role="tab" data-v="info" aria-selected="false">Istruzioni</button>
   </nav>
 </header>
@@ -167,6 +179,26 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
   var NOMI = { COLAZIONE: 'Colazione', PRANZO: 'Pranzo', CENA: 'Cena' };
   var P = null, prossimo = null, vista = 'giorno', FUN = {};
   function puo(k) { return FUN[k] !== false; }
+  // ---------- audio (per ora: prova solo sul numero Z999) ----------
+  var AUDIO_PROVA = [{ id: 'cwroxnpu', t: 'Possibili sintomi iniziali\u2026', durata: '3 min', arrivo: 'oggi' }];
+  function audioAttivo() { return P && /^Z999\//.test(P.codice || '') && puo('audio'); }
+  function statoAudio() { try { return JSON.parse(localStorage.getItem('pc_audio_' + P.codice) || '{}'); } catch (e) { return {}; } }
+  function salvaAudio(o) { try { localStorage.setItem('pc_audio_' + P.codice, JSON.stringify(o)); } catch (e) {} }
+  function audioNuovi() { if (!audioAttivo()) return 0; var st = statoAudio(); return AUDIO_PROVA.filter(function (a) { return !(st.visti || {})[a.id]; }).length; }
+  function bannerAudio() { return audioNuovi() ? '<button type="button" class="vai audio" id="vaiAudio"><span>\ud83c\udfa7</span>\u00c8 arrivato un nuovo audio per te: tocca per ascoltarlo</button>' : ''; }
+  function vistaAudio() {
+    var st = statoAudio(); st.visti = st.visti || {}; st.ascoltati = st.ascoltati || {};
+    var a = AUDIO_PROVA[0], nuovo = !st.visti[a.id];
+    AUDIO_PROVA.forEach(function (x) { st.visti[x.id] = 1; }); salvaAudio(st); aggiornaPallino();
+    $('main').innerHTML = '<div class="card audiocard"><h2>IL TUO AUDIO' + (nuovo ? ' <span class="nuovo">NUOVO</span>' : '') + '</h2>' +
+      '<h3>' + esc(a.t) + '</h3><div class="quando">Arrivato ' + esc(a.arrivo) + ' \u00b7 ' + esc(a.durata) + '</div>' +
+      '<iframe class="lettore" src="https://clyp.it/' + a.id + '/widget" allow="autoplay" title="' + esc(a.t) + '"></iframe>' +
+      '<label class="ascoltato"><input type="checkbox" id="ascA"' + (st.ascoltati[a.id] ? ' checked' : '') + '> L\u2019ho ascoltato</label></div>' +
+      '<div class="prossimoaudio">Gli audio arrivano il <b>marted\u00ec</b> e il <b>venerd\u00ec</b> alle 18.</div>' +
+      '<div class="sett"><h2>AUDIO GI\u00c0 ARRIVATI</h2></div><p class="disc">Qui troverai tutti gli audio precedenti, dal pi\u00f9 recente, per riascoltarli quando vuoi.</p>';
+    $('ascA').onchange = function () { var s2 = statoAudio(); s2.ascoltati = s2.ascoltati || {}; s2.ascoltati[a.id] = this.checked ? 1 : 0; salvaAudio(s2); };
+  }
+  function aggiornaPallino() { var p = $('palAudio'); if (p) p.hidden = !audioNuovi(); }
   // validità del menù: un mese dalla data di pubblicazione
   function scadenza() { if (!P || !P.dal) return null; var d = new Date(P.dal); d.setMonth(d.getMonth() + 1); d.setHours(23, 59, 0, 0); return d; }
   function validita() {
@@ -312,7 +344,7 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
     return '<section class="card' + (piccola ? ' piccola' : '') + '"><h2><span>' + esc(titolo) + (extra && extra.spostato ? '<span class="spostato">(spostato)</span>' : '') + '</span>' + (tipo ? '<span class="tipo">' + esc(tipo) + '</span>' : '') + '</h2><p>' + esc(testo) + '</p>' + (extra && extra.appunto ? boxAppunto(extra.m, extra.d) : '') + '</section>';
   }
   function vistaGiorno() {
-    var h = guidaHome() + bannerProssimo() + validita() + richiamo() + '<div class="giorni" role="group" aria-label="Giorno della settimana">';
+    var h = guidaHome() + bannerAudio() + bannerProssimo() + validita() + richiamo() + '<div class="giorni" role="group" aria-label="Giorno della settimana">';
     for (var d = 0; d < 7; d++) h += '<button type="button" data-d="' + d + '" aria-pressed="' + (d === giorno) + '" class="' + (d === oggi ? 'oggi' : '') + '"><b>' + (d + 1) + '</b>' + BREVI[d] + '</button>';
     h += '</div><h2 style="margin:0 0 10px;font-size:1.05em">' + GIORNI[giorno] + (giorno === oggi ? ' \u00b7 oggi' : '') + '</h2>';
     if (puo('scambi')) h += '<div class="barra"><button type="button" id="scGiorno">\u21c4 Scambia tutto il giorno</button>' + (modificato() ? '<button type="button" class="ripri" id="ripri">Ripristina ordine originale</button>' : '') + '</div>' + notaScambi();
@@ -324,6 +356,7 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
     });
     $('main').innerHTML = h;
     attivaRichiamo(); attivaAppunti(giorno); attivaHome();
+    if ($('vaiAudio')) $('vaiAudio').onclick = function () { vista = 'audio'; mostra(); };
     if ($('scGiorno')) $('scGiorno').onclick = function () { sceltaGiorno(giorno); };
     if ($('ripri')) $('ripri').onclick = ripristina;
     Array.prototype.forEach.call(document.querySelectorAll('.giorni button'), function (b) {
@@ -521,10 +554,12 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
     attivaStampa();
   }
   function mostra() {
-    Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { var v = b.getAttribute('data-v'); b.hidden = (v === 'ricette' || v === 'spesa') && !puo(v); });
+    Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { var v = b.getAttribute('data-v'); b.hidden = v === 'audio' ? !audioAttivo() : (v === 'ricette' || v === 'spesa') && !puo(v); });
     if ((vista === 'ricette' || vista === 'spesa') && !puo(vista)) vista = 'giorno';
+    if (vista === 'audio' && !audioAttivo()) vista = 'giorno';
+    aggiornaPallino();
     Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-v') === vista)); });
-    if (vista === 'giorno') vistaGiorno(); else if (vista === 'settimana') vistaSettimana(); else if (vista === 'spesa') vistaSpesa(); else if (vista === 'ricette') vistaRicette(); else vistaInfo();
+    if (vista === 'giorno') vistaGiorno(); else if (vista === 'settimana') vistaSettimana(); else if (vista === 'spesa') vistaSpesa(); else if (vista === 'ricette') vistaRicette(); else if (vista === 'audio') vistaAudio(); else vistaInfo();
     window.scrollTo(0, 0);
   }
   Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { b.onclick = function () { vista = b.getAttribute('data-v'); mostra(); }; });
@@ -558,7 +593,7 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-11-29a', ultimoControllo = Date.now();
+  var VERSIONE = '2026-11-29b', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
