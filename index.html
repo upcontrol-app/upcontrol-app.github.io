@@ -194,9 +194,7 @@ nav button{position:relative}
       '<h3>' + esc(a.t) + '</h3><div class="quando">Arrivato ' + esc(a.arrivo) + ' \u00b7 ' + esc(a.durata) + '</div>' +
       '<iframe class="lettore" src="https://clyp.it/' + a.id + '/widget" allow="autoplay" title="' + esc(a.t) + '"></iframe>' +
       '<label class="ascoltato"><input type="checkbox" id="ascA"' + (st.ascoltati[a.id] ? ' checked' : '') + '> L\u2019ho ascoltato</label></div>' +
-      '<div class="card audiocard"><h2>PROVA: LO STESSO AUDIO DA GOOGLE DRIVE</h2><h3>' + esc(a.t) + '</h3><div class="quando">Lettore del telefono</div>' +
-      '<audio controls preload="none" style="width:100%" src="https://drive.google.com/uc?export=download&id=1bC7mU6Q_WWFfbihBqnukQliJf42EY5-Q"></audio>' +
-      '<div class="quando" style="margin-top:12px">Lettore di Google Drive</div>' +
+      '<div class="card audiocard"><h2>PROVA: LO STESSO AUDIO DA GOOGLE DRIVE</h2><h3>' + esc(a.t) + '</h3><div class="quando">Lettore di Google Drive</div>' +
       '<iframe class="lettore" style="height:110px" src="https://drive.google.com/file/d/1bC7mU6Q_WWFfbihBqnukQliJf42EY5-Q/preview" allow="autoplay" title="Audio da Drive"></iframe></div>' +
       '<div class="sett"><h2>AUDIO GI\u00c0 ARRIVATI</h2></div><p class="disc">Qui troverai tutti gli audio precedenti, dal pi\u00f9 recente, per riascoltarli quando vuoi.</p>';
     $('ascA').onchange = function () { var s2 = statoAudio(); s2.ascoltati = s2.ascoltati || {}; s2.ascoltati[a.id] = this.checked ? 1 : 0; salvaAudio(s2); };
@@ -596,7 +594,7 @@ nav button{position:relative}
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-11-30a', ultimoControllo = Date.now();
+  var VERSIONE = '2026-11-30b', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
