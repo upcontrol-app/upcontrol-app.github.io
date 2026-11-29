@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Menù d’esempio</title>
+<title>METABOLICONTROL</title>
+<meta name="application-name" content="M">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="icona-180.png">
 <link rel="icon" type="image/png" href="icona-192.png">
-<meta name="apple-mobile-web-app-title" content="Menù d’esempio">
+<meta name="apple-mobile-web-app-title" content="M">
 <style>
 :root{color-scheme:light;--ink:#1a1a1a;--soft:#5e5e5e;--line:#dcdcdc;--red:#e0200b;--grey:#efefef;--bg:#ffffff;--fs:19px}
 *{box-sizing:border-box}
@@ -51,6 +52,8 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
 .info td:first-child{font-weight:700}
 .disc{font-size:.75em;color:var(--soft)}
 .nota{background:var(--grey);border-left:4px solid var(--red);padding:10px 12px;border-radius:8px;margin-bottom:14px}
+.valido{font-size:.8em;color:var(--soft);margin:0 0 12px}
+.avviso.forte{background:#fde3de;border-color:var(--red)}
 .avviso{background:#fff6f4;border:1px solid #f3c4bb;border-radius:12px;padding:10px 12px;margin-bottom:14px;font-size:.85em}
 .vai{display:block;width:100%;text-align:left;background:#fff6f4;border:2px solid var(--red);border-radius:12px;padding:12px 14px;margin:0 0 14px;font:inherit;font-size:.9em;font-weight:700;color:var(--red);min-height:48px}
 .scambia{border:1px solid var(--line);background:var(--bg);border-radius:8px;font:inherit;font-size:.68em;font-weight:700;color:var(--ink);padding:6px 10px;min-height:36px;margin-top:8px}
@@ -162,7 +165,19 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
   var BREVI = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
   var MOM = ['COLAZIONE', 'PRANZO', 'CENA'];
   var NOMI = { COLAZIONE: 'Colazione', PRANZO: 'Pranzo', CENA: 'Cena' };
-  var P = null, prossimo = null, vista = 'giorno';
+  var P = null, prossimo = null, vista = 'giorno', FUN = {};
+  function puo(k) { return FUN[k] !== false; }
+  // validità del menù: un mese dalla data di pubblicazione
+  function scadenza() { if (!P || !P.dal) return null; var d = new Date(P.dal); d.setMonth(d.getMonth() + 1); d.setHours(23, 59, 0, 0); return d; }
+  function validita() {
+    var s = scadenza(); if (!s || prossimo) return '';
+    var oggiD = new Date(); oggiD.setHours(0, 0, 0, 0);
+    var giorni = Math.round((new Date(s.getFullYear(), s.getMonth(), s.getDate()) - oggiD) / 86400000);
+    var quando = s.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
+    if (giorni < 0) return '<div class="avviso forte"><b>Il tuo menù d’esempio è scaduto il ' + esc(quando) + '.</b> Il menù vale un mese: va aggiornato con una nuova visita. Contatta lo studio.</div>';
+    if (giorni <= 7) return '<div class="avviso forte"><b>' + (giorni === 0 ? 'Oggi è l’ultimo giorno' : giorni === 1 ? 'Domani è l’ultimo giorno' : 'Mancano ' + giorni + ' giorni') + '</b> di validità del tuo menù d’esempio (fino al ' + esc(quando) + '). Ricordati di prenotare la visita per aggiornarlo.</div>';
+    return '<p class="valido">Il menù d’esempio vale un mese: è valido fino al <b>' + esc(quando) + '</b> (ancora ' + giorni + ' giorni), poi va aggiornato.</p>';
+  }
   var oggi = (new Date().getDay() + 6) % 7, giorno = oggi;
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -297,19 +312,19 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
     return '<section class="card' + (piccola ? ' piccola' : '') + '"><h2><span>' + esc(titolo) + (extra && extra.spostato ? '<span class="spostato">(spostato)</span>' : '') + '</span>' + (tipo ? '<span class="tipo">' + esc(tipo) + '</span>' : '') + '</h2><p>' + esc(testo) + '</p>' + (extra && extra.appunto ? boxAppunto(extra.m, extra.d) : '') + '</section>';
   }
   function vistaGiorno() {
-    var h = guidaHome() + bannerProssimo() + richiamo() + '<div class="giorni" role="group" aria-label="Giorno della settimana">';
+    var h = guidaHome() + bannerProssimo() + validita() + richiamo() + '<div class="giorni" role="group" aria-label="Giorno della settimana">';
     for (var d = 0; d < 7; d++) h += '<button type="button" data-d="' + d + '" aria-pressed="' + (d === giorno) + '" class="' + (d === oggi ? 'oggi' : '') + '"><b>' + (d + 1) + '</b>' + BREVI[d] + '</button>';
     h += '</div><h2 style="margin:0 0 10px;font-size:1.05em">' + GIORNI[giorno] + (giorno === oggi ? ' \u00b7 oggi' : '') + '</h2>';
-    h += '<div class="barra"><button type="button" id="scGiorno">\u21c4 Scambia tutto il giorno</button>' + (modificato() ? '<button type="button" class="ripri" id="ripri">Ripristina ordine originale</button>' : '') + '</div>' + notaScambi();
+    if (puo('scambi')) h += '<div class="barra"><button type="button" id="scGiorno">\u21c4 Scambia tutto il giorno</button>' + (modificato() ? '<button type="button" class="ripri" id="ripri">Ripristina ordine originale</button>' : '') + '</div>' + notaScambi();
     MOM.forEach(function (m) {
       var r = pastoV(m, giorno);
-      h += card(NOMI[m], r && r.tipo, r ? r.t : '', false, { m: m, d: giorno, appunto: !!r, spostato: spostato(m, giorno) });
+      h += card(NOMI[m], r && r.tipo, r ? r.t : '', false, { m: m, d: giorno, appunto: !!r && puo('appunti'), spostato: spostato(m, giorno) });
       if (m === 'COLAZIONE' && P.spuntino) h += card('Spuntino', '', P.spuntino, true);
       if (m === 'PRANZO' && P.merenda) h += card('Merenda', '', P.merenda, true);
     });
     $('main').innerHTML = h;
     attivaRichiamo(); attivaAppunti(giorno); attivaHome();
-    $('scGiorno').onclick = function () { sceltaGiorno(giorno); };
+    if ($('scGiorno')) $('scGiorno').onclick = function () { sceltaGiorno(giorno); };
     if ($('ripri')) $('ripri').onclick = ripristina;
     Array.prototype.forEach.call(document.querySelectorAll('.giorni button'), function (b) {
       b.onclick = function () { giorno = Number(b.getAttribute('data-d')); vistaGiorno(); };
@@ -317,14 +332,14 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
     var sel = document.querySelector('.giorni [aria-pressed="true"]'); if (sel && sel.scrollIntoView) sel.scrollIntoView({ inline: 'center', block: 'nearest' });
   }
   function vistaSettimana() {
-    var h = bannerProssimo() + richiamo() + (modificato() ? '<div class="barra"><button type="button" class="ripri" id="ripri">Ripristina ordine originale</button></div>' : '') + '<div class="sett">';
+    var h = bannerProssimo() + validita() + richiamo() + (modificato() && puo('scambi') ? '<div class="barra"><button type="button" class="ripri" id="ripri">Ripristina ordine originale</button></div>' : '') + '<div class="sett">';
     MOM.forEach(function (m) {
       h += '<h2>' + NOMI[m].toUpperCase() + '</h2>';
       for (var d = 0; d < 7; d++) { var r = pastoV(m, d); if (!r) continue; h += '<div class="r' + (d === oggi ? ' oggi' : '') + '"><div class="g">' + BREVI[d] + '</div><div>' + (r.tipo ? '<span class="tipo">' + esc(r.tipo) + '</span><br>' : '') + esc(r.t) + (notaDi(m, d) ? '<span class="ap">\u270e ' + esc(notaDi(m, d)) + '</span>' : '') + '</div></div>'; }
       if (m === 'COLAZIONE' && P.spuntino) h += '<h2>SPUNTINO</h2><p>' + esc(P.spuntino) + '</p>';
       if (m === 'PRANZO' && P.merenda) h += '<h2>MERENDA</h2><p>' + esc(P.merenda) + '</p>';
     });
-    $('main').innerHTML = h + '</div>' + bottoneStampa();
+    $('main').innerHTML = h + '</div>' + (puo('stampa') ? bottoneStampa() : '');
     attivaRichiamo(); attivaStampa();
     if ($('ripri')) $('ripri').onclick = ripristina;
   }
@@ -455,12 +470,12 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
       if (r) {
         var h = '<div class="dett"><button type="button" class="indietro" id="ricIndietro">← Tutte le ricette</button><h2>' + esc(r.titolo) + '</h2>' + (r.foto ? '<img class="hero" alt="' + esc(r.titolo) + '" src="foto/' + r.id + '.jpg">' : '') + testoPosto(r);
         h += '<h3>Ingredienti</h3><ul>' + r.ingredienti.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
-        h += '<button type="button" class="ripri" id="ricSpesa" style="margin-top:10px">+ Aggiungi gli ingredienti alla spesa</button>';
+        if (puo('spesa')) h += '<button type="button" class="ripri" id="ricSpesa" style="margin-top:10px">+ Aggiungi gli ingredienti alla spesa</button>';
         h += '<h3>Preparazione</h3><ol>' + r.passi.map(function (p) { return '<li>' + (p.t ? '<b>' + esc(p.t) + '</b><br>' : '') + esc(p.x) + '</li>'; }).join('') + '</ol>';
         if (r.proprieta.length) h += '<details><summary>Proprietà degli ingredienti — tocca per leggere</summary>' + r.proprieta.map(function (p) { return '<p>' + (p.n ? '<b>' + esc(p.n) + '</b> – ' : '') + esc(p.t) + '</p>'; }).join('') + '</details>';
         m.innerHTML = h + '</div>';
         $('ricIndietro').onclick = function () { ricAperta = null; vistaRicette(); window.scrollTo(0, 0); };
-        $('ricSpesa').onclick = function () {
+        if ($('ricSpesa')) $('ricSpesa').onclick = function () {
           var ex = leggiJSON('pc_extra', []), ci = {}; ex.forEach(function (x) { ci[norm(x.t)] = 1; });
           var n = 0; r.ingredienti.forEach(function (x) { if (!/^(sale|pepe|peperoncino)/i.test(x) && !ci[norm(x)]) { ex.push({ t: x, ok: false }); n++; } });
           scrivi('pc_extra', JSON.stringify(ex)); this.textContent = n ? '✓ Aggiunti ' + n + ' ingredienti in “Altro che mi serve”' : '✓ Già nella lista della spesa'; this.disabled = true;
@@ -506,6 +521,8 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
     attivaStampa();
   }
   function mostra() {
+    Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { var v = b.getAttribute('data-v'); b.hidden = (v === 'ricette' || v === 'spesa') && !puo(v); });
+    if ((vista === 'ricette' || vista === 'spesa') && !puo(vista)) vista = 'giorno';
     Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-v') === vista)); });
     if (vista === 'giorno') vistaGiorno(); else if (vista === 'settimana') vistaSettimana(); else if (vista === 'spesa') vistaSpesa(); else if (vista === 'ricette') vistaRicette(); else vistaInfo();
     window.scrollTo(0, 0);
@@ -522,10 +539,11 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
     fetch(API + '?api=1&t=' + encodeURIComponent(token), { cache: 'no-store', credentials: 'omit' })
       .then(function (x) { return x.json(); })
       .then(function (r) {
+        if (r && r.errore === 'disattivato') { firma = ''; P = null; errore('Il tuo accesso all\u2019app \u00e8 sospeso.<br>Contatta lo studio per riattivarlo.'); return; }
         if (!r || r.errore) { errore('Questo link non \u00e8 valido. Chiedi un nuovo link al tuo nutrizionista.'); return; }
         var f = JSON.stringify(r);
         if (silenzioso && f === firma) return;
-        firma = f; prossimo = r.prossimo;
+        firma = f; prossimo = r.prossimo; FUN = r.funzioni || {};
         if (!r.piano) { errore(prossimo ? 'Il tuo men\u00f9 d\u2019esempio sar\u00e0 disponibile da <b>' + esc(data(prossimo)) + '</b>.' : 'Il men\u00f9 d\u2019esempio non \u00e8 ancora disponibile.'); return; }
         var nuovo = P && P.codice !== r.piano.codice;
         P = r.piano; caricaScambi(); pulisciNote();
@@ -540,7 +558,7 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-11-28c', ultimoControllo = Date.now();
+  var VERSIONE = '2026-11-29a', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
