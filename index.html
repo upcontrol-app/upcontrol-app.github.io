@@ -64,6 +64,7 @@ nav button{position:relative}
 .ascoltato{margin-top:10px;display:flex;gap:8px;align-items:center;font-size:.8em;color:var(--soft)}
 .ascoltato input{width:22px;height:22px;accent-color:var(--red)}
 .prossimoaudio{background:var(--grey);border-radius:12px;padding:10px 12px;font-size:.8em;color:var(--soft);margin-bottom:12px}
+.riserva{background:#fff6d6;color:#6b5300;font-size:.7em;padding:6px 10px;border-radius:8px;margin:6px 0 0}
 .valido{font-size:.8em;color:var(--soft);margin:0 0 12px}
 .avviso.forte{background:#fde3de;border-color:var(--red)}
 .avviso{background:#fff6f4;border:1px solid #f3c4bb;border-radius:12px;padding:10px 12px;margin-bottom:14px;font-size:.85em}
@@ -162,6 +163,7 @@ nav button{position:relative}
 <body>
 <header>
   <div class="top"><h1 id="titolo">Menù d’esempio<small id="sotto">Caricamento…</small></h1><div class="cat" id="cat"></div><button class="aa" id="aa" type="button" aria-label="Ingrandisci il testo">A+</button></div>
+  <div id="riserva" class="riserva" hidden>Senza collegamento: stai vedendo l’ultimo menù salvato sul telefono.</div>
   <nav role="tablist" id="nav" hidden>
     <button role="tab" data-v="giorno" aria-selected="true">Giorno</button>
     <button role="tab" data-v="settimana" aria-selected="false">Settimana</button>
@@ -596,6 +598,7 @@ nav button{position:relative}
     ultimo = Date.now();
     fetch(API + '?api=1&t=' + encodeURIComponent(token), { cache: 'no-store', credentials: 'omit' })
       .then(function (x) { return x.json(); })
+      .then(function (r) { if (r && r.piano) { try { localStorage.setItem('pc_ultimo', JSON.stringify(r)); } catch (e) {} } $('riserva').hidden = true; return r; })
       .then(function (r) {
         if (r && r.errore === 'disattivato') { firma = ''; P = null; errore('Il tuo accesso all\u2019app \u00e8 sospeso.<br>Contatta lo studio per riattivarlo.'); return; }
         if (!r || r.errore) { errore('Questo link non \u00e8 valido. Chiedi un nuovo link al tuo nutrizionista.'); return; }
@@ -612,11 +615,19 @@ nav button{position:relative}
         oggi = (new Date().getDay() + 6) % 7; if (!silenzioso) giorno = oggi;
         mostra();
       })
-      .catch(function () { if (!silenzioso) errore('Non riesco a caricare il menù d’esempio. Controlla la connessione e riprova.'); });
+      .catch(function () {
+        if (silenzioso) return;
+        // copia di riserva: se Google non risponde o non c'è connessione, mostra l'ultimo menù scaricato
+        var r = null; try { r = JSON.parse(localStorage.getItem('pc_ultimo') || 'null'); } catch (e) {}
+        if (r && r.piano && !P) { firma = 'riserva'; FUN = r.funzioni || {}; AUDIO = []; if (r.fissi) AUDIO_FISSI = r.fissi; P = r.piano; prossimo = null; caricaScambi();
+          $('titolo').firstChild.nodeValue = 'Men\u00f9 d\u2019esempio n\u00b0 ' + P.codice; $('sotto').textContent = ''; $('cat').textContent = P.categoria ? 'Cat. ' + P.categoria : '';
+          $('nav').hidden = false; $('riserva').hidden = false; oggi = (new Date().getDay() + 6) % 7; giorno = oggi; mostra(); return; }
+        if (!P) errore('Non riesco a caricare il men\u00f9 d\u2019esempio. Controlla la connessione e riprova.');
+      });
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-11-30g', ultimoControllo = Date.now();
+  var VERSIONE = '2026-11-30h', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
