@@ -344,6 +344,117 @@ nav button{position:relative}
   }
   function bottoneStampa() { return '<button type="button" class="stampabtn" id="btnStampa">\ud83d\udda8 Stampa il menù d’esempio</button>'; }
   function attivaStampa() { var b = $('btnStampa'); if (b) b.onclick = stampa; }
+  function bottoneFoto() { return '<button type="button" class="stampabtn" id="btnFoto">\ud83d\udcf7 Salva il menù nelle foto</button><p class="disc" style="text-align:center;margin-top:6px">Così lo ritrovi sempre nella galleria, anche senza internet.</p>'; }
+  function attivaFoto() { var b = $('btnFoto'); if (b) b.onclick = function () { salvaFoto(b); }; }
+  // ---------- immagini del menù (fronte e istruzioni) disegnate sul telefono, senza internet ----------
+  function disegna(W, costruisci) {
+    var M = 44, ops = [], y = M, ctx = document.createElement('canvas').getContext('2d');
+    var F = 'Arial, Helvetica, sans-serif';
+    function font(px, b, i) { return (i ? 'italic ' : '') + (b ? '700 ' : '400 ') + px + 'px ' + F; }
+    function righe(t, px, b, maxW, i) {
+      ctx.font = font(px, b, i); var out = [];
+      String(t || '').split('\n').forEach(function (par) {
+        var parole = par.split(/\s+/).filter(Boolean), r = '';
+        if (!parole.length) { out.push(''); return; }
+        parole.forEach(function (w) { var prova = r ? r + ' ' + w : w; if (ctx.measureText(prova).width > maxW && r) { out.push(r); r = w; } else r = prova; });
+        out.push(r);
+      });
+      return out;
+    }
+    var api = {
+      W: W, M: M, get y() { return y; }, set y(v) { y = v; },
+      testo: function (t, o) { o = o || {}; var px = o.px || 24, lh = Math.round(px * 1.35), x = o.x != null ? o.x : M, w = o.w || (W - M - x);
+        var rr = righe(t, px, o.b, w, o.i); var y0 = y;
+        rr.forEach(function (r, k) { ops.push({ t: r, x: x, y: y0 + k * lh + px, f: font(px, o.b, o.i), c: o.c || '#111' }); });
+        if (!o.fermo) y += rr.length * lh; return rr.length * lh; },
+      altezza: function (t, px, b, w) { return righe(t, px, b, w).length * Math.round(px * 1.35); },
+      rett: function (x, yy, w, h, c) { ops.push({ r: [x, yy, w, h], c: c }); },
+      linea: function (x1, y1, x2, y2) { ops.push({ l: [x1, y1, x2, y2] }); },
+      spazio: function (h) { y += h; }
+    };
+    costruisci(api);
+    var H = Math.ceil(y + M), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.textBaseline = 'alphabetic';
+    ops.forEach(function (o) {
+      if (o.r) { g.fillStyle = o.c; g.fillRect(o.r[0], o.r[1], o.r[2], o.r[3]); }
+      else if (o.l) { g.strokeStyle = '#bbb'; g.lineWidth = 1; g.beginPath(); g.moveTo(o.l[0], o.l[1] + .5); g.lineTo(o.l[2], o.l[3] + .5); g.stroke(); }
+      else { g.font = o.f; g.fillStyle = o.c; g.fillText(o.t, o.x, o.y); }
+    });
+    return cv;
+  }
+  var ROSSO = '#e0200b';
+  function immagineFronte() {
+    return disegna(1080, function (a) {
+      a.testo('Men\u00f9 d\u2019esempio n\u00b0 ' + P.codice, { px: 40, b: true, c: ROSSO, fermo: true });
+      if (P.categoria) a.testo('Categoria ' + P.categoria, { px: 26, b: true, c: ROSSO, x: a.W - a.M - 200, w: 200 }); else a.spazio(54);
+      a.spazio(16);
+      var cT = a.M, cN = a.M + 150, cX = a.M + 205, wX = a.W - a.M - cX;
+      function sezione(nome) { a.rett(a.M, a.y, a.W - 2 * a.M, 46, '#efefef'); a.y += 9; a.testo(nome, { px: 24, b: true, c: ROSSO, x: cX }); a.y += 6; }
+      function riga(tipo, n, testo, nota) {
+        var y0 = a.y + 10, hT = a.altezza(testo, 25, false, wX), hN = nota ? a.altezza('\u270e ' + nota, 21, false, wX) + 4 : 0;
+        a.y = y0; a.testo(tipo || '', { px: 18, b: true, x: cT, w: 140, fermo: true }); a.testo(n || '', { px: 22, x: cN, w: 40, fermo: true });
+        a.testo(testo, { px: 25, x: cX, w: wX }); if (nota) { a.y += 4; a.testo('\u270e ' + nota, { px: 21, i: true, c: '#555', x: cX, w: wX }); }
+        a.y = Math.max(a.y, y0 + Math.max(hT + hN, 30)) + 10; a.linea(a.M, a.y, a.W - a.M, a.y);
+      }
+      MOM.forEach(function (m) {
+        sezione(NOMI[m].toUpperCase());
+        for (var d = 0; d < 7; d++) { var r = pastoV(m, d); if (r) riga(r.tipo, String(d + 1), r.t, notaDi(m, d)); }
+        if (m === 'COLAZIONE' && P.spuntino) { sezione('SPUNTINO'); riga('', '', P.spuntino); }
+        if (m === 'PRANZO' && P.merenda) { sezione('MERENDA'); riga('', '', P.merenda); }
+        a.spazio(14);
+      });
+      a.testo('METABOLICONTROL \u00b7 salvato il ' + new Date().toLocaleDateString('it-IT'), { px: 18, c: '#888' });
+    });
+  }
+  function immagineRetro() {
+    return disegna(1080, function (a) {
+      a.testo('Istruzioni \u2014 men\u00f9 d\u2019esempio n\u00b0 ' + P.codice, { px: 34, b: true, c: ROSSO }); a.spazio(10);
+      function par(t, px) { a.testo(t, { px: px || 22 }); a.spazio(10); }
+      function tit(t) { a.spazio(8); a.testo(t, { px: 26, b: true, c: ROSSO }); a.spazio(6); }
+      if (P.nota) par(P.nota, 23);
+      (P.note || []).forEach(function (n) { a.testo('\u2022', { px: 22, fermo: true }); a.testo(n, { px: 22, x: a.M + 24 }); a.spazio(6); });
+      (P.sezioni || []).forEach(function (x) {
+        if (x.tipo === 'p') par(x.testo);
+        else if (x.tipo === 'lista') { tit(x.titolo); x.voci.forEach(function (v, i) { a.testo((i + 1) + '.', { px: 22, fermo: true }); a.testo(v, { px: 22, x: a.M + 34 }); a.spazio(6); }); }
+        else if (x.tipo === 'tabella') {
+          tit(x.titolo);
+          var cols = Math.max((x.testa || []).length, (x.righe[0] || []).length), Wt = a.W - 2 * a.M, lun = [];
+          for (var c = 0; c < cols; c++) { var mx = 4; [x.testa || []].concat(x.righe).forEach(function (r) { mx = Math.max(mx, Math.min(String(r[c] || '').length, 60)); }); lun.push(mx); }
+          var tot = lun.reduce(function (p, q) { return p + q; }, 0), larg = lun.map(function (l) { return Math.max(110, Wt * l / tot); });
+          var sc = Wt / larg.reduce(function (p, q) { return p + q; }, 0); larg = larg.map(function (l) { return l * sc; });
+          function rigaT(r, testa) {
+            var hs = r.map(function (cel, i) { return a.altezza(cel, 19, testa, larg[i] - 16); }), h = Math.max.apply(null, hs.concat([24])) + 14, y0 = a.y, x0 = a.M;
+            if (testa) a.rett(a.M, y0, Wt, h, '#efefef');
+            r.forEach(function (cel, i) { a.y = y0 + 7; a.testo(cel, { px: 19, b: testa, x: x0 + 8, w: larg[i] - 16, fermo: true }); x0 += larg[i]; });
+            a.y = y0 + h; a.linea(a.M, a.y, a.M + Wt, a.y);
+          }
+          a.linea(a.M, a.y, a.M + Wt, a.y);
+          if (x.testa) rigaT(x.testa, true);
+          x.righe.forEach(function (r) { rigaT(r, false); }); a.spazio(12);
+        } else { tit(x.titolo); (x.voci || []).forEach(function (v) { par(v, 18); }); }
+      });
+    });
+  }
+  function salvaFoto(b) {
+    var vecchio = b.textContent; b.disabled = true; b.textContent = 'Preparo le immagini\u2026';
+    setTimeout(function () {
+      var nome = String(P.codice).replace(/[^A-Za-z0-9]+/g, '-');
+      var tele = [[immagineFronte(), 'menu_' + nome + '.png'], [immagineRetro(), 'istruzioni_' + nome + '.png']];
+      var files = [], fatti = 0;
+      tele.forEach(function (x, i) {
+        x[0].toBlob(function (bl) {
+          files[i] = new File([bl], x[1], { type: 'image/png' });
+          if (++fatti < tele.length) return;
+          b.disabled = false; b.textContent = vecchio;
+          if (navigator.canShare && navigator.canShare({ files: files })) {
+            navigator.share({ files: files, title: 'Men\u00f9 d\u2019esempio n\u00b0 ' + P.codice }).catch(function () {});
+          } else {
+            files.forEach(function (f) { var u = URL.createObjectURL(f), l = document.createElement('a'); l.href = u; l.download = f.name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); });
+          }
+        }, 'image/png');
+      });
+    }, 30);
+  }
   function pasto(m, d) { for (var i = 0; i < P.righe.length; i++) if (P.righe[i].m === m && P.righe[i].d === d) return P.righe[i]; return null; }
   function data(t) { return new Date(t).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }); }
   var homeNascosta = false;
@@ -397,7 +508,7 @@ nav button{position:relative}
       if (m === 'COLAZIONE' && P.spuntino) h += '<h2>SPUNTINO</h2><p>' + esc(P.spuntino) + '</p>';
       if (m === 'PRANZO' && P.merenda) h += '<h2>MERENDA</h2><p>' + esc(P.merenda) + '</p>';
     });
-    $('main').innerHTML = h + '</div>' + (puo('stampa') ? bottoneStampa() : '');
+    $('main').innerHTML = h + '</div>' + (puo('stampa') ? bottoneStampa() : '') + bottoneFoto(); attivaFoto();
     attivaRichiamo(); attivaStampa();
     if ($('ripri')) $('ripri').onclick = ripristina;
   }
@@ -575,8 +686,8 @@ nav button{position:relative}
     return h;
   }
   function vistaInfo() {
-    $('main').innerHTML = audioFissi() + '<div class="info">' + istruzioniHtml() + '</div>' + (puo('stampa') ? bottoneStampa() : '');
-    if (puo('stampa')) attivaStampa();
+    $('main').innerHTML = audioFissi() + '<div class="info">' + istruzioniHtml() + '</div>' + (puo('stampa') ? bottoneStampa() : '') + bottoneFoto();
+    if (puo('stampa')) attivaStampa(); attivaFoto();
   }
   function mostra() {
     Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { var v = b.getAttribute('data-v'); b.hidden = v === 'audio' ? !audioAttivo() : (v === 'ricette' || v === 'spesa') && !puo(v); });
@@ -627,7 +738,7 @@ nav button{position:relative}
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-11-30h', ultimoControllo = Date.now();
+  var VERSIONE = '2026-11-30i', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
