@@ -227,9 +227,9 @@ nav button{position:relative}
   // validità del menù: un mese dalla data di pubblicazione
   function scadenza() { if (!P || !P.dal) return null; var d = new Date(P.dal); d.setMonth(d.getMonth() + 1); d.setHours(23, 59, 0, 0); return d; }
   function validita() {
-    // il menù va cambiato ogni mese; dopo 6 settimane avviso forte. In mantenimento nessun avviso (dura mesi).
+    // il menù va cambiato ogni mese; dopo 8 settimane avviso forte. In mantenimento nessun avviso (dura mesi).
     if (!P || !P.dal || prossimo || P.protocollo === 'mantenimento') return '';
-    if (Date.now() - P.dal > 42 * 86400000) return '<div class="avviso forte"><b>QUESTO MEN\u00d9 DEVE ESSERE MODIFICATO.</b> Contatta lo studio per prenotare la visita e aggiornarlo.</div>';
+    if (Date.now() - P.dal > 56 * 86400000) return '<div class="avviso forte"><b>QUESTO MEN\u00d9 DEVE ESSERE MODIFICATO.</b></div>';
     return '<p class="valido">Ricorda: il men\u00f9 d\u2019esempio va modificato <b>OGNI MESE</b>!</p>';
   }
 
@@ -736,7 +736,7 @@ nav button{position:relative}
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-11-30j', ultimoControllo = Date.now();
+  var VERSIONE = '2026-11-30k', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
