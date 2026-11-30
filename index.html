@@ -218,7 +218,7 @@ nav button{position:relative}
     if (!AUDIO_FISSI.length) return '';
     var h = '<div class="card audiocard"><h2>DA ASCOLTARE ALL\u2019INIZIO</h2>';
     AUDIO_FISSI.forEach(function (a, i) {
-      h += (i ? '<div style="height:14px"></div>' : '') + '<h3>' + esc(a.t) + '</h3><div class="quando">' + a.min + ' min \u00b7 sempre disponibile</div>' +
+      h += (i ? '<div style="height:14px"></div>' : '') + '<h3>' + esc(a.t) + '</h3><div class="quando">' + a.min + ' min</div>' +
         '<div class="lettorebox"><iframe class="lettore" src="https://clyp.it/' + esc(a.id) + '/widget" allow="autoplay" loading="lazy" title="' + esc(a.t) + '"></iframe></div>';
     });
     return h + '</div>';
@@ -227,14 +227,12 @@ nav button{position:relative}
   // validità del menù: un mese dalla data di pubblicazione
   function scadenza() { if (!P || !P.dal) return null; var d = new Date(P.dal); d.setMonth(d.getMonth() + 1); d.setHours(23, 59, 0, 0); return d; }
   function validita() {
-    var s = scadenza(); if (!s || prossimo) return '';
-    var oggiD = new Date(); oggiD.setHours(0, 0, 0, 0);
-    var giorni = Math.round((new Date(s.getFullYear(), s.getMonth(), s.getDate()) - oggiD) / 86400000);
-    var quando = s.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
-    if (giorni < 0) return '<div class="avviso forte"><b>Il tuo menù d’esempio è scaduto il ' + esc(quando) + '.</b> Il menù vale un mese: va aggiornato con una nuova visita. Contatta lo studio.</div>';
-    if (giorni <= 7) return '<div class="avviso forte"><b>' + (giorni === 0 ? 'Oggi è l’ultimo giorno' : giorni === 1 ? 'Domani è l’ultimo giorno' : 'Mancano ' + giorni + ' giorni') + '</b> di validità del tuo menù d’esempio (fino al ' + esc(quando) + '). Ricordati di prenotare la visita per aggiornarlo.</div>';
-    return '<p class="valido">Il menù d’esempio vale un mese: è valido fino al <b>' + esc(quando) + '</b> (ancora ' + giorni + ' giorni), poi va aggiornato.</p>';
+    // il menù va cambiato ogni mese; dopo 6 settimane avviso forte. In mantenimento nessun avviso (dura mesi).
+    if (!P || !P.dal || prossimo || P.protocollo === 'mantenimento') return '';
+    if (Date.now() - P.dal > 42 * 86400000) return '<div class="avviso forte"><b>QUESTO MEN\u00d9 DEVE ESSERE MODIFICATO.</b> Contatta lo studio per prenotare la visita e aggiornarlo.</div>';
+    return '<p class="valido">Ricorda: il men\u00f9 d\u2019esempio va modificato <b>OGNI MESE</b>!</p>';
   }
+
   var oggi = (new Date().getDay() + 6) % 7, giorno = oggi;
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -738,7 +736,7 @@ nav button{position:relative}
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-11-30i', ultimoControllo = Date.now();
+  var VERSIONE = '2026-11-30j', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
