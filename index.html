@@ -59,7 +59,8 @@ nav button{position:relative}
 .audiocard h3{margin:2px 0;font-size:1em}
 .audiocard .quando{font-size:.75em;color:var(--soft);margin-bottom:10px}
 .nuovo{display:inline-block;background:var(--red);color:#fff;border-radius:6px;padding:1px 8px;font-size:.85em;font-weight:800;letter-spacing:.05em;margin-left:6px}
-.lettore{width:100%;height:160px;border:0;border-radius:10px;background:var(--grey)}
+.lettorebox{height:108px;overflow:hidden;border-radius:10px;background:var(--grey)}
+.lettore{display:block;width:100%;height:160px;margin-top:-51px;border:0}
 .ascoltato{margin-top:10px;display:flex;gap:8px;align-items:center;font-size:.8em;color:var(--soft)}
 .ascoltato input{width:22px;height:22px;accent-color:var(--red)}
 .prossimoaudio{background:var(--grey);border-radius:12px;padding:10px 12px;font-size:.8em;color:var(--soft);margin-bottom:12px}
@@ -201,7 +202,7 @@ nav button{position:relative}
     AUDIO.forEach(function (a, i) {
       h += '<div class="card audiocard"><h2>' + (i === 0 ? 'L\u2019ULTIMO AUDIO' : 'AUDIO') + (nuovi[a.id] ? ' <span class="nuovo">NUOVO</span>' : '') + '</h2>' +
         '<h3>' + esc(a.t) + '</h3><div class="quando">Arrivato ' + esc(quandoAudio(a.quando)) + ' \u00b7 ' + a.min + ' min \u00b7 ' + restaAudio(a.quando) + '</div>' +
-        '<iframe class="lettore" src="https://clyp.it/' + esc(a.id) + '/widget" allow="autoplay" loading="lazy" title="' + esc(a.t) + '"></iframe>' +
+        '<div class="lettorebox"><iframe class="lettore" src="https://clyp.it/' + esc(a.id) + '/widget" allow="autoplay" loading="lazy" title="' + esc(a.t) + '"></iframe></div>' +
         '<label class="ascoltato"><input type="checkbox" data-a="' + esc(a.id) + '"' + (st.ascoltati[a.id] ? ' checked' : '') + '> L\u2019ho ascoltato</label></div>';
     });
     $('main').innerHTML = h;
@@ -604,7 +605,7 @@ nav button{position:relative}
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-11-30d', ultimoControllo = Date.now();
+  var VERSIONE = '2026-11-30e', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
