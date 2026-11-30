@@ -181,7 +181,7 @@ nav button{position:relative}
   var MOM = ['COLAZIONE', 'PRANZO', 'CENA'];
   var NOMI = { COLAZIONE: 'Colazione', PRANZO: 'Pranzo', CENA: 'Cena' };
   var P = null, prossimo = null, vista = 'giorno', FUN = {};
-  function puo(k) { return FUN[k] !== false; }
+  function puo(k) { return k === 'scambi' || k === 'spesa' || FUN[k] !== false; }   // scambi e spesa sempre attivi
   // ---------- audio: li decide il server (martedì e venerdì, ognuno resta 2 settimane) ----------
   var AUDIO = [];
   function audioAttivo() { return P && puo('audio'); }
@@ -736,7 +736,7 @@ nav button{position:relative}
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-11-30k', ultimoControllo = Date.now();
+  var VERSIONE = '2026-11-30l', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
