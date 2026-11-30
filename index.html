@@ -210,6 +210,16 @@ nav button{position:relative}
       c.onchange = function () { var s2 = statoAudio(); s2.ascoltati = s2.ascoltati || {}; s2.ascoltati[c.getAttribute('data-a')] = c.checked ? 1 : 0; salvaAudio(s2); };
     });
   }
+  // audio sempre disponibili nella scheda Istruzioni (anche con gli audio spenti)
+  var AUDIO_FISSI = [{ id: 'cwroxnpu', t: 'Possibili sintomi iniziali\u2026', min: 3 }];
+  function audioFissi() {
+    var h = '<div class="card audiocard"><h2>DA ASCOLTARE ALL\u2019INIZIO</h2>';
+    AUDIO_FISSI.forEach(function (a, i) {
+      h += (i ? '<div style="height:14px"></div>' : '') + '<h3>' + esc(a.t) + '</h3><div class="quando">' + a.min + ' min \u00b7 sempre disponibile</div>' +
+        '<div class="lettorebox"><iframe class="lettore" src="https://clyp.it/' + esc(a.id) + '/widget" allow="autoplay" loading="lazy" title="' + esc(a.t) + '"></iframe></div>';
+    });
+    return h + '</div>';
+  }
   function aggiornaPallino() { var p = $('palAudio'); if (p) p.hidden = !audioNuovi(); }
   // validità del menù: un mese dalla data di pubblicazione
   function scadenza() { if (!P || !P.dal) return null; var d = new Date(P.dal); d.setMonth(d.getMonth() + 1); d.setHours(23, 59, 0, 0); return d; }
@@ -562,8 +572,8 @@ nav button{position:relative}
     return h;
   }
   function vistaInfo() {
-    $('main').innerHTML = '<div class="info">' + istruzioniHtml() + '</div>' + bottoneStampa();
-    attivaStampa();
+    $('main').innerHTML = audioFissi() + '<div class="info">' + istruzioniHtml() + '</div>' + (puo('stampa') ? bottoneStampa() : '');
+    if (puo('stampa')) attivaStampa();
   }
   function mostra() {
     Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { var v = b.getAttribute('data-v'); b.hidden = v === 'audio' ? !audioAttivo() : (v === 'ricette' || v === 'spesa') && !puo(v); });
@@ -605,7 +615,7 @@ nav button{position:relative}
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-11-30e', ultimoControllo = Date.now();
+  var VERSIONE = '2026-11-30f', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
