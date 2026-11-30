@@ -179,27 +179,35 @@ nav button{position:relative}
   var NOMI = { COLAZIONE: 'Colazione', PRANZO: 'Pranzo', CENA: 'Cena' };
   var P = null, prossimo = null, vista = 'giorno', FUN = {};
   function puo(k) { return FUN[k] !== false; }
-  // ---------- audio (per ora: prova solo sul numero Z999) ----------
-  var AUDIO_PROVA = [{ id: 'cwroxnpu', t: 'Possibili sintomi iniziali\u2026', durata: '3 min', arrivo: 'oggi' }];
-  function audioAttivo() { return P && /^Z999\//.test(P.codice || '') && puo('audio'); }
-  function statoAudio() { try { return JSON.parse(localStorage.getItem('pc_audio_' + P.codice) || '{}'); } catch (e) { return {}; } }
-  function salvaAudio(o) { try { localStorage.setItem('pc_audio_' + P.codice, JSON.stringify(o)); } catch (e) {} }
-  function audioNuovi() { if (!audioAttivo()) return 0; var st = statoAudio(); return AUDIO_PROVA.filter(function (a) { return !(st.visti || {})[a.id]; }).length; }
-  function bannerAudio() { return audioNuovi() ? '<button type="button" class="vai audio" id="vaiAudio"><span>\ud83c\udfa7</span>\u00c8 arrivato un nuovo audio per te: tocca per ascoltarlo</button>' : ''; }
+  // ---------- audio: li decide il server (martedì e venerdì, ognuno resta 2 settimane) ----------
+  var AUDIO = [];
+  function audioAttivo() { return P && puo('audio'); }
+  function statoAudio() { try { return JSON.parse(localStorage.getItem('pc_audio_' + P.codice.split('/')[0]) || '{}'); } catch (e) { return {}; } }
+  function salvaAudio(o) { try { localStorage.setItem('pc_audio_' + P.codice.split('/')[0], JSON.stringify(o)); } catch (e) {} }
+  function audioNuovi() { if (!audioAttivo()) return 0; var st = statoAudio(); return AUDIO.filter(function (a) { return !(st.visti || {})[a.id]; }).length; }
+  function bannerAudio() { var n = audioNuovi(); return n ? '<button type="button" class="vai audio" id="vaiAudio"><span>\ud83c\udfa7</span>' + (n > 1 ? 'Sono arrivati ' + n + ' nuovi audio per te' : '\u00c8 arrivato un nuovo audio per te') + ': tocca per ascoltarlo</button>' : ''; }
+  function quandoAudio(t) {
+    var d = new Date(t), oggiD = new Date(); oggiD.setHours(0, 0, 0, 0);
+    var g = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - oggiD) / 86400000);
+    return g === 0 ? 'oggi' : g === -1 ? 'ieri' : d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+  function restaAudio(t) { var g = Math.ceil((t + 14 * 86400000 - Date.now()) / 86400000); return g <= 1 ? 'ultimo giorno per ascoltarlo' : 'ancora ' + g + ' giorni per ascoltarlo'; }
   function vistaAudio() {
     var st = statoAudio(); st.visti = st.visti || {}; st.ascoltati = st.ascoltati || {};
-    var a = AUDIO_PROVA[0], nuovo = !st.visti[a.id];
-    AUDIO_PROVA.forEach(function (x) { st.visti[x.id] = 1; }); salvaAudio(st); aggiornaPallino();
-    $('main').innerHTML = '<div class="card audiocard"><h2>IL TUO AUDIO' + (nuovo ? ' <span class="nuovo">NUOVO</span>' : '') + '</h2>' +
-      '<h3>' + esc(a.t) + '</h3><div class="quando">Arrivato ' + esc(a.arrivo) + ' \u00b7 ' + esc(a.durata) + '</div>' +
-      '<iframe class="lettore" src="https://clyp.it/' + a.id + '/widget" allow="autoplay" title="' + esc(a.t) + '"></iframe>' +
-      '<label class="ascoltato"><input type="checkbox" id="ascA"' + (st.ascoltati[a.id] ? ' checked' : '') + '> L\u2019ho ascoltato</label></div>' +
-      '<div class="card audiocard"><h2>PROVA: LO STESSO AUDIO DA GOOGLE DRIVE</h2><h3>' + esc(a.t) + '</h3><div class="quando">Lettore di Google Drive</div>' +
-      '<iframe class="lettore" style="height:110px" src="https://drive.google.com/file/d/1bC7mU6Q_WWFfbihBqnukQliJf42EY5-Q/preview" allow="autoplay" title="Audio da Drive"></iframe></div>' +
-      '<div class="card audiocard"><h2>PROVA: AUDIO LUNGO (30 MIN) DA GOOGLE DRIVE</h2><h3>Interferenze\u2026</h3><div class="quando">30 min \u00b7 28 MB</div>' +
-      '<iframe class="lettore" style="height:110px" src="https://drive.google.com/file/d/1IS9T5Ld77yZMf55pEn_rBsNlddPBQdiR/preview" allow="autoplay" title="Interferenze da Drive"></iframe></div>' +
-      '<div class="sett"><h2>AUDIO GI\u00c0 ARRIVATI</h2></div><p class="disc">Qui troverai tutti gli audio precedenti, dal pi\u00f9 recente, per riascoltarli quando vuoi.</p>';
-    $('ascA').onchange = function () { var s2 = statoAudio(); s2.ascoltati = s2.ascoltati || {}; s2.ascoltati[a.id] = this.checked ? 1 : 0; salvaAudio(s2); };
+    var nuovi = {}; AUDIO.forEach(function (x) { if (!st.visti[x.id]) nuovi[x.id] = 1; st.visti[x.id] = 1; });
+    salvaAudio(st); aggiornaPallino();
+    if (!AUDIO.length) { $('main').innerHTML = '<div class="vuoto">Qui troverai gli audio che ti mando durante il percorso. Il prossimo arriver\u00e0 presto.</div>'; return; }
+    var h = '<p class="disc" style="margin:0 0 12px">Ogni audio resta qui per 2 settimane: ascoltalo in tempo.</p>';
+    AUDIO.forEach(function (a, i) {
+      h += '<div class="card audiocard"><h2>' + (i === 0 ? 'L\u2019ULTIMO AUDIO' : 'AUDIO') + (nuovi[a.id] ? ' <span class="nuovo">NUOVO</span>' : '') + '</h2>' +
+        '<h3>' + esc(a.t) + '</h3><div class="quando">Arrivato ' + esc(quandoAudio(a.quando)) + ' \u00b7 ' + a.min + ' min \u00b7 ' + restaAudio(a.quando) + '</div>' +
+        '<iframe class="lettore" src="https://clyp.it/' + esc(a.id) + '/widget" allow="autoplay" loading="lazy" title="' + esc(a.t) + '"></iframe>' +
+        '<label class="ascoltato"><input type="checkbox" data-a="' + esc(a.id) + '"' + (st.ascoltati[a.id] ? ' checked' : '') + '> L\u2019ho ascoltato</label></div>';
+    });
+    $('main').innerHTML = h;
+    Array.prototype.forEach.call(document.querySelectorAll('.ascoltato input'), function (c) {
+      c.onchange = function () { var s2 = statoAudio(); s2.ascoltati = s2.ascoltati || {}; s2.ascoltati[c.getAttribute('data-a')] = c.checked ? 1 : 0; salvaAudio(s2); };
+    });
   }
   function aggiornaPallino() { var p = $('palAudio'); if (p) p.hidden = !audioNuovi(); }
   // validità del menù: un mese dalla data di pubblicazione
@@ -581,7 +589,7 @@ nav button{position:relative}
         if (!r || r.errore) { errore('Questo link non \u00e8 valido. Chiedi un nuovo link al tuo nutrizionista.'); return; }
         var f = JSON.stringify(r);
         if (silenzioso && f === firma) return;
-        firma = f; prossimo = r.prossimo; FUN = r.funzioni || {};
+        firma = f; prossimo = r.prossimo; FUN = r.funzioni || {}; AUDIO = r.audio || [];
         if (!r.piano) { errore(prossimo ? 'Il tuo men\u00f9 d\u2019esempio sar\u00e0 disponibile da <b>' + esc(data(prossimo)) + '</b>.' : 'Il men\u00f9 d\u2019esempio non \u00e8 ancora disponibile.'); return; }
         var nuovo = P && P.codice !== r.piano.codice;
         P = r.piano; caricaScambi(); pulisciNote();
@@ -596,7 +604,7 @@ nav button{position:relative}
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-11-30c', ultimoControllo = Date.now();
+  var VERSIONE = '2026-11-30d', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
