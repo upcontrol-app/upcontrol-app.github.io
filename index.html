@@ -213,6 +213,7 @@ nav button{position:relative}
   // audio sempre disponibili nella scheda Istruzioni (anche con gli audio spenti)
   var AUDIO_FISSI = [{ id: 'cwroxnpu', t: 'Possibili sintomi iniziali\u2026', min: 3 }];
   function audioFissi() {
+    if (!AUDIO_FISSI.length) return '';
     var h = '<div class="card audiocard"><h2>DA ASCOLTARE ALL\u2019INIZIO</h2>';
     AUDIO_FISSI.forEach(function (a, i) {
       h += (i ? '<div style="height:14px"></div>' : '') + '<h3>' + esc(a.t) + '</h3><div class="quando">' + a.min + ' min \u00b7 sempre disponibile</div>' +
@@ -600,7 +601,7 @@ nav button{position:relative}
         if (!r || r.errore) { errore('Questo link non \u00e8 valido. Chiedi un nuovo link al tuo nutrizionista.'); return; }
         var f = JSON.stringify(r);
         if (silenzioso && f === firma) return;
-        firma = f; prossimo = r.prossimo; FUN = r.funzioni || {}; AUDIO = r.audio || [];
+        firma = f; prossimo = r.prossimo; FUN = r.funzioni || {}; AUDIO = r.audio || []; if (r.fissi) AUDIO_FISSI = r.fissi;
         if (!r.piano) { errore(prossimo ? 'Il tuo men\u00f9 d\u2019esempio sar\u00e0 disponibile da <b>' + esc(data(prossimo)) + '</b>.' : 'Il men\u00f9 d\u2019esempio non \u00e8 ancora disponibile.'); return; }
         var nuovo = P && P.codice !== r.piano.codice;
         P = r.piano; caricaScambi(); pulisciNote();
@@ -615,7 +616,7 @@ nav button{position:relative}
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-11-30f', ultimoControllo = Date.now();
+  var VERSIONE = '2026-11-30g', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
