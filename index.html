@@ -183,7 +183,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
     <button role="tab" data-v="settimana" aria-selected="false">Settimana</button>
     <button role="tab" data-v="spesa" aria-selected="false">Spesa</button>
     <button role="tab" data-v="ricette" aria-selected="false">Ricette</button>
-    <button role="tab" data-v="audio" aria-selected="false" hidden><span id="labAudio">Audio</span><span class="pallino" id="palAudio" hidden></span></button>
+    <button role="tab" data-v="audio" aria-selected="false" hidden><span id="labAudio">Percorso</span><span class="pallino" id="palAudio" hidden></span></button>
     <button role="tab" data-v="info" aria-selected="false">Istruzioni</button>
   </nav>
 </header>
@@ -198,7 +198,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
   function puo(k) { return k === 'scambi' || k === 'spesa' || FUN[k] !== false; }   // scambi e spesa sempre attivi
   // ---------- audio: li decide il server (martedì e venerdì, ognuno resta 2 settimane) ----------
   var AUDIO = [];
-  function audioAttivo() { return P && (puo('audio') || puo('messaggi')); }
+  function audioAttivo() { return P && (puo('audio') || puo('messaggi') || puo('foto')); }
   // ---------- messaggi: li decide il server; il nome resta solo su questo telefono ----------
   var MSG = [], PERS = null, FOTO = 'data:image/jpeg;base64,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';
   function msgAttivi() { return P && puo('messaggi'); }
@@ -233,7 +233,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
     var l = tuttiMsg(), st = statoMsg(); st.visti = st.visti || {};
     var nuovi = {}; l.forEach(function (m) { if (!st.visti[m.id]) nuovi[m.id] = 1; st.visti[m.id] = 1; });
     scrivi('pc_msg', JSON.stringify(st));
-    var h = '';
+    var h = '<h2 class="sez" style="margin-top:0">MESSAGGI</h2>';
     if (!l.length) return h + '<div class="card"><h2>MESSAGGI</h2><p class="disc" style="margin:0">Qui troverai i messaggi che ti mando durante il percorso.</p></div>';
     l.forEach(function (m, i) {
       h += '<div class="card msgcard"><h2>' + (i === 0 ? 'L\u2019ULTIMO MESSAGGIO' : 'MESSAGGIO') + (nuovi[m.id] ? ' <span class="nuovo">NUOVO</span>' : '') + '</h2>' +
@@ -256,16 +256,18 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
     var nuovi = {}; AUDIO.forEach(function (x) { if (!st.visti[x.id]) nuovi[x.id] = 1; st.visti[x.id] = 1; });
     salvaAudio(st);
     var hm = sezioneMsg(); aggiornaPallino();
-    if (!puo('audio')) { $('main').innerHTML = hm; legaNome(); return; }
-    if (!AUDIO.length) { $('main').innerHTML = hm + '<div class="vuoto">Qui troverai gli audio che ti mando durante il percorso. Il prossimo arriver\u00e0 presto.</div>'; legaNome(); return; }
+    var hf = cardFoto();
+    if (!puo('audio')) { $('main').innerHTML = hm + hf; legaNome(); legaCardFoto(); return; }
+    if (!AUDIO.length) { $('main').innerHTML = hm + '<h2 class="sez">AUDIO</h2><div class="vuoto">Qui troverai gli audio che ti mando durante il percorso. Il prossimo arriver\u00e0 presto.</div>' + hf; legaNome(); legaCardFoto(); return; }
     var h = hm + (hm ? '<h2 class="sez">AUDIO</h2>' : '') + '<p class="disc" style="margin:0 0 12px">Ogni audio resta qui per 2 settimane: ascoltalo in tempo.</p>';
     AUDIO.forEach(function (a, i) {
       h += '<div class="card audiocard"><h2>' + (i === 0 ? 'L\u2019ULTIMO AUDIO' : 'AUDIO') + (nuovi[a.id] ? ' <span class="nuovo">NUOVO</span>' : '') + '</h2>' +
-        '<h3>' + esc(a.t) + '</h3><div class="quando">Arrivato ' + esc(quandoAudio(a.quando)) + ' \u00b7 ' + a.min + ' min \u00b7 ' + restaAudio(a.quando) + '</div>' +
+        '<div class="msgtesta" style="margin:6px 0 2px"><img class="msgfoto" src="' + FOTO + '" alt=""><h3 style="margin:0">' + esc(a.t) + '</h3></div><div class="quando">Arrivato ' + esc(quandoAudio(a.quando)) + ' \u00b7 ' + a.min + ' min \u00b7 ' + restaAudio(a.quando) + '</div>' +
         '<div class="lettorebox"><iframe class="lettore" src="https://clyp.it/' + esc(a.id) + '/widget" allow="autoplay" loading="lazy" title="' + esc(a.t) + '"></iframe></div>' +
         '<label class="ascoltato"><input type="checkbox" data-a="' + esc(a.id) + '"' + (st.ascoltati[a.id] ? ' checked' : '') + '> L\u2019ho ascoltato</label></div>';
     });
-    $('main').innerHTML = h; legaNome();
+    h += hf;
+    $('main').innerHTML = h; legaNome(); legaCardFoto();
     Array.prototype.forEach.call(document.querySelectorAll('.ascoltato input'), function (c) {
       c.onchange = function () { var s2 = statoAudio(); s2.ascoltati = s2.ascoltati || {}; s2.ascoltati[c.getAttribute('data-a')] = c.checked ? 1 : 0; salvaAudio(s2); };
     });
@@ -276,12 +278,12 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
     if (!AUDIO_FISSI.length) return '';
     var h = '<div class="card audiocard"><h2>DA ASCOLTARE ALL\u2019INIZIO</h2>';
     AUDIO_FISSI.forEach(function (a, i) {
-      h += (i ? '<div style="height:14px"></div>' : '') + '<h3>' + esc(a.t) + '</h3><div class="quando">' + a.min + ' min</div>' +
+      h += (i ? '<div style="height:14px"></div>' : '') + '<div class="msgtesta" style="margin:6px 0 2px"><img class="msgfoto" src="' + FOTO + '" alt=""><h3 style="margin:0">' + esc(a.t) + '</h3></div><div class="quando">' + a.min + ' min</div>' +
         '<div class="lettorebox"><iframe class="lettore" src="https://clyp.it/' + esc(a.id) + '/widget" allow="autoplay" loading="lazy" title="' + esc(a.t) + '"></iframe></div>';
     });
     return h + '</div>';
   }
-  function aggiornaPallino() { var p = $('palAudio'); if (p) p.hidden = !(audioNuovi() + msgNuovi()); var l = $('labAudio'); if (l) l.textContent = puo('messaggi') ? 'Messaggi' : 'Audio'; }
+  function aggiornaPallino() { var p = $('palAudio'); if (p) p.hidden = !(audioNuovi() + msgNuovi()); var l = $('labAudio'); if (l) l.textContent = 'Percorso'; }
   // ---------- foto del percorso: restano SOLO su questo telefono (IndexedDB) ----------
   var FOTO_TIPI = ['fronte', 'profilo', 'retro'], FOTO_NOMI = { fronte: 'Di fronte', profilo: 'Di profilo', retro: 'Da dietro' }, FOTO_MESI = 3, fotoSessioni = null, fotoConf = null, fotoGiorno = null;
   function fotoAttive() { return P && puo('foto'); }
@@ -317,7 +319,12 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
     if ($('vaiFoto')) $('vaiFoto').onclick = function () { vista = 'foto'; mostra(); };
     if ($('fotoDopo')) $('fotoDopo').onclick = function () { scrivi('pc_foto_dopo', String(Date.now() + 7 * 86400000)); mostra(); };
   }
-  function bottoneFotoPercorso() { return fotoAttive() ? '<button type="button" class="stampabtn" id="btnPercorso">📸 Le foto del mio percorso</button>' : ''; }
+  function cardFoto() {
+    if (!fotoAttive()) return '';
+    var ult = Number(leggi('pc_foto_ultima') || 0);
+    return '<h2 class="sez">LE MIE FOTO</h2><div class="card"><p class="disc" style="margin:0 0 10px">' + (ult ? 'Ultime foto: <b>' + esc(dataBreve(ult)) + '</b>. Qui le confronti con quelle precedenti.' : 'Qui salvi le foto del tuo percorso e le confronti nel tempo.') + '</p><button type="button" class="stampabtn" id="btnPercorso" style="margin:0">📸 Apri le mie foto</button></div>';
+  }
+  function legaCardFoto() { if ($('btnPercorso')) $('btnPercorso').onclick = function () { vista = 'foto'; mostra(); }; }
   function riduci(file, cb) {
     var u = URL.createObjectURL(file), im = new Image();
     im.onload = function () {
@@ -333,7 +340,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
     $('main').innerHTML = '<div class="vuoto">Carico le foto…</div>';
     fotoLeggi(function (L) {
       var oggi = fotoGiorno || giornoId(Date.now()), sOggi = L.filter(function (s) { return s.id === oggi; })[0] || null;
-      var h = '<button type="button" class="linknome" id="fotoIndietro" style="margin:0 0 10px">← Torna alle Istruzioni</button>' +
+      var h = '<button type="button" class="linknome" id="fotoIndietro" style="margin:0 0 10px">← Torna al Percorso</button>' +
         '<div class="card"><h2>LE FOTO DEL MIO PERCORSO</h2><p class="disc" style="margin:0 0 8px">La valutazione visiva attraverso le foto è uno strumento interessante per valutare i progressi. Con il tempo può aiutare ad acquisire una visione più oggettiva e distaccata della propria immagine corporea.</p><p class="disc" style="margin:0 0 8px">Per un confronto vero: stessa stanza e stessa luce, vestiti attillati o intimo sobrio, telefono all’altezza del petto e sempre alla stessa distanza (meglio se ti aiuta qualcuno o usi il timer).</p>' +
         '<p class="disc" style="margin:0">Le foto restano <b>solo su questo telefono</b>. Per non perderle, ogni tanto salva il confronto nella galleria.</p>' +
         '<label class="disc" style="display:flex;gap:8px;align-items:center;margin-top:12px">Data delle foto <input type="date" id="fotoData" value="' + oggi + '" max="' + giornoId(Date.now()) + '" style="flex:1;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:15px"></label>' +
@@ -355,7 +362,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
       });
       if (!L.length) h += '<div class="vuoto">Non hai ancora foto. Inizia con le due di oggi.</div>';
       $('main').innerHTML = h;
-      $('fotoIndietro').onclick = function () { vista = 'info'; fotoGiorno = null; mostra(); };
+      $('fotoIndietro').onclick = function () { vista = 'audio'; fotoGiorno = null; mostra(); };
       $('fotoData').onchange = function () { var v = $('fotoData').value; fotoGiorno = v && v <= giornoId(Date.now()) ? v : null; vistaFoto(); };
       Array.prototype.forEach.call(document.querySelectorAll('input[data-tipo]'), function (inp) {
         inp.onchange = function () {
@@ -888,16 +895,16 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
     return h;
   }
   function vistaInfo() {
-    $('main').innerHTML = audioFissi() + '<div class="info">' + istruzioniHtml() + '</div>' + (puo('stampa') ? bottoneStampa() : '') + bottoneFoto() + bottoneFotoPercorso() + (msgAttivi() ? boxNome('info') : '');
-    if (puo('stampa')) attivaStampa(); attivaFoto(); legaNome(); if ($('btnPercorso')) $('btnPercorso').onclick = function () { vista = 'foto'; mostra(); };
+    $('main').innerHTML = audioFissi() + '<div class="info">' + istruzioniHtml() + '</div>' + (puo('stampa') ? bottoneStampa() : '') + bottoneFoto() + (msgAttivi() ? boxNome('info') : '');
+    if (puo('stampa')) attivaStampa(); attivaFoto(); legaNome();
   }
   function mostra() {
     Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { var v = b.getAttribute('data-v'); b.hidden = v === 'audio' ? !audioAttivo() : (v === 'ricette' || v === 'spesa') && !puo(v); });
     if ((vista === 'ricette' || vista === 'spesa') && !puo(vista)) vista = 'giorno';
     if (vista === 'audio' && !audioAttivo()) vista = 'giorno';
-    if (vista === 'foto' && !fotoAttive()) vista = 'info';
+    if (vista === 'foto' && !fotoAttive()) vista = 'audio';
     aggiornaPallino();
-    Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-v') === vista)); });
+    Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-v') === (vista === 'foto' ? 'audio' : vista))); });
     if (vista === 'giorno') vistaGiorno(); else if (vista === 'settimana') vistaSettimana(); else if (vista === 'spesa') vistaSpesa(); else if (vista === 'ricette') vistaRicette(); else if (vista === 'audio') vistaAudio(); else if (vista === 'foto') vistaFoto(); else vistaInfo();
     window.scrollTo(0, 0);
   }
@@ -941,7 +948,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-12-01p', ultimoControllo = Date.now();
+  var VERSIONE = '2026-12-01q', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
