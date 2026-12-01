@@ -349,7 +349,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
       }
       L.slice().reverse().forEach(function (s) {
         h += '<div class="card"><h2>' + esc(dataBreve(s.data).toUpperCase()) + '</h2><div class="fconf">' + FOTO_TIPI.map(function (t) { return '<div class="fcol">' + (s[t] ? '<img src="' + s[t] + '" alt="' + FOTO_NOMI[t] + '">' : '<div class="fvuota">' + FOTO_NOMI[t].toLowerCase() + '</div>') + '</div>'; }).join('') + '</div>' +
-          '<label class="disc" style="display:block;margin:10px 0 4px">Didascalia (la puoi scrivere tu o il tuo nutrizionista in studio)</label><textarea class="fnotain" data-id="' + s.id + '" rows="2" maxlength="300" placeholder="Es. dopo le feste, ho ripreso la palestra…">' + esc(s.nota || '') + '</textarea>' +
+          '<label class="disc" style="display:block;margin:10px 0 4px">Didascalia</label><textarea class="fnotain" data-id="' + s.id + '" rows="2" maxlength="300" placeholder="Es. dopo le feste, ho ripreso la palestra…">' + esc(s.nota || '') + '</textarea>' +
           '<button type="button" class="linknome" data-togli="' + s.id + '">Elimina queste foto</button></div>';
       });
       if (!L.length) h += '<div class="vuoto">Non hai ancora foto. Inizia con le due di oggi.</div>';
@@ -931,7 +931,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-12-01k', ultimoControllo = Date.now();
+  var VERSIONE = '2026-12-01l', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
