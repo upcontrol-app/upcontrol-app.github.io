@@ -207,8 +207,8 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
   function boxNome(dove) {
     var n = nomeCliente();
     if (dove !== 'info' && (n || leggi('pc_nome_no'))) return '';
-    return '<div class="card nomecard"><h2>' + (dove === 'info' ? 'IL TUO NOME NEI MESSAGGI' : 'COME TI CHIAMIAMO?') + '</h2>' +
-      '<p class="disc" style="margin:0 0 8px">Scrivi il nome con cui ti chiama il tuo nutrizionista: comparir\u00e0 nei messaggi. Resta solo su questo telefono.</p>' +
+    return '<div class="card nomecard"><h2>IL TUO NOME</h2>' +
+      '<p class="disc" style="margin:0 0 8px">Scrivi il tuo nome di battesimo, senza cognome. Resta solo su questo telefono.</p>' +
       '<div class="nomeriga"><input type="text" id="nomeIn" maxlength="30" autocomplete="given-name" value="' + esc(n) + '" placeholder="Il tuo nome"><button type="button" class="btnnome" id="nomeOk">Salva</button></div>' +
       (dove !== 'info' ? '<button type="button" class="linknome" id="nomeNo">Preferisco di no</button>' : '') + '</div>';
   }
@@ -221,7 +221,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
     var l = tuttiMsg(), st = statoMsg(); st.visti = st.visti || {};
     var nuovi = {}; l.forEach(function (m) { if (!st.visti[m.id]) nuovi[m.id] = 1; st.visti[m.id] = 1; });
     scrivi('pc_msg', JSON.stringify(st));
-    var h = boxNome('msg');
+    var h = '';
     if (!l.length) return h + '<div class="card"><h2>MESSAGGI</h2><p class="disc" style="margin:0">Qui troverai i messaggi che ti mando durante il percorso.</p></div>';
     l.forEach(function (m, i) {
       h += '<div class="card msgcard"><h2>' + (m.saluto ? 'MESSAGGIO PER TE' : i === 0 ? 'L\u2019ULTIMO MESSAGGIO' : 'MESSAGGIO') + (nuovi[m.id] ? ' <span class="nuovo">NUOVO</span>' : '') + '</h2>' +
@@ -524,7 +524,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
     return '<section class="card' + (piccola ? ' piccola' : '') + '"><h2><span>' + esc(titolo) + (extra && extra.spostato ? '<span class="spostato">(spostato)</span>' : '') + '</span>' + (tipo ? '<span class="tipo">' + esc(tipo) + '</span>' : '') + '</h2><p>' + esc(testo) + '</p>' + (extra && extra.appunto ? boxAppunto(extra.m, extra.d) : '') + '</section>';
   }
   function vistaGiorno() {
-    var h = guidaHome() + bannerAudio() + bannerProssimo() + validita() + richiamo() + '<div class="giorni" role="group" aria-label="Giorno della settimana">';
+    var h = (msgAttivi() ? boxNome('home') : '') + guidaHome() + bannerAudio() + bannerProssimo() + validita() + richiamo() + '<div class="giorni" role="group" aria-label="Giorno della settimana">';
     for (var d = 0; d < 7; d++) h += '<button type="button" data-d="' + d + '" aria-pressed="' + (d === giorno) + '" class="' + (d === oggi ? 'oggi' : '') + '"><b>' + (d + 1) + '</b>' + BREVI[d] + '</button>';
     h += '</div><h2 style="margin:0 0 10px;font-size:1.05em">' + GIORNI[giorno] + (giorno === oggi ? ' \u00b7 oggi' : '') + '</h2>';
     if (puo('scambi')) h += '<div class="barra"><button type="button" id="scGiorno">\u21c4 Scambia tutto il giorno</button>' + (modificato() ? '<button type="button" class="ripri" id="ripri">Ripristina ordine originale</button>' : '') + '</div>' + notaScambi();
@@ -537,6 +537,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
     $('main').innerHTML = h;
     attivaRichiamo(); attivaAppunti(giorno); attivaHome();
     if ($('vaiAudio')) $('vaiAudio').onclick = function () { vista = 'audio'; mostra(); };
+    legaNome();
     if ($('scGiorno')) $('scGiorno').onclick = function () { sceltaGiorno(giorno); };
     if ($('ripri')) $('ripri').onclick = ripristina;
     Array.prototype.forEach.call(document.querySelectorAll('.giorni button'), function (b) {
@@ -782,7 +783,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-12-01a', ultimoControllo = Date.now();
+  var VERSIONE = '2026-12-01b', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
