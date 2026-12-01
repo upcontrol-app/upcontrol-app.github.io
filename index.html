@@ -333,7 +333,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
     fotoLeggi(function (L) {
       var oggi = fotoGiorno || giornoId(Date.now()), sOggi = L.filter(function (s) { return s.id === oggi; })[0] || null;
       var h = '<button type="button" class="linknome" id="fotoIndietro" style="margin:0 0 10px">← Torna alle Istruzioni</button>' +
-        '<div class="card"><h2>LE FOTO DEL MIO PERCORSO</h2><p class="disc" style="margin:0 0 8px">La valutazione visiva attraverso le foto è uno strumento interessante per valutare i progressi. Con il tempo può aiutare ad acquisire una visione più oggettiva e distaccata della propria immagine corporea.</p>' +
+        '<div class="card"><h2>LE FOTO DEL MIO PERCORSO</h2><p class="disc" style="margin:0 0 8px">La valutazione visiva attraverso le foto è uno strumento interessante per valutare i progressi. Con il tempo può aiutare ad acquisire una visione più oggettiva e distaccata della propria immagine corporea.</p><p class="disc" style="margin:0 0 8px">Per un confronto vero: stessa stanza e stessa luce, vestiti attillati o intimo sobrio, telefono all’altezza del petto e sempre alla stessa distanza (meglio se ti aiuta qualcuno o usi il timer).</p>' +
         '<p class="disc" style="margin:0">Le foto restano <b>solo su questo telefono</b>. Per non perderle, ogni tanto salva il confronto nella galleria.</p>' +
         '<label class="disc" style="display:flex;gap:8px;align-items:center;margin-top:12px">Data delle foto <input type="date" id="fotoData" value="' + oggi + '" max="' + giornoId(Date.now()) + '" style="flex:1;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:15px"></label>' +
         '<p class="disc" style="margin:4px 0 0">Hai gi\u00e0 delle foto di qualche mese fa? Cambia la data e caricale dalla galleria: cos\u00ec puoi fare subito il confronto.</p>' +
@@ -931,7 +931,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-12-01m', ultimoControllo = Date.now();
+  var VERSIONE = '2026-12-01n', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
