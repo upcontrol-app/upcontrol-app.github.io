@@ -439,7 +439,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
       }, 'image/jpeg', 0.88);
     }
   }
-  // ---------- misure del percorso: restano SOLO su questo telefono ----------
+  // ---------- misure del percorso: le inserisce il nutrizionista dal generatore ----------
   var MISURE = [['vita', 'Vita', 'cm'], ['pancia', 'Pancia', 'cm'], ['fianchi', 'Fianchi', 'cm'], ['coscia', 'Coscia', 'cm'], ['braccio', 'Braccio', 'cm'], ['petto', 'Petto', 'cm'], ['peso', 'Peso', 'kg']];
   var CM_KG_OTTIMO = 2, CM_KG_ECCELLENTE = 4, misSel = 'totale', misGiorno = null;
   var MIS = [];   // le inserisce il nutrizionista dal generatore
@@ -489,6 +489,35 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
     g += '<text x="' + px + '" y="' + (H - 6) + '" font-size="10" fill="#888">' + new Date(x0).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) + '</text><text x="' + (W - 10) + '" y="' + (H - 6) + '" font-size="10" fill="#888" text-anchor="end">' + new Date(x1).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: '2-digit' }) + '</text>';
     return g + '</svg>';
   }
+  function salvaTabellaMisure(L, btn) {
+    // immagine della tabella misure da tenere nel rullino (prima + ultime 5 visite se sono tante)
+    var C = L.length > 6 ? [L[0]].concat(L.slice(-5)) : L.slice();
+    var lab = 230, colW = 150, W = Math.max(1080, lab + colW * C.length + 60), rowH = 64, top = 230, r = riepilogo(L);
+    var c = document.createElement('canvas'); c.width = W; c.height = top + rowH * (MISURE.length + 1) + (r ? 170 : 90);
+    var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, c.height);
+    x.textAlign = 'center'; x.fillStyle = '#1a1a1a'; x.font = '700 48px system-ui, sans-serif'; x.fillText('Le mie misure', W / 2, 80);
+    x.fillStyle = '#5e5e5e'; x.font = '28px system-ui, sans-serif'; x.fillText(dataBreve(L[0].data) + (L.length > 1 ? ' → ' + dataBreve(L[L.length - 1].data) : ''), W / 2, 130);
+    var x0 = (W - lab - colW * C.length) / 2;
+    x.font = '700 28px system-ui, sans-serif'; x.fillStyle = '#e0200b';
+    C.forEach(function (m, j) { x.fillText(new Date(m.data).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: '2-digit' }), x0 + lab + colW * j + colW / 2, top); });
+    MISURE.forEach(function (mi, i) {
+      var y = top + rowH * (i + 1);
+      x.strokeStyle = '#eee'; x.lineWidth = 2; x.beginPath(); x.moveTo(x0, y - 44); x.lineTo(x0 + lab + colW * C.length, y - 44); x.stroke();
+      x.textAlign = 'left'; x.fillStyle = '#1a1a1a'; x.font = '700 30px system-ui, sans-serif'; x.fillText(mi[1] + ' (' + mi[2] + ')', x0, y);
+      x.textAlign = 'center'; x.font = '30px system-ui, sans-serif';
+      C.forEach(function (m, j) { x.fillText(m[mi[0]] ? fmt(m[mi[0]]) : '–', x0 + lab + colW * j + colW / 2, y); });
+    });
+    var yb = top + rowH * (MISURE.length + 1) + 20;
+    if (r && r.cm > 0.5) { x.fillStyle = '#e0200b'; x.font = '700 36px system-ui, sans-serif'; x.fillText('Dall’inizio: −' + fmt(r.cm) + ' cm in totale', W / 2, yb + 20); }
+    x.fillStyle = '#9a9a9a'; x.font = '24px system-ui, sans-serif'; x.fillText('METABOLICONTROL', W / 2, c.height - 30);
+    var vecchio = btn.textContent; btn.disabled = true; btn.textContent = 'Preparo l’immagine…';
+    c.toBlob(function (bl) {
+      btn.disabled = false; btn.textContent = vecchio;
+      var f = new File([bl], 'misure_' + (L[L.length - 1].id || 'percorso') + '.jpg', { type: 'image/jpeg' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { if ($('misSalvaHint')) $('misSalvaHint').style.display = ''; navigator.share({ files: [f], title: 'Le mie misure' }).catch(function () {}); }
+      else { var u = URL.createObjectURL(f), l = document.createElement('a'); l.href = u; l.download = f.name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); }
+    }, 'image/jpeg', 0.9);
+  }
   function vistaMisure() {
     var L = misLeggi();
     var h = '<button type="button" class="linknome" id="misIndietro" style="margin:0 0 10px">\u2190 Torna al Percorso</button>';
@@ -504,9 +533,10 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
       h += '<div class="card"><h2>ANDAMENTO</h2><select id="misSel" class="minput" style="width:100%;margin-bottom:8px"><option value="totale">Centimetri persi in totale</option>' + MISURE.map(function (x) { return '<option value="' + x[0] + '"' + (misSel === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>' + grafico(L, misSel) + '</div>';
       h += '<div class="card"><h2>TUTTE LE MISURE</h2><div class="mtab"><table><tr><th></th>' + L.map(function (m) { return '<th>' + new Date(m.data).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: '2-digit' }) + '</th>'; }).join('') + '</tr>' +
         MISURE.map(function (x) { return '<tr><th>' + x[1] + '</th>' + L.map(function (m) { return '<td>' + (m[x[0]] ? fmt(m[x[0]]) : '–') + '</td>'; }).join('') + '</tr>'; }).join('') +
-        '</table></div></div>';
+        '</table></div><button type="button" class="stampabtn" id="misSalva" style="margin:12px 0 0">📥 Salva la tabella nelle foto</button><p class="disc" id="misSalvaHint" style="margin:6px 0 0;display:none">Nella finestra che si apre scegli <b>«Salva immagine»</b>.</p></div>';
     }
     $('main').innerHTML = h;
+    if ($('misSalva')) $('misSalva').onclick = function () { salvaTabellaMisure(L, $('misSalva')); };
     if (misSel !== 'totale' && $('misSel')) $('misSel').value = misSel;
     $('misIndietro').onclick = function () { vista = 'audio'; mostra(); };
     if ($('misSel')) $('misSel').onchange = function () { misSel = $('misSel').value; vistaMisure(); };
@@ -1025,7 +1055,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-12-01t', ultimoControllo = Date.now();
+  var VERSIONE = '2026-12-01u', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
