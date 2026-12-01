@@ -55,6 +55,11 @@ main{padding:16px;max-width:720px;margin:0 auto 60px}
 nav button{position:relative}
 .pallino{position:absolute;top:6px;right:2px;width:9px;height:9px;border-radius:50%;background:var(--red)}
 .pallino[hidden]{display:none}
+.msgtesto{margin:6px 0 0;line-height:1.55;font-size:1.02em}
+.nomeriga{display:flex;gap:8px}.nomeriga input{flex:1;min-width:0;padding:10px;border:1px solid #ccc;border-radius:8px;font-size:16px}
+.btnnome{padding:10px 16px;border:0;border-radius:8px;background:var(--ink);color:#fff;font-weight:600;font-size:15px}
+.linknome{margin-top:8px;background:none;border:0;color:#666;text-decoration:underline;font-size:14px;padding:4px 0}
+h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
 .vai.audio{display:flex;gap:10px;align-items:center}
 .audiocard h3{margin:2px 0;font-size:1em}
 .audiocard .quando{font-size:.75em;color:var(--soft);margin-bottom:10px}
@@ -169,7 +174,7 @@ nav button{position:relative}
     <button role="tab" data-v="settimana" aria-selected="false">Settimana</button>
     <button role="tab" data-v="spesa" aria-selected="false">Spesa</button>
     <button role="tab" data-v="ricette" aria-selected="false">Ricette</button>
-    <button role="tab" data-v="audio" aria-selected="false" hidden>Audio<span class="pallino" id="palAudio" hidden></span></button>
+    <button role="tab" data-v="audio" aria-selected="false" hidden><span id="labAudio">Audio</span><span class="pallino" id="palAudio" hidden></span></button>
     <button role="tab" data-v="info" aria-selected="false">Istruzioni</button>
   </nav>
 </header>
@@ -184,11 +189,50 @@ nav button{position:relative}
   function puo(k) { return k === 'scambi' || k === 'spesa' || FUN[k] !== false; }   // scambi e spesa sempre attivi
   // ---------- audio: li decide il server (martedì e venerdì, ognuno resta 2 settimane) ----------
   var AUDIO = [];
-  function audioAttivo() { return P && puo('audio'); }
+  function audioAttivo() { return P && (puo('audio') || puo('messaggi')); }
+  // ---------- messaggi: li decide il server; il nome resta solo su questo telefono ----------
+  var MSG = [], PERS = null;
+  function msgAttivi() { return P && puo('messaggi'); }
+  function nomeCliente() { return String(leggi('pc_nome') || '').trim(); }
+  function tuttiMsg() { var l = msgAttivi() ? MSG.slice() : []; if (PERS && msgAttivi()) l.unshift(PERS); return l; }
+  function statoMsg() { try { return JSON.parse(leggi('pc_msg') || '{}'); } catch (e) { return {}; } }
+  function msgNuovi() { var st = statoMsg(); return tuttiMsg().filter(function (m) { return !(st.visti || {})[m.id]; }).length; }
+  function testoMsg(m) {
+    var n = nomeCliente(), sal = m.saluto || 'eccoci';
+    var inizio = sal === 'nessuno' ? '' : sal === 'ciao' ? (n ? 'Ciao ' + n + ',' : 'Ciao!') : (n ? 'Eccoci qua, ' + n + '!' : 'Eccoci qua!');
+    var t = String(m.t || '').replace(/\s*\{nome\}/g, n ? ' ' + n : '').replace(/^\s+/, '');
+    t = t.replace(/^([,.!?;:])\s*/, '');
+    return (inizio ? '<b>' + esc(inizio) + '</b><br>' : '') + esc(t).replace(/\n/g, '<br>');
+  }
+  function boxNome(dove) {
+    var n = nomeCliente();
+    if (dove !== 'info' && (n || leggi('pc_nome_no'))) return '';
+    return '<div class="card nomecard"><h2>' + (dove === 'info' ? 'IL TUO NOME NEI MESSAGGI' : 'COME TI CHIAMIAMO?') + '</h2>' +
+      '<p class="disc" style="margin:0 0 8px">Scrivi il nome con cui ti chiama il tuo nutrizionista: comparir\u00e0 nei messaggi. Resta solo su questo telefono.</p>' +
+      '<div class="nomeriga"><input type="text" id="nomeIn" maxlength="30" autocomplete="given-name" value="' + esc(n) + '" placeholder="Il tuo nome"><button type="button" class="btnnome" id="nomeOk">Salva</button></div>' +
+      (dove !== 'info' ? '<button type="button" class="linknome" id="nomeNo">Preferisco di no</button>' : '') + '</div>';
+  }
+  function legaNome() {
+    if ($('nomeOk')) $('nomeOk').onclick = function () { var v = $('nomeIn').value.trim().slice(0, 30); scrivi('pc_nome', v); if (!v) { try { localStorage.removeItem('pc_nome'); } catch (e) {} } mostra(); };
+    if ($('nomeNo')) $('nomeNo').onclick = function () { scrivi('pc_nome_no', '1'); mostra(); };
+  }
+  function sezioneMsg() {
+    if (!msgAttivi()) return '';
+    var l = tuttiMsg(), st = statoMsg(); st.visti = st.visti || {};
+    var nuovi = {}; l.forEach(function (m) { if (!st.visti[m.id]) nuovi[m.id] = 1; st.visti[m.id] = 1; });
+    scrivi('pc_msg', JSON.stringify(st));
+    var h = boxNome('msg');
+    if (!l.length) return h + '<div class="card"><h2>MESSAGGI</h2><p class="disc" style="margin:0">Qui troverai i messaggi che ti mando durante il percorso.</p></div>';
+    l.forEach(function (m, i) {
+      h += '<div class="card msgcard"><h2>' + (m.saluto ? 'MESSAGGIO PER TE' : i === 0 ? 'L\u2019ULTIMO MESSAGGIO' : 'MESSAGGIO') + (nuovi[m.id] ? ' <span class="nuovo">NUOVO</span>' : '') + '</h2>' +
+        '<div class="quando">Arrivato ' + esc(quandoAudio(m.quando)) + '</div><p class="msgtesto">' + testoMsg(m) + '</p></div>';
+    });
+    return h;
+  }
   function statoAudio() { try { return JSON.parse(localStorage.getItem('pc_audio_' + P.codice.split('/')[0]) || '{}'); } catch (e) { return {}; } }
   function salvaAudio(o) { try { localStorage.setItem('pc_audio_' + P.codice.split('/')[0], JSON.stringify(o)); } catch (e) {} }
-  function audioNuovi() { if (!audioAttivo()) return 0; var st = statoAudio(); return AUDIO.filter(function (a) { return !(st.visti || {})[a.id]; }).length; }
-  function bannerAudio() { var n = audioNuovi(); return n ? '<button type="button" class="vai audio" id="vaiAudio"><span>\ud83c\udfa7</span>' + (n > 1 ? 'Sono arrivati ' + n + ' nuovi audio per te' : '\u00c8 arrivato un nuovo audio per te') + ': tocca per ascoltarlo</button>' : ''; }
+  function audioNuovi() { if (!P || !puo('audio')) return 0; var st = statoAudio(); return AUDIO.filter(function (a) { return !(st.visti || {})[a.id]; }).length; }
+  function bannerAudio() { var m = msgNuovi(); if (m) return '<button type="button" class="vai audio" id="vaiAudio"><span>\u2709\ufe0f</span>' + (m > 1 ? 'Sono arrivati ' + m + ' nuovi messaggi per te' : '\u00c8 arrivato un nuovo messaggio per te') + ': tocca per leggerlo</button>'; var n = audioNuovi(); return n ? '<button type="button" class="vai audio" id="vaiAudio"><span>\ud83c\udfa7</span>' + (n > 1 ? 'Sono arrivati ' + n + ' nuovi audio per te' : '\u00c8 arrivato un nuovo audio per te') + ': tocca per ascoltarlo</button>' : ''; }
   function quandoAudio(t) {
     var d = new Date(t), oggiD = new Date(); oggiD.setHours(0, 0, 0, 0);
     var g = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - oggiD) / 86400000);
@@ -198,16 +242,18 @@ nav button{position:relative}
   function vistaAudio() {
     var st = statoAudio(); st.visti = st.visti || {}; st.ascoltati = st.ascoltati || {};
     var nuovi = {}; AUDIO.forEach(function (x) { if (!st.visti[x.id]) nuovi[x.id] = 1; st.visti[x.id] = 1; });
-    salvaAudio(st); aggiornaPallino();
-    if (!AUDIO.length) { $('main').innerHTML = '<div class="vuoto">Qui troverai gli audio che ti mando durante il percorso. Il prossimo arriver\u00e0 presto.</div>'; return; }
-    var h = '<p class="disc" style="margin:0 0 12px">Ogni audio resta qui per 2 settimane: ascoltalo in tempo.</p>';
+    salvaAudio(st);
+    var hm = sezioneMsg(); aggiornaPallino();
+    if (!puo('audio')) { $('main').innerHTML = hm; legaNome(); return; }
+    if (!AUDIO.length) { $('main').innerHTML = hm + '<div class="vuoto">Qui troverai gli audio che ti mando durante il percorso. Il prossimo arriver\u00e0 presto.</div>'; legaNome(); return; }
+    var h = hm + (hm ? '<h2 class="sez">AUDIO</h2>' : '') + '<p class="disc" style="margin:0 0 12px">Ogni audio resta qui per 2 settimane: ascoltalo in tempo.</p>';
     AUDIO.forEach(function (a, i) {
       h += '<div class="card audiocard"><h2>' + (i === 0 ? 'L\u2019ULTIMO AUDIO' : 'AUDIO') + (nuovi[a.id] ? ' <span class="nuovo">NUOVO</span>' : '') + '</h2>' +
         '<h3>' + esc(a.t) + '</h3><div class="quando">Arrivato ' + esc(quandoAudio(a.quando)) + ' \u00b7 ' + a.min + ' min \u00b7 ' + restaAudio(a.quando) + '</div>' +
         '<div class="lettorebox"><iframe class="lettore" src="https://clyp.it/' + esc(a.id) + '/widget" allow="autoplay" loading="lazy" title="' + esc(a.t) + '"></iframe></div>' +
         '<label class="ascoltato"><input type="checkbox" data-a="' + esc(a.id) + '"' + (st.ascoltati[a.id] ? ' checked' : '') + '> L\u2019ho ascoltato</label></div>';
     });
-    $('main').innerHTML = h;
+    $('main').innerHTML = h; legaNome();
     Array.prototype.forEach.call(document.querySelectorAll('.ascoltato input'), function (c) {
       c.onchange = function () { var s2 = statoAudio(); s2.ascoltati = s2.ascoltati || {}; s2.ascoltati[c.getAttribute('data-a')] = c.checked ? 1 : 0; salvaAudio(s2); };
     });
@@ -223,7 +269,7 @@ nav button{position:relative}
     });
     return h + '</div>';
   }
-  function aggiornaPallino() { var p = $('palAudio'); if (p) p.hidden = !audioNuovi(); }
+  function aggiornaPallino() { var p = $('palAudio'); if (p) p.hidden = !(audioNuovi() + msgNuovi()); var l = $('labAudio'); if (l) l.textContent = puo('messaggi') ? 'Messaggi' : 'Audio'; }
   // validità del menù: un mese dalla data di pubblicazione
   function scadenza() { if (!P || !P.dal) return null; var d = new Date(P.dal); d.setMonth(d.getMonth() + 1); d.setHours(23, 59, 0, 0); return d; }
   function validita() {
@@ -684,8 +730,8 @@ nav button{position:relative}
     return h;
   }
   function vistaInfo() {
-    $('main').innerHTML = audioFissi() + '<div class="info">' + istruzioniHtml() + '</div>' + (puo('stampa') ? bottoneStampa() : '') + bottoneFoto();
-    if (puo('stampa')) attivaStampa(); attivaFoto();
+    $('main').innerHTML = audioFissi() + '<div class="info">' + istruzioniHtml() + '</div>' + (puo('stampa') ? bottoneStampa() : '') + bottoneFoto() + (msgAttivi() ? boxNome('info') : '');
+    if (puo('stampa')) attivaStampa(); attivaFoto(); legaNome();
   }
   function mostra() {
     Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { var v = b.getAttribute('data-v'); b.hidden = v === 'audio' ? !audioAttivo() : (v === 'ricette' || v === 'spesa') && !puo(v); });
@@ -713,7 +759,7 @@ nav button{position:relative}
         if (!r || r.errore) { errore('Questo link non \u00e8 valido. Chiedi un nuovo link al tuo nutrizionista.'); return; }
         var f = JSON.stringify(r);
         if (silenzioso && f === firma) return;
-        firma = f; prossimo = r.prossimo; FUN = r.funzioni || {}; AUDIO = r.audio || []; if (r.fissi) AUDIO_FISSI = r.fissi;
+        firma = f; prossimo = r.prossimo; FUN = r.funzioni || {}; AUDIO = r.audio || []; MSG = r.messaggi || []; PERS = r.personale || null; if (r.fissi) AUDIO_FISSI = r.fissi;
         if (!r.piano) { errore(prossimo ? 'Il tuo men\u00f9 d\u2019esempio sar\u00e0 disponibile da <b>' + esc(data(prossimo)) + '</b>.' : 'Il men\u00f9 d\u2019esempio non \u00e8 ancora disponibile.'); return; }
         var nuovo = P && P.codice !== r.piano.codice;
         P = r.piano; caricaScambi(); pulisciNote();
@@ -728,7 +774,7 @@ nav button{position:relative}
         if (silenzioso) return;
         // copia di riserva: se Google non risponde o non c'è connessione, mostra l'ultimo menù scaricato
         var r = null; try { r = JSON.parse(localStorage.getItem('pc_ultimo') || 'null'); } catch (e) {}
-        if (r && r.piano && !P) { firma = 'riserva'; FUN = r.funzioni || {}; AUDIO = []; if (r.fissi) AUDIO_FISSI = r.fissi; P = r.piano; prossimo = null; caricaScambi();
+        if (r && r.piano && !P) { firma = 'riserva'; FUN = r.funzioni || {}; AUDIO = []; MSG = r.messaggi || []; PERS = r.personale || null; if (r.fissi) AUDIO_FISSI = r.fissi; P = r.piano; prossimo = null; caricaScambi();
           $('titolo').firstChild.nodeValue = 'Men\u00f9 d\u2019esempio n\u00b0 ' + P.codice; $('sotto').textContent = ''; $('cat').textContent = P.categoria ? 'Cat. ' + P.categoria : '';
           $('nav').hidden = false; $('riserva').hidden = false; oggi = (new Date().getDay() + 6) % 7; giorno = oggi; mostra(); return; }
         if (!P) errore('Non riesco a caricare il men\u00f9 d\u2019esempio. Controlla la connessione e riprova.');
@@ -736,7 +782,7 @@ nav button{position:relative}
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-11-30l', ultimoControllo = Date.now();
+  var VERSIONE = '2026-12-01a', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
