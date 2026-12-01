@@ -345,7 +345,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
         var col = function (s) { return '<div class="fcol"><div class="fdata">' + esc(dataBreve(s.data)) + '</div>' + ['fronte', 'profilo'].map(function (t) { return s[t] ? '<img src="' + s[t] + '" alt="">' : '<div class="fvuota">' + t + '</div>'; }).join('') + (s.nota ? '<p class="fnota">' + esc(s.nota) + '</p>' : '') + '</div>'; };
         h += '<div class="card"><h2>CONFRONTO</h2><div class="fsel"><select id="fA">' + opz(a) + '</select><span>→</span><select id="fB">' + opz(b) + '</select></div>' +
           '<p class="disc" style="margin:6px 0 10px;text-align:center">Dopo ' + esc(mesiTra(sa.data, sb.data)) + '</p><div class="fconf">' + col(sa) + col(sb) + '</div>' +
-          '<button type="button" class="stampabtn" id="fotoSalvaConf" style="margin-top:12px">💾 Salva il confronto nelle foto</button></div>';
+          '<button type="button" class="stampabtn" id="fotoSalvaConf" style="margin-top:12px">💾 Salva il confronto nelle foto</button><p class="disc" style="text-align:center;margin-top:6px">Si apre il menu di condivisione: scegli <b>«Salva immagine»</b> per metterlo nelle foto, oppure mandalo su WhatsApp.</p></div>';
       }
       L.slice().reverse().forEach(function (s) {
         h += '<div class="card"><h2>' + esc(dataBreve(s.data).toUpperCase()) + '</h2><div class="fconf">' + ['fronte', 'profilo'].map(function (t) { return '<div class="fcol">' + (s[t] ? '<img src="' + s[t] + '" alt="Foto ' + t + '">' : '<div class="fvuota">' + t + '</div>') + '</div>'; }).join('') + '</div>' +
@@ -534,7 +534,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
   }
   function bottoneStampa() { return '<button type="button" class="stampabtn" id="btnStampa">\ud83d\udda8 Stampa il menù d’esempio</button>'; }
   function attivaStampa() { var b = $('btnStampa'); if (b) b.onclick = stampa; }
-  function bottoneFoto() { return '<button type="button" class="stampabtn" id="btnFoto">\ud83d\udcf7 Salva il menù nelle foto</button><p class="disc" style="text-align:center;margin-top:6px">Così lo ritrovi sempre nella galleria, anche senza internet.</p>'; }
+  function bottoneFoto() { return '<button type="button" class="stampabtn" id="btnFoto">\ud83d\udcf7 Salva il menù nelle foto</button><p class="disc" style="text-align:center;margin-top:6px">Nel menu che si apre scegli <b>«Salva immagine»</b>: così lo ritrovi sempre nella galleria, anche senza internet.</p>'; }
   function attivaFoto() { var b = $('btnFoto'); if (b) b.onclick = function () { salvaFoto(b); }; }
   // ---------- immagini del menù (fronte e istruzioni) disegnate sul telefono, senza internet ----------
   function disegna(W, costruisci) {
@@ -930,7 +930,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-12-01i', ultimoControllo = Date.now();
+  var VERSIONE = '2026-12-01j', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
