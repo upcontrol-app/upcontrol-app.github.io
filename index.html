@@ -442,8 +442,8 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
   // ---------- misure del percorso: restano SOLO su questo telefono ----------
   var MISURE = [['vita', 'Vita', 'cm'], ['pancia', 'Pancia', 'cm'], ['fianchi', 'Fianchi', 'cm'], ['coscia', 'Coscia', 'cm'], ['braccio', 'Braccio', 'cm'], ['petto', 'Petto', 'cm'], ['peso', 'Peso', 'kg']];
   var CM_KG_OTTIMO = 2, CM_KG_ECCELLENTE = 4, misSel = 'totale', misGiorno = null;
-  function misLeggi() { try { var a = JSON.parse(leggi('pc_misure') || '[]'); return a.sort(function (x, y) { return x.data - y.data; }); } catch (e) { return []; } }
-  function misScrivi(a) { scrivi('pc_misure', JSON.stringify(a)); }
+  var MIS = [];   // le inserisce il nutrizionista dal generatore
+  function misLeggi() { return MIS.slice().sort(function (x, y) { return x.data - y.data; }); }
   function numero(v) { var n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) && n > 0 ? n : null; }
   function fmt(n, dec) { return (Math.round(n * 10) / 10).toLocaleString('it-IT', { maximumFractionDigits: dec == null ? 1 : dec }); }
   function totaleCm(m, chiavi) { var t = 0, c = 0; (chiavi || MISURE.slice(0, 6).map(function (x) { return x[0]; })).forEach(function (k) { if (m[k]) { t += m[k]; c++; } }); return c ? t : null; }
@@ -465,7 +465,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
   function cardMisure() {
     if (!fotoAttive()) return '';
     var L = misLeggi(), r = riepilogo(L);
-    var testo = !L.length ? 'Qui segni le tue misure e vedi come cambiano nel tempo.' : r && r.cm > 0.5 ? 'Dall’inizio: <b>−' + fmt(r.cm) + ' cm in totale</b>.' : 'Ultime misure: <b>' + esc(dataBreve(L[L.length - 1].data)) + '</b>.';
+    var testo = !L.length ? 'Qui vedrai le misure prese alle visite e come cambiano nel tempo.' : r && r.cm > 0.5 ? 'Dall’inizio: <b>−' + fmt(r.cm) + ' cm in totale</b>.' : 'Ultime misure: <b>' + esc(dataBreve(L[L.length - 1].data)) + '</b>.';
     return '<h2 class="sez">LE MIE MISURE</h2><div class="card"><p class="disc" style="margin:0 0 10px">' + testo + '</p><button type="button" class="stampabtn" id="btnMisure" style="margin:0">📏 Apri le mie misure</button></div>';
   }
   function legaCardMisure() { if ($('btnMisure')) $('btnMisure').onclick = function () { vista = 'misure'; mostra(); }; }
@@ -490,11 +490,9 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
     return g + '</svg>';
   }
   function vistaMisure() {
-    var L = misLeggi(), oggi = misGiorno || giornoId(Date.now()), cur = L.filter(function (m) { return m.id === oggi; })[0] || {};
-    var h = '<button type="button" class="linknome" id="misIndietro" style="margin:0 0 10px">← Torna al Percorso</button>' +
-      '<div class="card"><h2>LE MIE MISURE</h2><label class="disc" style="display:flex;gap:8px;align-items:center">Data <input type="date" id="misData" value="' + oggi + '" max="' + giornoId(Date.now()) + '" class="minput" style="flex:1"></label>' +
-      '<div class="mgrid">' + MISURE.map(function (x) { return '<label class="mcampo"><span>' + x[1] + (x[0] === 'peso' ? ' <small>(con bilancia professionale)</small>' : '') + '</span><span class="mval"><input type="text" inputmode="decimal" class="minput" data-m="' + x[0] + '" value="' + (cur[x[0]] ? fmt(cur[x[0]]) : '') + '"> ' + x[2] + '</span></label>'; }).join('') + '</div>' +
-      '<button type="button" class="stampabtn" id="misSalva" style="margin-top:12px">Salva le misure</button></div>';
+    var L = misLeggi();
+    var h = '<button type="button" class="linknome" id="misIndietro" style="margin:0 0 10px">\u2190 Torna al Percorso</button>';
+    if (!L.length) h += '<div class="card"><h2>LE MIE MISURE</h2><p class="disc" style="margin:0">Le misure vengono prese e inserite alle visite. Dopo la prossima le troverai qui.</p></div>';
     var r = riepilogo(L);
     if (r) {
       h += '<div class="card"><h2>DALL’INIZIO</h2><p class="disc" style="margin:0 0 6px">' + esc(dataBreve(r.a.data)) + ' → ' + esc(dataBreve(r.b.data)) + '</p>' +
@@ -506,22 +504,12 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
       h += '<div class="card"><h2>ANDAMENTO</h2><select id="misSel" class="minput" style="width:100%;margin-bottom:8px"><option value="totale">Centimetri persi in totale</option>' + MISURE.map(function (x) { return '<option value="' + x[0] + '"' + (misSel === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>' + grafico(L, misSel) + '</div>';
       h += '<div class="card"><h2>TUTTE LE MISURE</h2><div class="mtab"><table><tr><th></th>' + L.map(function (m) { return '<th>' + new Date(m.data).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: '2-digit' }) + '</th>'; }).join('') + '</tr>' +
         MISURE.map(function (x) { return '<tr><th>' + x[1] + '</th>' + L.map(function (m) { return '<td>' + (m[x[0]] ? fmt(m[x[0]]) : '–') + '</td>'; }).join('') + '</tr>'; }).join('') +
-        '<tr><th></th>' + L.map(function (m) { return '<td><button type="button" class="linknome" data-mtogli="' + m.id + '" style="margin:0;font-size:12px">Elimina</button></td>'; }).join('') + '</tr></table></div></div>';
+        '</table></div></div>';
     }
     $('main').innerHTML = h;
     if (misSel !== 'totale' && $('misSel')) $('misSel').value = misSel;
-    $('misIndietro').onclick = function () { vista = 'audio'; misGiorno = null; mostra(); };
-    $('misData').onchange = function () { var v = $('misData').value; misGiorno = v && v <= giornoId(Date.now()) ? v : null; vistaMisure(); };
-    $('misSalva').onclick = function () {
-      var m = { id: oggi, data: oggi === giornoId(Date.now()) ? Date.now() : new Date(oggi + 'T12:00:00').getTime() }, ok = false;
-      Array.prototype.forEach.call(document.querySelectorAll('[data-m]'), function (i) { var n = numero(i.value); if (n) { m[i.getAttribute('data-m')] = n; ok = true; } });
-      if (!ok) { alert('Scrivi almeno una misura'); return; }
-      var A = misLeggi().filter(function (x) { return x.id !== oggi; }); A.push(m); misScrivi(A); misGiorno = null; vistaMisure(); window.scrollTo(0, 0);
-    };
+    $('misIndietro').onclick = function () { vista = 'audio'; mostra(); };
     if ($('misSel')) $('misSel').onchange = function () { misSel = $('misSel').value; vistaMisure(); };
-    Array.prototype.forEach.call(document.querySelectorAll('[data-mtogli]'), function (b) {
-      b.onclick = function () { if (!b.getAttribute('data-sicuro')) { b.setAttribute('data-sicuro', '1'); b.textContent = 'Sicuro?'; return; } misScrivi(misLeggi().filter(function (x) { return x.id !== b.getAttribute('data-mtogli'); })); vistaMisure(); };
-    });
   }
   // validità del menù: un mese dalla data di pubblicazione
   function scadenza() { if (!P || !P.dal) return null; var d = new Date(P.dal); d.setMonth(d.getMonth() + 1); d.setHours(23, 59, 0, 0); return d; }
@@ -1014,7 +1002,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
         if (!r || r.errore) { errore('Questo link non \u00e8 valido. Chiedi un nuovo link al tuo nutrizionista.'); return; }
         var f = JSON.stringify(r);
         if (silenzioso && f === firma) return;
-        firma = f; prossimo = r.prossimo; FUN = r.funzioni || {}; AUDIO = r.audio || []; MSG = r.messaggi || []; PERS = r.personale || null; if (r.fissi) AUDIO_FISSI = r.fissi;
+        firma = f; prossimo = r.prossimo; FUN = r.funzioni || {}; AUDIO = r.audio || []; MSG = r.messaggi || []; PERS = r.personale || null; MIS = r.misure || []; if (r.fissi) AUDIO_FISSI = r.fissi;
         if (!r.piano) { errore(prossimo ? 'Il tuo men\u00f9 d\u2019esempio sar\u00e0 disponibile da <b>' + esc(data(prossimo)) + '</b>.' : 'Il men\u00f9 d\u2019esempio non \u00e8 ancora disponibile.'); return; }
         var nuovo = P && P.codice !== r.piano.codice;
         P = r.piano; caricaScambi(); pulisciNote();
@@ -1029,7 +1017,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
         if (silenzioso) return;
         // copia di riserva: se Google non risponde o non c'è connessione, mostra l'ultimo menù scaricato
         var r = null; try { r = JSON.parse(localStorage.getItem('pc_ultimo') || 'null'); } catch (e) {}
-        if (r && r.piano && !P) { firma = 'riserva'; FUN = r.funzioni || {}; AUDIO = []; MSG = r.messaggi || []; PERS = r.personale || null; if (r.fissi) AUDIO_FISSI = r.fissi; P = r.piano; prossimo = null; caricaScambi();
+        if (r && r.piano && !P) { firma = 'riserva'; FUN = r.funzioni || {}; AUDIO = []; MSG = r.messaggi || []; PERS = r.personale || null; MIS = r.misure || []; if (r.fissi) AUDIO_FISSI = r.fissi; P = r.piano; prossimo = null; caricaScambi();
           $('titolo').firstChild.nodeValue = 'Men\u00f9 d\u2019esempio n\u00b0 ' + P.codice; $('sotto').textContent = ''; $('cat').textContent = P.categoria ? 'Cat. ' + P.categoria : '';
           $('nav').hidden = false; $('riserva').hidden = false; oggi = (new Date().getDay() + 6) % 7; giorno = oggi; mostra(); return; }
         if (!P) errore('Non riesco a caricare il men\u00f9 d\u2019esempio. Controlla la connessione e riprova.');
@@ -1037,7 +1025,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-12-01s', ultimoControllo = Date.now();
+  var VERSIONE = '2026-12-01t', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
