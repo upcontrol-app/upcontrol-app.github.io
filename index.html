@@ -212,8 +212,10 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
     t = t.replace(/^([,.!?;:])\s*/, '');
     return '<div class="msgtesta"><img class="msgfoto" src="' + FOTO + '" alt="">' + (inizio ? '<b>' + esc(inizio) + '</b>' : '') + '</div>' + esc(t).replace(/\n/g, '<br>');
   }
+  var nomeApri = false;
   function boxNome(dove) {
     var n = nomeCliente();
+    if (dove === 'info' && !nomeApri) return '<p class="disc" style="text-align:center;margin:18px 0 0">' + (n ? 'Nei messaggi ti chiamiamo <b>' + esc(n) + '</b> \u00b7 ' : '') + '<button type="button" class="linknome" id="nomeCambia" style="margin:0">' + (n ? 'Cambia' : 'Scegli come farti chiamare nei messaggi') + '</button></p>';
     if (dove !== 'info' && (n || leggi('pc_nome_no'))) return '';
     return '<div class="card nomecard"><h2>IL TUO NOME</h2>' +
       '<p class="disc" style="margin:0 0 8px">Scrivi il tuo nome di battesimo o come vuoi farti chiamare da noi. Resta solo su questo telefono.</p>' +
@@ -221,7 +223,8 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
       (dove !== 'info' ? '<button type="button" class="linknome" id="nomeNo">Preferisco di no</button>' : '') + '</div>';
   }
   function legaNome() {
-    if ($('nomeOk')) $('nomeOk').onclick = function () { var v = $('nomeIn').value.trim().slice(0, 30); scrivi('pc_nome', v); if (!v) { try { localStorage.removeItem('pc_nome'); } catch (e) {} } mostra(); };
+    if ($('nomeCambia')) $('nomeCambia').onclick = function () { nomeApri = true; mostra(); setTimeout(function () { var i = $('nomeIn'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } }, 50); };
+    if ($('nomeOk')) $('nomeOk').onclick = function () { nomeApri = false; var v = $('nomeIn').value.trim().slice(0, 30); scrivi('pc_nome', v); if (!v) { try { localStorage.removeItem('pc_nome'); } catch (e) {} } mostra(); };
     if ($('nomeNo')) $('nomeNo').onclick = function () { scrivi('pc_nome_no', '1'); mostra(); };
   }
   function sezioneMsg() {
@@ -927,7 +930,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-12-01g', ultimoControllo = Date.now();
+  var VERSIONE = '2026-12-01h', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
