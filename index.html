@@ -68,6 +68,11 @@ nav button{position:relative}
 .fdata{font-weight:700;color:var(--red);font-size:.8em;margin-bottom:6px}.fnota{font-size:.8em;color:var(--soft);margin:4px 0 0}
 .fsel{display:flex;gap:6px;align-items:center}.fsel select{flex:1;min-width:0;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:15px}
 .fnotain{width:100%;box-sizing:border-box;padding:8px;border:1px solid #ccc;border-radius:8px;font:inherit;font-size:15px}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-top:10px}.mcampo{display:flex;flex-direction:column;font-size:.85em;color:var(--soft)}.mcampo small{font-size:.8em}
+.mval{display:flex;align-items:center;gap:4px;color:var(--ink)}.minput{padding:8px;border:1px solid #ccc;border-radius:8px;font-size:16px;min-width:0}.mval .minput{width:100%}
+.mtot{font-size:1.4em;font-weight:800;margin:4px 0;color:var(--ink)}.mvoto{margin-top:12px;background:#fff6f4;border:1px solid #f3c4bb;border-radius:12px;padding:10px 12px;font-size:.9em;line-height:1.5}
+.stelle{display:block;color:var(--red);font-size:1.4em;letter-spacing:2px}.mgraf{width:100%;height:auto;display:block}
+.mtab{overflow-x:auto}.mtab table{border-collapse:collapse;font-size:.8em}.mtab th,.mtab td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.mtab th:first-child{text-align:left}
 h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
 .vai.audio{display:flex;gap:10px;align-items:center}
 .audiocard h3{margin:2px 0;font-size:1em}
@@ -256,9 +261,9 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
     var nuovi = {}; AUDIO.forEach(function (x) { if (!st.visti[x.id]) nuovi[x.id] = 1; st.visti[x.id] = 1; });
     salvaAudio(st);
     var hm = sezioneMsg(); aggiornaPallino();
-    var hf = cardFoto();
-    if (!puo('audio')) { $('main').innerHTML = hm + hf; legaNome(); legaCardFoto(); return; }
-    if (!AUDIO.length) { $('main').innerHTML = hm + '<h2 class="sez">AUDIO</h2><div class="vuoto">Qui troverai gli audio che ti mando durante il percorso. Il prossimo arriver\u00e0 presto.</div>' + hf; legaNome(); legaCardFoto(); return; }
+    var hf = cardFoto() + cardMisure();
+    if (!puo('audio')) { $('main').innerHTML = hm + hf; legaNome(); legaCardFoto(); legaCardMisure(); return; }
+    if (!AUDIO.length) { $('main').innerHTML = hm + '<h2 class="sez">AUDIO</h2><div class="vuoto">Qui troverai gli audio che ti mando durante il percorso. Il prossimo arriver\u00e0 presto.</div>' + hf; legaNome(); legaCardFoto(); legaCardMisure(); return; }
     var h = hm + (hm ? '<h2 class="sez">AUDIO</h2>' : '') + '<p class="disc" style="margin:0 0 12px">Ogni audio resta qui per 2 settimane: ascoltalo in tempo.</p>';
     AUDIO.forEach(function (a, i) {
       h += '<div class="card audiocard"><h2>' + (i === 0 ? 'L\u2019ULTIMO AUDIO' : 'AUDIO') + (nuovi[a.id] ? ' <span class="nuovo">NUOVO</span>' : '') + '</h2>' +
@@ -267,7 +272,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
         '<label class="ascoltato"><input type="checkbox" data-a="' + esc(a.id) + '"' + (st.ascoltati[a.id] ? ' checked' : '') + '> L\u2019ho ascoltato</label></div>';
     });
     h += hf;
-    $('main').innerHTML = h; legaNome(); legaCardFoto();
+    $('main').innerHTML = h; legaNome(); legaCardFoto(); legaCardMisure();
     Array.prototype.forEach.call(document.querySelectorAll('.ascoltato input'), function (c) {
       c.onchange = function () { var s2 = statoAudio(); s2.ascoltati = s2.ascoltati || {}; s2.ascoltati[c.getAttribute('data-a')] = c.checked ? 1 : 0; salvaAudio(s2); };
     });
@@ -433,6 +438,90 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
         else { var u = URL.createObjectURL(f), l = document.createElement('a'); l.href = u; l.download = f.name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); }
       }, 'image/jpeg', 0.88);
     }
+  }
+  // ---------- misure del percorso: restano SOLO su questo telefono ----------
+  var MISURE = [['vita', 'Vita', 'cm'], ['pancia', 'Pancia', 'cm'], ['fianchi', 'Fianchi', 'cm'], ['coscia', 'Coscia', 'cm'], ['braccio', 'Braccio', 'cm'], ['petto', 'Petto', 'cm'], ['peso', 'Peso', 'kg']];
+  var CM_KG_OTTIMO = 2, CM_KG_ECCELLENTE = 4, misSel = 'totale', misGiorno = null;
+  function misLeggi() { try { var a = JSON.parse(leggi('pc_misure') || '[]'); return a.sort(function (x, y) { return x.data - y.data; }); } catch (e) { return []; } }
+  function misScrivi(a) { scrivi('pc_misure', JSON.stringify(a)); }
+  function numero(v) { var n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) && n > 0 ? n : null; }
+  function fmt(n, dec) { return (Math.round(n * 10) / 10).toLocaleString('it-IT', { maximumFractionDigits: dec == null ? 1 : dec }); }
+  function totaleCm(m, chiavi) { var t = 0, c = 0; (chiavi || MISURE.slice(0, 6).map(function (x) { return x[0]; })).forEach(function (k) { if (m[k]) { t += m[k]; c++; } }); return c ? t : null; }
+  function riepilogo(L) {
+    if (L.length < 2) return null;
+    var a = L[0], b = L[L.length - 1];
+    var comuni = MISURE.slice(0, 6).map(function (x) { return x[0]; }).filter(function (k) { return a[k] && b[k]; });
+    if (!comuni.length) return null;
+    var det = comuni.map(function (k) { return [k, b[k] - a[k]]; });
+    var cm = -det.reduce(function (s, x) { return s + x[1]; }, 0), kg = a.peso && b.peso ? a.peso - b.peso : null;
+    var voto = null;
+    if (cm > 0.5) {
+      if (kg != null && kg < 0.5) voto = [3, 'Eccellente!', 'Le misure scendono anche se il peso cambia poco: il corpo sta cambiando forma.'];
+      else if (kg == null) voto = [2, 'Ottimo!', 'Il corpo si sta rimodellando bene.'];
+      else { var r = cm / kg; voto = r >= CM_KG_ECCELLENTE ? [3, 'Eccellente!', 'Perdere più centimetri che peso fa pensare a una perdita di massa grassa superiore alla massa magra (dimagrimento sano).'] : r >= CM_KG_OTTIMO ? [2, 'Ottimo!', 'Il corpo si sta rimodellando bene.'] : [1, 'Buon lavoro!', 'Il percorso sta funzionando.']; }
+    }
+    return { a: a, b: b, det: det, cm: cm, kg: kg, voto: voto };
+  }
+  function cardMisure() {
+    if (!fotoAttive()) return '';
+    var L = misLeggi(), r = riepilogo(L);
+    var testo = !L.length ? 'Qui segni le tue misure e vedi come cambiano nel tempo.' : r && r.cm > 0.5 ? 'Dall’inizio: <b>−' + fmt(r.cm) + ' cm in totale</b>.' : 'Ultime misure: <b>' + esc(dataBreve(L[L.length - 1].data)) + '</b>.';
+    return '<h2 class="sez">LE MIE MISURE</h2><div class="card"><p class="disc" style="margin:0 0 10px">' + testo + '</p><button type="button" class="stampabtn" id="btnMisure" style="margin:0">📏 Apri le mie misure</button></div>';
+  }
+  function legaCardMisure() { if ($('btnMisure')) $('btnMisure').onclick = function () { vista = 'misure'; mostra(); }; }
+  function grafico(L, k) {
+    var base = L[0], chiavi = MISURE.slice(0, 6).map(function (x) { return x[0]; }).filter(function (c) { return base[c]; });
+    var pts = L.map(function (m) {
+      if (k !== 'totale') return [m.data, m[k]];
+      if (!chiavi.length || !chiavi.every(function (c) { return m[c]; })) return [m.data, null];
+      return [m.data, chiavi.reduce(function (t, c) { return t + m[c] - base[c]; }, 0)];
+    }).filter(function (p) { return p[1] != null && (k === 'totale' || p[1]); });
+    if (pts.length < 2) return '<p class="disc" style="text-align:center">Servono almeno due misurazioni per vedere il grafico.</p>';
+    var W = 340, H = 170, px = 34, py = 18, xs = pts.map(function (p) { return p[0]; }), ys = pts.map(function (p) { return p[1]; });
+    var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+    if (y1 - y0 < 2) { y0 -= 1; y1 += 1; }
+    var X = function (x) { return px + (x - x0) / (x1 - x0 || 1) * (W - px - 10); }, Y = function (y) { return py + (y1 - y) / (y1 - y0) * (H - py - 26); };
+    var line = pts.map(function (p, i) { return (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1); }).join(' ');
+    var g = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="mgraf" role="img" aria-label="Andamento">';
+    [y1, (y0 + y1) / 2, y0].forEach(function (v) { g += '<line x1="' + px + '" x2="' + (W - 10) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#eee"/><text x="' + (px - 4) + '" y="' + (Y(v) + 4) + '" text-anchor="end" font-size="10" fill="#888">' + (k === 'totale' && v > 0.05 ? '+' : '') + fmt(v, 0) + '</text>'; });
+    g += '<path d="' + line + '" fill="none" stroke="#e0200b" stroke-width="2.5" stroke-linejoin="round"/>';
+    pts.forEach(function (p) { g += '<circle cx="' + X(p[0]) + '" cy="' + Y(p[1]) + '" r="3.5" fill="#e0200b"/>'; });
+    g += '<text x="' + px + '" y="' + (H - 6) + '" font-size="10" fill="#888">' + new Date(x0).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) + '</text><text x="' + (W - 10) + '" y="' + (H - 6) + '" font-size="10" fill="#888" text-anchor="end">' + new Date(x1).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: '2-digit' }) + '</text>';
+    return g + '</svg>';
+  }
+  function vistaMisure() {
+    var L = misLeggi(), oggi = misGiorno || giornoId(Date.now()), cur = L.filter(function (m) { return m.id === oggi; })[0] || {};
+    var h = '<button type="button" class="linknome" id="misIndietro" style="margin:0 0 10px">← Torna al Percorso</button>' +
+      '<div class="card"><h2>LE MIE MISURE</h2><label class="disc" style="display:flex;gap:8px;align-items:center">Data <input type="date" id="misData" value="' + oggi + '" max="' + giornoId(Date.now()) + '" class="minput" style="flex:1"></label>' +
+      '<div class="mgrid">' + MISURE.map(function (x) { return '<label class="mcampo"><span>' + x[1] + (x[0] === 'peso' ? ' <small>(con bilancia professionale)</small>' : '') + '</span><span class="mval"><input type="text" inputmode="decimal" class="minput" data-m="' + x[0] + '" value="' + (cur[x[0]] ? fmt(cur[x[0]]) : '') + '"> ' + x[2] + '</span></label>'; }).join('') + '</div>' +
+      '<button type="button" class="stampabtn" id="misSalva" style="margin-top:12px">Salva le misure</button></div>';
+    var r = riepilogo(L);
+    if (r) {
+      h += '<div class="card"><h2>DALL’INIZIO</h2><p class="disc" style="margin:0 0 6px">' + esc(dataBreve(r.a.data)) + ' → ' + esc(dataBreve(r.b.data)) + '</p>' +
+        '<p class="mtot">' + (r.cm > 0 ? '−' : r.cm < 0 ? '+' : '') + fmt(Math.abs(r.cm)) + ' cm in totale</p>' +
+        '<p class="disc" style="margin:0">' + r.det.map(function (d) { var n = MISURE.filter(function (x) { return x[0] === d[0]; })[0][1]; return n + ' ' + (d[1] < 0 ? '−' : d[1] > 0 ? '+' : '') + fmt(Math.abs(d[1])); }).join(' · ') + (r.kg != null ? '<br>Peso ' + (r.kg > 0 ? '−' : r.kg < 0 ? '+' : '') + fmt(Math.abs(r.kg)) + ' kg' : '') + '</p>' +
+        (r.voto ? '<div class="mvoto"><span class="stelle">' + '★★★'.slice(0, r.voto[0]) + '<span style="opacity:.25">' + '★★★'.slice(r.voto[0]) + '</span></span><b>' + r.voto[1] + '</b> ' + esc(r.voto[2]) + '</div>' : '<p class="disc" style="margin:10px 0 0">Il corpo cambia con i suoi tempi: continua a seguire bene lo schema.</p>') + '</div>';
+    }
+    if (L.length) {
+      h += '<div class="card"><h2>ANDAMENTO</h2><select id="misSel" class="minput" style="width:100%;margin-bottom:8px"><option value="totale">Centimetri persi in totale</option>' + MISURE.map(function (x) { return '<option value="' + x[0] + '"' + (misSel === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>' + grafico(L, misSel) + '</div>';
+      h += '<div class="card"><h2>TUTTE LE MISURE</h2><div class="mtab"><table><tr><th></th>' + L.map(function (m) { return '<th>' + new Date(m.data).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: '2-digit' }) + '</th>'; }).join('') + '</tr>' +
+        MISURE.map(function (x) { return '<tr><th>' + x[1] + '</th>' + L.map(function (m) { return '<td>' + (m[x[0]] ? fmt(m[x[0]]) : '–') + '</td>'; }).join('') + '</tr>'; }).join('') +
+        '<tr><th></th>' + L.map(function (m) { return '<td><button type="button" class="linknome" data-mtogli="' + m.id + '" style="margin:0;font-size:12px">Elimina</button></td>'; }).join('') + '</tr></table></div></div>';
+    }
+    $('main').innerHTML = h;
+    if (misSel !== 'totale' && $('misSel')) $('misSel').value = misSel;
+    $('misIndietro').onclick = function () { vista = 'audio'; misGiorno = null; mostra(); };
+    $('misData').onchange = function () { var v = $('misData').value; misGiorno = v && v <= giornoId(Date.now()) ? v : null; vistaMisure(); };
+    $('misSalva').onclick = function () {
+      var m = { id: oggi, data: oggi === giornoId(Date.now()) ? Date.now() : new Date(oggi + 'T12:00:00').getTime() }, ok = false;
+      Array.prototype.forEach.call(document.querySelectorAll('[data-m]'), function (i) { var n = numero(i.value); if (n) { m[i.getAttribute('data-m')] = n; ok = true; } });
+      if (!ok) { alert('Scrivi almeno una misura'); return; }
+      var A = misLeggi().filter(function (x) { return x.id !== oggi; }); A.push(m); misScrivi(A); misGiorno = null; vistaMisure(); window.scrollTo(0, 0);
+    };
+    if ($('misSel')) $('misSel').onchange = function () { misSel = $('misSel').value; vistaMisure(); };
+    Array.prototype.forEach.call(document.querySelectorAll('[data-mtogli]'), function (b) {
+      b.onclick = function () { if (!b.getAttribute('data-sicuro')) { b.setAttribute('data-sicuro', '1'); b.textContent = 'Sicuro?'; return; } misScrivi(misLeggi().filter(function (x) { return x.id !== b.getAttribute('data-mtogli'); })); vistaMisure(); };
+    });
   }
   // validità del menù: un mese dalla data di pubblicazione
   function scadenza() { if (!P || !P.dal) return null; var d = new Date(P.dal); d.setMonth(d.getMonth() + 1); d.setHours(23, 59, 0, 0); return d; }
@@ -902,10 +991,10 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
     Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { var v = b.getAttribute('data-v'); b.hidden = v === 'audio' ? !audioAttivo() : (v === 'ricette' || v === 'spesa') && !puo(v); });
     if ((vista === 'ricette' || vista === 'spesa') && !puo(vista)) vista = 'giorno';
     if (vista === 'audio' && !audioAttivo()) vista = 'giorno';
-    if (vista === 'foto' && !fotoAttive()) vista = 'audio';
+    if ((vista === 'foto' || vista === 'misure') && !fotoAttive()) vista = 'audio';
     aggiornaPallino();
-    Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-v') === (vista === 'foto' ? 'audio' : vista))); });
-    if (vista === 'giorno') vistaGiorno(); else if (vista === 'settimana') vistaSettimana(); else if (vista === 'spesa') vistaSpesa(); else if (vista === 'ricette') vistaRicette(); else if (vista === 'audio') vistaAudio(); else if (vista === 'foto') vistaFoto(); else vistaInfo();
+    Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-v') === (vista === 'foto' || vista === 'misure' ? 'audio' : vista))); });
+    if (vista === 'giorno') vistaGiorno(); else if (vista === 'settimana') vistaSettimana(); else if (vista === 'spesa') vistaSpesa(); else if (vista === 'ricette') vistaRicette(); else if (vista === 'audio') vistaAudio(); else if (vista === 'foto') vistaFoto(); else if (vista === 'misure') vistaMisure(); else vistaInfo();
     window.scrollTo(0, 0);
   }
   Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { b.onclick = function () { vista = b.getAttribute('data-v'); mostra(); }; });
@@ -948,7 +1037,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-12-01r', ultimoControllo = Date.now();
+  var VERSIONE = '2026-12-01s', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
