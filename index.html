@@ -311,7 +311,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
     if (!fotoAttive()) return '';
     var ult = Number(leggi('pc_foto_ultima') || 0), dopo = Number(leggi('pc_foto_dopo') || 0), ora = Date.now();
     if (dopo > ora) return '';
-    if (ult && ora - ult < FOTO_MESI * 30.44 * 86400000) return '';
+    if (!ult || ora - ult < FOTO_MESI * 30.44 * 86400000) return '';   // solo il promemoria dopo 3 mesi dalle ultime foto
     return '<div class="vai foto"><span>📷</span><div style="flex:1">' + (ult ? 'È il momento delle nuove foto del percorso' : 'Fai le prime foto del percorso: tra qualche mese vedrai la differenza') +
       '<div style="margin-top:8px;display:flex;gap:8px"><button type="button" class="btnnome" id="vaiFoto">Apri le foto</button><button type="button" class="linknome" id="fotoDopo" style="margin:0">Più tardi</button></div></div></div>';
   }
@@ -948,7 +948,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-12-01q', ultimoControllo = Date.now();
+  var VERSIONE = '2026-12-01r', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
