@@ -194,7 +194,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
   var MSG = [], PERS = null;
   function msgAttivi() { return P && puo('messaggi'); }
   function nomeCliente() { return String(leggi('pc_nome') || '').trim(); }
-  function tuttiMsg() { var l = msgAttivi() ? MSG.slice() : []; if (PERS && msgAttivi()) l.unshift(PERS); return l; }
+  function tuttiMsg() { var l = msgAttivi() ? MSG.slice() : []; if (PERS && msgAttivi()) l.push(PERS); return l.sort(function (a, b) { return b.quando - a.quando; }); }
   function statoMsg() { try { return JSON.parse(leggi('pc_msg') || '{}'); } catch (e) { return {}; } }
   function msgNuovi() { var st = statoMsg(); return tuttiMsg().filter(function (m) { return !(st.visti || {})[m.id]; }).length; }
   function testoMsg(m) {
@@ -224,7 +224,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
     var h = '';
     if (!l.length) return h + '<div class="card"><h2>MESSAGGI</h2><p class="disc" style="margin:0">Qui troverai i messaggi che ti mando durante il percorso.</p></div>';
     l.forEach(function (m, i) {
-      h += '<div class="card msgcard"><h2>' + (m.saluto ? 'MESSAGGIO PER TE' : i === 0 ? 'L\u2019ULTIMO MESSAGGIO' : 'MESSAGGIO') + (nuovi[m.id] ? ' <span class="nuovo">NUOVO</span>' : '') + '</h2>' +
+      h += '<div class="card msgcard"><h2>' + (i === 0 ? 'L\u2019ULTIMO MESSAGGIO' : 'MESSAGGIO') + (nuovi[m.id] ? ' <span class="nuovo">NUOVO</span>' : '') + '</h2>' +
         '<div class="quando">Arrivato ' + esc(quandoAudio(m.quando)) + '</div><p class="msgtesto">' + testoMsg(m) + '</p></div>';
     });
     return h;
@@ -783,7 +783,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-12-01b', ultimoControllo = Date.now();
+  var VERSIONE = '2026-12-01c', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
