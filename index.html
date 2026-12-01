@@ -64,6 +64,7 @@ nav button{position:relative}
 .btnfoto{flex:1;text-align:center;border:2px solid var(--ink);border-radius:12px;padding:10px 4px;font-weight:700;font-size:.8em;cursor:pointer;line-height:1.4}
 .fconf{display:flex;gap:8px}.fcol{flex:1;min-width:0;text-align:center}.fcol img{width:100%;border-radius:8px;margin-bottom:6px;display:block}
 .fvuota{border:1px dashed var(--line);border-radius:8px;padding:30px 4px;color:var(--soft);font-size:.8em;margin-bottom:6px}
+.ftogli{margin:0 0 4px;font-size:12px}
 .fdata{font-weight:700;color:var(--red);font-size:.8em;margin-bottom:6px}.fnota{font-size:.8em;color:var(--soft);margin:4px 0 0}
 .fsel{display:flex;gap:6px;align-items:center}.fsel select{flex:1;min-width:0;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:15px}
 .fnotain{width:100%;box-sizing:border-box;padding:8px;border:1px solid #ccc;border-radius:8px;font:inherit;font-size:15px}
@@ -348,9 +349,9 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
           '<button type="button" class="stampabtn" id="fotoSalvaConf" style="margin-top:12px">💾 Salva il confronto nelle foto</button><p class="disc" style="text-align:center;margin-top:6px">Si apre il menu di condivisione: scegli <b>«Salva immagine»</b> per metterlo nelle foto, oppure mandalo su WhatsApp.</p></div>';
       }
       L.slice().reverse().forEach(function (s) {
-        h += '<div class="card"><h2>' + esc(dataBreve(s.data).toUpperCase()) + '</h2><div class="fconf">' + FOTO_TIPI.map(function (t) { return '<div class="fcol">' + (s[t] ? '<img src="' + s[t] + '" alt="' + FOTO_NOMI[t] + '">' : '<div class="fvuota">' + FOTO_NOMI[t].toLowerCase() + '</div>') + '</div>'; }).join('') + '</div>' +
+        h += '<div class="card"><h2>' + esc(dataBreve(s.data).toUpperCase()) + '</h2><div class="fconf">' + FOTO_TIPI.map(function (t) { return '<div class="fcol">' + (s[t] ? '<img src="' + s[t] + '" alt="' + FOTO_NOMI[t] + '"><button type="button" class="linknome ftogli" data-tf="' + s.id + '|' + t + '">Elimina</button>' : '<div class="fvuota">' + FOTO_NOMI[t].toLowerCase() + '</div>') + '</div>'; }).join('') + '</div>' +
           '<label class="disc" style="display:block;margin:10px 0 4px">Didascalia</label><textarea class="fnotain" data-id="' + s.id + '" rows="2" maxlength="300" placeholder="Es. dopo le feste, ho ripreso la palestra…">' + esc(s.nota || '') + '</textarea>' +
-          '<button type="button" class="linknome" data-togli="' + s.id + '">Elimina queste foto</button></div>';
+          '<button type="button" class="linknome" data-togli="' + s.id + '">Elimina tutte le foto di questa data</button></div>';
       });
       if (!L.length) h += '<div class="vuoto">Non hai ancora foto. Inizia con le due di oggi.</div>';
       $('main').innerHTML = h;
@@ -369,6 +370,15 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
       });
       Array.prototype.forEach.call(document.querySelectorAll('.fnotain'), function (ta) {
         ta.onchange = function () { var s = L.filter(function (x) { return x.id === ta.getAttribute('data-id'); })[0]; if (!s) return; s.nota = ta.value.trim().slice(0, 300); fotoSalva(s); };
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-tf]'), function (bt) {
+        bt.onclick = function () {
+          if (!bt.getAttribute('data-sicuro')) { bt.setAttribute('data-sicuro', '1'); bt.textContent = 'Sicuro?'; return; }
+          var x = bt.getAttribute('data-tf').split('|'), s = L.filter(function (y) { return y.id === x[0]; })[0]; if (!s) return;
+          delete s[x[1]];
+          if (!FOTO_TIPI.some(function (t) { return s[t]; })) fotoTogli(s.id, function () { fotoConf = null; vistaFoto(); });
+          else fotoSalva(s, function () { vistaFoto(); });
+        };
       });
       Array.prototype.forEach.call(document.querySelectorAll('[data-togli]'), function (bt) {
         bt.onclick = function () {
@@ -931,7 +941,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-12-01n', ultimoControllo = Date.now();
+  var VERSIONE = '2026-12-01o', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
