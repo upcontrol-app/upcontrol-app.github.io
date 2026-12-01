@@ -543,7 +543,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
     c.style.cssText = '';
     setTimeout(function () { window.print(); }, 50);
   }
-  function bottoneStampa() { return '<button type="button" class="stampabtn" id="btnStampa">\ud83d\udda8 Stampa il menù d’esempio</button>'; }
+  function bottoneStampa() { return '<button type="button" class="stampabtn" id="btnStampa">\ud83d\udda8 Stampa il menù</button>'; }
   function attivaStampa() { var b = $('btnStampa'); if (b) b.onclick = stampa; }
   function bottoneFoto() { return '<button type="button" class="stampabtn" id="btnFoto">\ud83d\udcf7 Salva il menù nelle foto</button><p class="disc" style="text-align:center;margin-top:6px">Nel menu che si apre scegli <b>«Salva immagine»</b>: così lo ritrovi sempre nella galleria, anche senza internet.</p>'; }
   function attivaFoto() { var b = $('btnFoto'); if (b) b.onclick = function () { salvaFoto(b); }; }
@@ -941,7 +941,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-12-01o', ultimoControllo = Date.now();
+  var VERSIONE = '2026-12-01p', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
