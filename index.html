@@ -930,14 +930,20 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-12-01h', ultimoControllo = Date.now();
+  var VERSIONE = '2026-12-01i', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
       var m = t.match(/var VERSIONE = '([^']+)'/);
-      if (m && m[1] !== VERSIONE && !document.getElementById('velo')) location.reload();
+      if (m && m[1] !== VERSIONE && !document.getElementById('velo')) {
+        var gia = ''; try { gia = sessionStorage.getItem('pc_ricarica') || ''; } catch (e) {}
+        if (gia === m[1]) return;   // già provato con questa versione: niente giri infiniti
+        try { sessionStorage.setItem('pc_ricarica', m[1]); } catch (e) {}
+        try { var u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u.toString()); } catch (e) { location.reload(); }
+      }
     }).catch(function () {});
   }
+  setTimeout(controllaVersione, 3000);   // anche all'avvio: se il telefono ha tenuto una copia vecchia, si aggiorna da solo
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState !== 'visible') return;
     if (Date.now() - ultimo > 30000) carica(true);
