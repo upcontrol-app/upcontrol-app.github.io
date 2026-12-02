@@ -518,11 +518,12 @@ var GIOCO = (function () {
   function toast(h, ms) { var t = $('gmToast'); t.innerHTML = h; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(function () { t.classList.remove('on'); }, ms || 2600); }
 
   // ---------- server ----------
-  function api(q) {
-    q.t = O.token; q.k = q.k || GC.key(Date.now());
+  var SEQ = 0, ULTIMA = 0;   // una risposta vecchia non deve cancellare un'azione appena fatta
+  function api(q, mia) {
+    q.t = O.token; q.k = q.k || GC.key(Date.now()); var id = ++SEQ; if (mia) ULTIMA = id;
     return fetch(O.api, { method: 'POST', body: JSON.stringify(q), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit' })
       .then(function (x) { return x.json(); })
-      .then(function (r) { if (r && r.gioco) { G = r.gioco; SEME = r.seme; S('pc_gioco', JSON.stringify({ g: G, s: SEME })); } return r; });
+      .then(function (r) { if (r && r.gioco && id >= ULTIMA) { G = r.gioco; SEME = r.seme; S('pc_gioco', JSON.stringify({ g: G, s: SEME })); } return r; });
   }
   function locale(q) {   // applico subito sul telefono (poi il server conferma)
     var ora = Date.now(), k = q.k || GC.key(ora), gg = G.giorni[k] = G.giorni[k] || {};
@@ -537,7 +538,7 @@ var GIOCO = (function () {
     if (q.op === 'ricetta') G.ricette.push({ t: ora, scelta: q.scelta });
     if (q.op === 'visto') G.visti[q.cosa] = ora;
   }
-  function fai(q) { locale(q); S('pc_gioco', JSON.stringify({ g: G, s: SEME })); api(q).catch(function () { coda.push(q); S('pc_gcoda', JSON.stringify(coda)); }); }
+  function fai(q) { locale(q); S('pc_gioco', JSON.stringify({ g: G, s: SEME })); api(q, true).catch(function () { coda.push(q); S('pc_gcoda', JSON.stringify(coda)); }); }
   function svuotaCoda() { var c = coda.slice(); coda = []; S('pc_gcoda', '[]'); c.reduce(function (p, q) { return p.then(function () { return api(q); }); }, Promise.resolve()).catch(function () {}); }
 
   // ---------- cosa c'è oggi ----------
@@ -1625,7 +1626,7 @@ var GIOCO = (function () {
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-12-02b', ultimoControllo = Date.now();
+  var VERSIONE = '2026-12-02c', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
