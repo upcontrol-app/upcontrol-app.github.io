@@ -388,6 +388,20 @@ var GC = (function () {
       if (!mie) { var rp = pick(rr, FR_C6R); evento({ id: o.id + 'R', at: o.at + (150 + Math.floor(rr() * 200)) * 60000, tipo: 'cm', post: o.id, chi: o.chi, txt: rp, avviso: 'ha risposto a tutti: "' + rp + '"' }); }
     }
     var compagneOggi = [], posPrima = 0, meseCorr = null;
+    var MEZZODI = ['ha fatto colazione e pranzo precisi!', 'ha già preparato la cena di stasera, come da schema', 'è a metà giornata perfetta: colazione e pranzo precisi', 'ha bevuto già metà della sua acqua di oggi'];
+    function postMezzodi(k, gi) {   // un secondo post a metà giornata, così la bacheca è viva
+      var r2 = R(seed, 'md' + k), ch2 = compagneOggi[(gi + 2) % 4];
+      var o = post({ id: 'md' + k, at: at(k, 13, 15) + Math.floor(r2() * 80) * 60000, autore: ch2.p.n, chi: ch2.p, txt: MEZZODI[Math.floor(r2() * MEZZODI.length)], cosa: 'giornata' });
+      evento({ id: o.id, at: o.at, tipo: 'post', post: o.id, chi: ch2.p, txt: o.txt, imp: 0, avviso: '' }); reazioni(o, R(seed, 'r' + o.id));
+    }
+    // i giorni prima che il cliente entrasse: la bacheca della squadra è già piena di vita
+    for (var pg0 = -5; pg0 < 0; pg0++) {
+      var kp = addDays(inizio, pg0); compagneOggi = compagne(seed, sq, pg0);
+      var chp = compagneOggi[((pg0 % 4) + 4) % 4], rp0 = R(seed, 'g' + kp);
+      var op = post({ id: 'p' + kp, at: at(kp, 20, 30) + Math.floor(rp0() * 90) * 60000, autore: chp.p.n, chi: chp.p, txt: ['ha fatto una giornata precisa', 'ha fatto tutte le cose di oggi: +½ a tutta la squadra'][((pg0 % 2) + 2) % 2], cosa: 'giornata' });
+      evento({ id: op.id, at: op.at, tipo: 'post', post: op.id, chi: chp.p, txt: op.txt, imp: 0, avviso: '' }); reazioni(op, R(seed, 'r' + op.id));
+      postMezzodi(kp, pg0 + 8);
+    }
     giorni.forEach(function (k, gi) {
       var m = mese(k); if (m !== meseCorr) { meseCorr = m; mieiMese[m] = 0; squadraMese[m] = 0; precMese[m] = 0; rivMese[m] = sq.rivali.map(function () { return 0; }); }
       compagneOggi = compagne(seed, sq, gi);
@@ -406,6 +420,7 @@ var GC = (function () {
       evento({ id: o2.id, at: o2.at, tipo: 'post', post: o2.id, chi: ch.p, txt: o2.txt, imp: speciale ? 1 : 0, avviso: speciale ? 'ha rispettato il suo pasto speciale: +½ anche a te!' : '' });
       reazioni(o2, R(seed, 'r' + o2.id));
       if (speciale) { regali += 0.5; squadraMese[m] += 2; }
+      postMezzodi(k, gi);
       // chi finisce il percorso
       compagneOggi.forEach(function (c) { if (gi === c.fino - 1 && c.fino > 0) { var o = post({ id: 'fine' + c.id, at: at(k, 19, 0), autore: c.p.n, chi: c.p, txt: 'ha finito il percorso ed entra in mantenimento!', cosa: 'traguardo', fine: 1 }); evento({ id: o.id, at: o.at, tipo: 'post', post: o.id, chi: c.p, txt: o.txt, imp: 1, avviso: 'ce l\'ha fatta: ha finito il percorso! ' + (c.p.f ? 'Falle' : 'Fagli') + ' i complimenti.', festa: 'fine' }); reazioni(o, R(seed, 'r' + o.id)); } });
       // chi arriva al posto di chi ha finito
@@ -558,9 +573,7 @@ var GIOCO = (function () {
   function lista() {   // "le altre cose di oggi" solo nei giorni in cui arriva un messaggio
     var k = oggiK(), l = [], dow = new Date().getDay();
     var sg = (O.sportGiorno && O.sportGiorno()) || '', audioOggi = (O.audio() || []).some(function (a) { return GC.key(a.quando) === k; });
-    if (!sg) { var dd = new Date(); dd.setDate(dd.getDate() + (7 - dow) % 7); sg = GC.key(dd.getTime()); }   // senza messaggi né audio: la domenica
-    if (msgOggi().length) { l.push('menu', 'acqua', 'msg'); if (quizOggi()) l.push('quiz'); }
-    if (k === sg) { if (!l.length) l.push('menu', 'acqua'); if (audioOggi) l.push('audio'); l.push('sport'); }   // ultimo messaggio/audio della settimana: anche l'attività fisica
+    if (msgOggi().length) { l.push('menu', 'acqua', 'msg'); if (quizOggi()) l.push('quiz'); if (audioOggi) l.push('audio'); if (k === sg) l.push('sport'); }   // l'attività fisica solo con l'ultimo messaggio della settimana
     if (!l.length) return [];
     if (msgOggi().length && audioOggi && l.indexOf('audio') < 0) l.push('audio');
     return l;
@@ -597,7 +610,7 @@ var GIOCO = (function () {
       [{ me: 1, p: ME, punti: C.contatore }].concat(C.compagne).map(function (m) { return '<div class="g-mate" data-prof="' + (m.me ? 'me' : esc(m.id)) + '">' + face(m.me ? ME : m.p) + '<div><div class="g-nm">' + esc(m.me ? 'Tu' + (nome() ? ' (' + nome() + ')' : '') : m.p.n) + '</div><div class="g-br"><i style="width:' + Math.min(100, (m.me ? m.punti : m.punti) / 90 * 100) + '%"></i></div></div><div class="g-pt">' + fmt(m.punti) + '</div></div>'; }).join('') + '</div>' +
       '<div class="g-card"><h3>Classifica di ' + GC.nomeMese(mese.m) + ' <span>squadre</span></h3>' + T.map(function (t, i) { return '<div class="g-rk' + (t.me ? ' me' : '') + '"><span class="n">' + (i + 1) + '</span>' + crest(t.c, t.l) + '<span class="nm">' + esc(t.n) + '</span><span class="bar"><i style="width:' + Math.round(t.p / max * 100) + '%;background:' + t.c + '"></i></span><span class="p">' + fmt(t.p) + '</span></div>'; }).join('') +
       '<div style="margin-top:10px;font-size:13px;font-weight:800;color:#7a6a5e">' + coppe() + '</div></div>' +
-      '<div class="g-card"><h3>Bacheca della squadra <span>le ultime notizie</span></h3>' + C.bacheca.slice(0, 3).map(postHtml).join('') + (C.bacheca.length > 3 ? '<button class="g-wide ghost" id="gmAll">Apri tutta la bacheca · ' + C.bacheca.length + ' notizie</button>' : '') + '</div>' +
+      '<div class="g-card"><h3>Bacheca della squadra <span>le ultime notizie</span></h3>' + C.bacheca.slice(0, 3).map(postHtml).join('') + (C.bacheca.length ? '<button class="g-wide ghost" id="gmAll">Apri tutta la bacheca · ' + C.bacheca.length + ' notizie</button>' : '<p class="g-note">Ancora nessuna notizia: le compagne scrivono a pranzo e la sera.</p>') + '</div>' +
       '<div class="g-card"><h3>Impostazioni</h3>' + notificheHtml('gioco') + '</div><div style="height:30px"></div>';
   }
   function ieriHtml() {
@@ -1697,7 +1710,7 @@ var GIOCO = (function () {
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-12-02j', ultimoControllo = Date.now();
+  var VERSIONE = '2026-12-02l', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
