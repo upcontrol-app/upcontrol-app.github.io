@@ -403,6 +403,10 @@ var GC = (function () {
     }
     giorni.forEach(function (k, gi) {
       var m = mese(k); if (m !== meseCorr) { meseCorr = m; mieiMese[m] = 0; squadraMese[m] = 0; precMese[m] = 0; rivMese[m] = sq.rivali.map(function () { return 0; }); }
+      if (gi === 0) {   // chi entra a mese iniziato: tutte le squadre hanno già i punti dei giorni passati, simili tra loro
+        var gpas = +k.slice(8, 10) - 1, rb = R(seed, 'base' + k);
+        if (gpas > 0) { squadraMese[m] = Math.round(gpas * 14.3); rivMese[m] = sq.rivali.map(function () { return Math.round(gpas * 14.3 + (rb() - .85) * 6); }); }
+      }
       compagneOggi = compagne(seed, sq, gi);
       var r = R(seed, 'g' + k), regali = 0;
       // le compagne: quasi sempre giornata precisa
@@ -1708,7 +1712,7 @@ var GIOCO = (function () {
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-12-02n', ultimoControllo = Date.now();
+  var VERSIONE = '2026-12-02o', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
