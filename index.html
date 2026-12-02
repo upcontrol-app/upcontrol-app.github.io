@@ -177,11 +177,116 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
   #stampa .st-retro{break-before:page;page-break-before:always}
   #stampa .st-tab tr{break-inside:avoid}
 }
+
+/* ===== GAME ===== */
+.gbtn{font:800 .8em system-ui,sans-serif;letter-spacing:.06em;color:#fff;background:var(--red);border:0;border-radius:99px;padding:6px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.gbtn svg{width:16px;height:16px}
+#gm{position:fixed;inset:0;z-index:50;background:#f6efe6;color:#2a211c;overflow-y:auto;-webkit-overflow-scrolling:touch;font:16px/1.5 system-ui,-apple-system,sans-serif;display:none}
+#gm.on{display:block}
+#gm *{box-sizing:border-box}
+#gm button{font-family:inherit;color:inherit;cursor:pointer}
+#gm .g-top{background:#e0200b;color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 16px}
+#gm .g-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:800}
+#gm .g-x{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:99px;padding:6px 12px;font-weight:800;font-size:13px;min-height:34px}
+#gm .g-big{display:flex;align-items:center;gap:10px;margin-top:8px}
+#gm .g-big svg{width:44px;height:44px;flex:none}
+#gm .g-num{font:700 46px/1 system-ui,sans-serif;transition:transform .2s}
+#gm .g-num.bump{transform:scale(1.18)}
+#gm .g-meter{position:relative;margin-top:12px;background:rgba(255,255,255,.25);border-radius:99px;height:14px}
+#gm .g-meter i{display:block;height:100%;background:linear-gradient(90deg,#ffd76a,#f2b21b);border-radius:99px;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+#gm .g-meter b{position:absolute;top:-5px;left:50%;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:#fff;color:#e0200b;display:grid;place-items:center;font-size:11px}
+#gm .g-sub{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:12px;font-weight:800}
+#gm .g-card{margin:14px 12px 0;background:#fff;border-radius:20px;padding:14px}
+#gm h3{font-size:17px;margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#gm h3 span{font-size:12px;color:#7a6a5e;font-weight:700}
+#gm .g-meal{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #efe4d8}
+#gm .g-meal:last-of-type{border:0}
+#gm .g-seg{display:flex;gap:4px}
+#gm .g-seg button{min-height:42px;min-width:54px;border:2px solid #efe4d8;background:transparent;border-radius:12px;font-weight:800;font-size:13px;padding:0 8px}
+#gm .g-seg button.on[data-v="1"]{background:#2f9e5b;border-color:#2f9e5b;color:#fff}
+#gm .g-seg button.on[data-v="0.5"]{background:#f2b21b;border-color:#f2b21b;color:#4a3000}
+#gm .g-seg button.on[data-v="0"]{background:#efe4d8}
+#gm .g-wide{width:100%;min-height:48px;border-radius:14px;border:0;background:#e0200b;color:#fff;font-weight:800;font-size:15px;margin-top:10px}
+#gm .g-wide.ghost{background:transparent;border:2px solid #efe4d8;color:#2a211c}
+#gm .g-acts{display:grid;gap:8px;margin-top:8px}
+#gm .g-acts button{display:flex;align-items:center;gap:10px;text-align:left;border:2px solid #efe4d8;background:transparent;border-radius:14px;padding:10px 12px;min-height:50px;font-weight:700;font-size:14px}
+#gm .g-acts button span:last-child{margin-left:auto;font-size:13px;color:#2f9e5b}
+#gm .g-acts button.done{border-color:#bfe3cd;background:#f1faf4}
+#gm .g-mate{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:8px 0}
+#gm .g-mate svg{width:44px;height:44px}
+#gm .g-nm{font-weight:800;font-size:14px}
+#gm .g-br{height:8px;background:#efe4d8;border-radius:9px;margin-top:4px;overflow:hidden}
+#gm .g-br i{display:block;height:100%;background:#f2b21b;border-radius:9px}
+#gm .g-pt{font-weight:700;font-size:14px;color:#7a6a5e;text-align:right}
+#gm .g-rk{display:flex;align-items:center;gap:10px;height:50px;background:#f6efe6;border-radius:14px;padding:0 12px;margin-top:8px}
+#gm .g-rk.me{outline:2.5px solid #e0200b}
+#gm .g-rk .n{font-weight:800;width:16px;color:#7a6a5e}
+#gm .g-rk .nm{font-weight:800;font-size:14px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gm .g-rk .bar{flex:1;height:8px;background:#efe4d8;border-radius:9px;overflow:hidden}
+#gm .g-rk .bar i{display:block;height:100%;border-radius:9px}
+#gm .g-rk .p{font-weight:800;width:46px;text-align:right}
+#gm .g-post{padding:12px 0;border-bottom:1px solid #efe4d8}
+#gm .g-post:last-child{border:0}
+#gm .g-who{display:flex;gap:8px;align-items:center;font-size:14px}
+#gm .g-who svg,#gm .g-who img{width:34px;height:34px;border-radius:50%;flex:none}
+#gm .g-when{font-size:12px;color:#7a6a5e}
+#gm .g-likes{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;color:#7a6a5e;font-weight:700}
+#gm .g-likes svg{width:18px;height:18px}
+#gm .g-cm{margin-top:6px;font-size:13px;background:#fff3ef;border-radius:12px;padding:6px 10px;display:flex;gap:6px;align-items:center}
+#gm .g-cm .h{margin-left:auto;display:flex;align-items:center;gap:3px;font-size:12px;font-weight:800;color:#e0200b;white-space:nowrap}
+#gm .g-cm .h svg{width:15px;height:15px}
+#gm .g-rx{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+#gm .g-rx button{border:1.5px solid #efe4d8;background:transparent;border-radius:99px;padding:4px 10px;min-height:36px;font-weight:800;font-size:13px;display:flex;align-items:center;gap:4px}
+#gm .g-rx button svg{width:16px;height:16px}
+#gm .g-rx button.on{background:#fff3ef;border-color:#e0200b;color:#e0200b}
+#gm .g-help{border:0;background:#fff3ef;color:#e0200b;border-radius:99px;padding:6px 12px;font-weight:800;font-size:13px;min-height:34px;white-space:nowrap}
+#gm .g-ov{position:fixed;inset:0;background:rgba(30,12,4,.55);display:none;align-items:flex-end;z-index:60}
+#gm .g-ov.on{display:flex}
+#gm .g-sheet{background:#fff;width:100%;max-width:560px;margin:0 auto;border-radius:26px 26px 0 0;padding:20px 18px calc(22px + env(safe-area-inset-bottom));max-height:90vh;overflow-y:auto;animation:gup .35s cubic-bezier(.2,.9,.3,1)}
+@keyframes gup{from{transform:translateY(30px);opacity:0}}
+#gm .g-sheet h3{font-size:22px;justify-content:center;text-align:center}
+#gm .g-sheet p{margin:8px 0}
+#gm .g-hero{display:block;margin:0 auto;width:110px;height:110px;animation:gpop .7s cubic-bezier(.3,1.6,.5,1)}
+@keyframes gpop{from{transform:scale(.2) rotate(-20deg)}}
+#gm .g-boss{display:flex;gap:10px;align-items:flex-end;margin-top:12px;animation:gup .5s 1s both}
+#gm .g-boss img{width:52px;height:52px;border-radius:50%;object-fit:cover;flex:none;border:3px solid #e0200b}
+#gm .g-boss p,#gm .g-love p{margin:0;background:#fff3ef;border-radius:16px 16px 16px 4px;padding:10px 12px;font-size:14px}
+#gm .g-love{display:grid;gap:8px;margin-top:10px}
+#gm .g-love>div{display:flex;gap:8px;align-items:flex-end;animation:gup .4s both}
+#gm .g-love svg{flex:none;width:34px;height:34px}
+#gm .g-chips{display:grid;gap:6px;margin-top:10px}
+#gm .g-chips button{border:1.5px solid #efe4d8;background:transparent;border-radius:14px;padding:10px 12px;min-height:44px;text-align:left;font-weight:600;font-size:14px}
+#gm .g-late{opacity:0;transition:opacity .5s}
+#gm .g-late.ready{opacity:1}
+#gm .g-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+#gm .g-stats div{background:#fff3ef;border-radius:14px;padding:10px 12px}
+#gm .g-stats b{display:block;font-size:24px;color:#e0200b}
+#gm .g-stats span{font-size:13px;font-weight:700;color:#7a6a5e}
+#gm .g-toast{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:70;background:#2a211c;color:#f6efe6;border-radius:16px;padding:10px 14px;font-weight:700;font-size:14px;display:flex;gap:10px;align-items:center;transform:translateY(-250%);transition:transform .4s cubic-bezier(.2,1.2,.4,1);max-width:560px;margin:0 auto}
+#gm .g-toast.on{transform:none}
+#gm .g-toast svg{width:30px;height:30px;flex:none}
+#gm .g-coin{position:fixed;z-index:65;width:30px;height:30px;pointer-events:none;transition:transform .75s cubic-bezier(.5,-0.3,.7,1),opacity .2s .7s}
+#gm .g-set{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #efe4d8;font-weight:700;font-size:14px}
+#gm .g-set:last-child{border:0}
+#gm .g-set input{width:46px;height:26px;accent-color:#e0200b}
+#gm .g-note{font-size:12px;color:#7a6a5e;margin:6px 0 0}
+#gmcf{position:fixed;inset:0;pointer-events:none;z-index:66;width:100vw;height:100vh}
+#gm .g-wrap{max-width:560px;margin:0 auto;padding-bottom:40px}
+@media (prefers-reduced-motion:reduce){#gm *{animation:none!important;transition:none!important}}
+
+.premio{background:#fff3ef;border:2px solid var(--red);border-radius:14px;padding:10px 12px;margin:0 0 14px}
+.premio summary{cursor:pointer;list-style:none}.premio summary::-webkit-details-marker{display:none}
+.premio summary small{display:block;color:var(--soft);font-weight:600}
+.premio .bollo{background:var(--red);color:#fff;border-radius:99px;padding:2px 9px;font-size:.75em;font-weight:800;vertical-align:2px}
+.premio h4{margin:12px 0 4px}.premio li{margin:4px 0}
+.notif{margin-top:14px}.notif .g-set{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #eee;font-weight:700}
+.notif .g-set input{width:22px;height:22px;accent-color:#e0200b}.notif .g-note{font-size:.85em;color:var(--soft)}
+
 </style>
 </head>
 <body>
 <header>
-  <div class="top"><h1 id="titolo">Menù d’esempio<small id="sotto">Caricamento…</small></h1><div class="cat" id="cat"></div><button class="aa" id="aa" type="button" aria-label="Ingrandisci il testo">A+</button></div>
+  <div class="top"><h1 id="titolo">Menù d’esempio<small id="sotto">Caricamento…</small></h1><button class="gbtn" id="gmBtn" type="button" hidden>GAME</button><button class="aa" id="aa" type="button" aria-label="Ingrandisci il testo">A+</button></div>
   <div id="riserva" class="riserva" hidden>Senza collegamento: stai vedendo l’ultimo menù salvato sul telefono.</div>
   <nav role="tablist" id="nav" hidden>
     <button role="tab" data-v="giorno" aria-selected="true">Giorno</button>
@@ -193,6 +298,444 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
   </nav>
 </header>
 <main id="main"><div class="vuoto">Caricamento del tuo menù d’esempio…</div></main>
+<script>// ===== GIOCO DELLA SQUADRA – motore condiviso (uguale sul telefono e sul server) =====
+// Tutto quello che fanno le compagne e le altre squadre è "inventato" ma deterministico:
+// dipende solo dal seme del cliente e dal giorno, così telefono e server vedono le stesse cose.
+var GC = (function () {
+  var DAY = 86400000;
+  function hash(s) { s = String(s); var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function rng(seed) { var a = seed >>> 0; return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function R(seed, key) { return rng(hash(seed + '|' + key)); }
+  function pick(r, a) { return a[Math.floor(r() * a.length)]; }
+  function shuf(r, a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function key(t) { var d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function at(k, h, m) { var p = k.split('-'); return new Date(+p[0], +p[1] - 1, +p[2], h, m || 0).getTime(); }
+  function addDays(k, n) { var p = k.split('-'); return key(new Date(+p[0], +p[1] - 1, +p[2] + n, 12).getTime()); }
+  function mese(k) { return k.slice(0, 7); }
+  var MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+  function nomeMese(m) { return MESI[+m.slice(5, 7) - 1]; }
+
+  // ---------- persone ----------
+  var DONNE = ['Giulia', 'Chiara', 'Anna', 'Sara', 'Elisa', 'Elena', 'Francesca', 'Martina', 'Laura', 'Valentina', 'Silvia', 'Federica', 'Paola', 'Roberta', 'Monica', 'Cristina', 'Barbara', 'Alessandra', 'Simona', 'Daniela', 'Serena', 'Ilaria', 'Marta', 'Beatrice', 'Lucia', 'Giorgia', 'Veronica', 'Claudia', 'Michela', 'Sabrina'];
+  var UOMINI = ['Luca', 'Marco', 'Davide', 'Andrea', 'Paolo', 'Stefano', 'Matteo', 'Fabio', 'Roberto', 'Alessandro'];
+  var PELLI = ['#F7DCC9', '#F2CDB4', '#EDBE9F', '#EBC2A2', '#E8B896'];
+  var CAPELLI = ['#2B2118', '#5A3A22', '#A0662F', '#D9B26A', '#8B2E2E', '#3A2A1E'];
+  var SQUADRE = [['Le Volpi Rosse', '#e0200b', 'V'], ['I Mirtilli', '#5b4bd6', 'M'], ['Gli Ulivi', '#4f8a3c', 'U'], ['Le Onde', '#1f7fc4', 'O'], ['Le Api', '#e8a317', 'A'], ['I Gabbiani', '#5d7a91', 'G'], ['Le Lucciole', '#8a6bbf', 'L'], ['I Delfini', '#2a9d8f', 'D'], ['Le Querce', '#7a5230', 'Q'], ['Le Rondini', '#c2456b', 'R']];
+  function persona(r, f) { var n = f ? pick(r, DONNE) : pick(r, UOMINI); return { n: n, f: f ? 1 : 0, sk: pick(r, PELLI), hc: pick(r, CAPELLI), hs: f ? pick(r, [1, 1, 3, 3, 2]) : pick(r, [0, 0, 2]) }; }
+  // la squadra: 4 compagne (al massimo un uomo), più chi entrerà al posto di chi finisce; 3 squadre avversarie
+  function squadra(seed) {
+    var r = R(seed, 'squadra'), usati = {}, gente = [];
+    while (gente.length < 16) { var p = persona(r, gente.length % 4 === 3 ? r() < .35 ? 0 : 1 : 1); if (!usati[p.n]) { usati[p.n] = 1; gente.push(p); } }
+    var sq = shuf(r, SQUADRE.slice(1)).slice(0, 3);
+    var rivali = sq.map(function (s, i) { var rr = R(seed, 'riv' + i), nomi = []; while (nomi.length < 2) { var x = pick(rr, DONNE); if (nomi.indexOf(x) < 0) nomi.push(x); } return { n: s[0], c: s[1], l: s[2], passo: [15.1, 14.7, 14.2][i], gente: nomi }; });
+    return { nome: SQUADRE[0][0], c: SQUADRE[0][1], l: SQUADRE[0][2], gente: gente, rivali: rivali };
+  }
+  // chi c'è in squadra in un certo giorno: ogni compagna finisce il percorso dopo un po' e viene sostituita
+  function finePercorso(seed, slot, n) { var r = R(seed, 'fine' + slot + '_' + n); return 35 + slot * 17 + Math.floor(r() * 25); }
+  function compagne(seed, sq, giorno) {   // giorno = indice dal primo giorno di gioco
+    var out = [];
+    for (var s = 0; s < 4; s++) {
+      var n = 0, da = -40 - s * 9, fino = da + finePercorso(seed, s, 0) + 40;
+      while (giorno >= fino) { n++; da = fino; fino = da + 60 + Math.floor(R(seed, 'durata' + s + '_' + n)() * 40); }
+      var p = sq.gente[(s + n * 4) % sq.gente.length];
+      out.push({ slot: s, gen: n, p: p, da: da, fino: fino, id: s + '_' + n });
+    }
+    return out;
+  }
+
+  // ---------- punti del cliente ----------
+  function puntiGiorno(g, k, regali) {
+    var d = (g.giorni || {})[k] || {}, p = d.p || [], pasti = 0;
+    for (var i = 0; i < 3; i++) { var v = p[i] && p[i][0]; if (v === 1 || v === 0.5) pasti += v; }
+    var bonus = 0, a = d.a || {}, lista = d.lista || ['menu', 'acqua'];
+    if (lista.every(function (x) { return a[x]; })) bonus += 0.5;
+    if (d.sp) bonus += 0.5;
+    bonus += regali || 0;
+    return { pasti: pasti, bonus: Math.min(1, bonus), tot: pasti + Math.min(1, bonus), precisa: p.length === 3 && p.every(function (x) { return x && x[0] === 1; }), squadra: pasti + Math.min(1, bonus) };
+  }
+
+  // ---------- il calcolo completo ----------
+  // g = stato salvato del cliente; seed = codice segreto del cliente; ora = adesso (ms)
+  function calcola(g, seed, ora) {
+    var sq = squadra(seed), oggi = key(ora), inizio = g.inizio || oggi;
+    var giorni = []; for (var k = inizio; k <= oggi; k = addDays(k, 1)) giorni.push(k);
+    var ev = [], posts = {}, mesi = {}, ricetteVinte = (g.ricette || []).length, contatore = 0, cumul = 0, medaglieMie = [];
+    var squadraMese = {}, rivMese = {}, mieiMese = {}, precMese = {}, regaliMese = {};
+    var matesPunti = {};   // punti verso la ricetta di ogni compagna (id -> punti)
+    function post(o) { posts[o.id] = o; o.likes = o.likes || []; o.cm = o.cm || []; return o; }
+    function evento(o) { ev.push(o); return o; }
+    function reazioni(o, rr, mie) {   // cuori e commenti sotto un post, con i loro tempi
+      var autore = o.autore, tutte = compagneOggi.filter(function (c) { return c.p.n !== autore; });
+      var ord = shuf(rr, tutte);
+      ord.forEach(function (c, i) { var t = o.at + (8 + i * 22 + Math.floor(rr() * 40)) * 60000; evento({ id: o.id + 'L' + i, at: t, tipo: 'like', post: o.id, chi: c.p, txt: mie ? 'ha messo un cuore alla tua ' + o.cosa : 'ha messo un cuore al post di ' + o.chi.n }); });
+      if (!mie) { var ext = shuf(rr, sq.rivali.reduce(function (a, x) { return a.concat(x.gente.map(function (n) { return n + ' · ' + x.n.replace(/^(Le|I|Gli) /, ''); })); }, [])).slice(0, 1 + Math.floor(rr() * 3)); o.likesFissi = ext; }
+      var n = rr() < .35 ? 5 : mie ? 3 + Math.floor(rr() * 2) : 2, pool = shuf(rr, mie ? FR_C5 : o.cosa === 'arrivo' && FR_C8C.length ? FR_C8C : o.cosa === 'traguardo' && FR_C3.length ? FR_C3 : FR_C6);
+      for (var j = 0; j < n; j++) { var c = ord[j % ord.length], tx = pool[j % pool.length].split('{nome}').join(mie ? '{io}' : o.chi.n); if (o.cosa === 'arrivo' && o.chi.f) tx = tx.replace(/Benvenuto/g, 'Benvenuta'); evento({ id: o.id + 'C' + j, at: o.at + (25 + j * 40 + Math.floor(rr() * 70)) * 60000, tipo: 'cm', post: o.id, chi: c.p, txt: tx, avviso: (mie ? 'ha commentato: "' : 'ha scritto ' + (/^[AEIOU]/.test(o.chi.n) ? 'ad ' : 'a ') + o.chi.n + ': "') + tx + '"' }); }
+      if (!mie) { var rp = pick(rr, FR_C6R); evento({ id: o.id + 'R', at: o.at + (150 + Math.floor(rr() * 200)) * 60000, tipo: 'cm', post: o.id, chi: o.chi, txt: rp, avviso: 'ha risposto a tutti: "' + rp + '"' }); }
+    }
+    var compagneOggi = [], posPrima = 0, meseCorr = null;
+    giorni.forEach(function (k, gi) {
+      var m = mese(k); if (m !== meseCorr) { meseCorr = m; mieiMese[m] = 0; squadraMese[m] = 0; precMese[m] = 0; rivMese[m] = sq.rivali.map(function () { return 0; }); }
+      compagneOggi = compagne(seed, sq, gi);
+      var r = R(seed, 'g' + k), regali = 0;
+      // le compagne: quasi sempre giornata precisa
+      compagneOggi.forEach(function (c) {
+        if (matesPunti[c.id] == null) matesPunti[c.id] = Math.floor(R(seed, 'pm' + c.id)() * 60);
+        var pts = R(seed, 'mp' + c.id + k)() < .9 ? 3 : 2.5; matesPunti[c.id] += pts; squadraMese[m] += pts;
+        if (matesPunti[c.id] >= 45 && matesPunti[c.id] - pts < 45) { var o = post({ id: 'med' + c.id + k, at: at(k, 20, 10 + c.slot * 7), autore: c.p.n, chi: c.p, txt: 'è a metà strada: medaglia!', cosa: 'medaglia' }); evento({ id: o.id, at: o.at, tipo: 'post', post: o.id, chi: c.p, txt: o.txt, imp: 1, avviso: 'è arrivat' + (c.p.f ? 'a' : 'o') + ' a metà strada: scrivi i tuoi complimenti!' }); reazioni(o, R(seed, 'r' + o.id)); }
+        if (matesPunti[c.id] >= 90) matesPunti[c.id] -= 90;
+      });
+      // un post al giorno di una compagna, con reazioni
+      var ch = compagneOggi[gi % 4], tipi = ['ha fatto una giornata precisa', 'ha fatto tutte le cose di oggi: +½ a tutta la squadra', 'ha fatto una giornata precisa'];
+      var speciale = r() < .17;
+      var o2 = post({ id: 'p' + k, at: at(k, 20, 30) + Math.floor(r() * 90) * 60000, autore: ch.p.n, chi: ch.p, txt: speciale ? 'ha rispettato il suo pasto speciale: +½ a tutta la squadra' : tipi[gi % 3], cosa: 'giornata' });
+      evento({ id: o2.id, at: o2.at, tipo: 'post', post: o2.id, chi: ch.p, txt: o2.txt, imp: speciale ? 1 : 0, avviso: speciale ? 'ha rispettato il suo pasto speciale: +½ anche a te!' : '' });
+      reazioni(o2, R(seed, 'r' + o2.id));
+      if (speciale) { regali += 0.5; squadraMese[m] += 2; }
+      // chi finisce il percorso
+      compagneOggi.forEach(function (c) { if (gi === c.fino - 1 && c.fino > 0) { var o = post({ id: 'fine' + c.id, at: at(k, 19, 0), autore: c.p.n, chi: c.p, txt: 'ha finito il percorso ed entra in mantenimento!', cosa: 'traguardo', fine: 1 }); evento({ id: o.id, at: o.at, tipo: 'post', post: o.id, chi: c.p, txt: o.txt, imp: 1, avviso: 'ce l\'ha fatta: ha finito il percorso! ' + (c.p.f ? 'Falle' : 'Fagli') + ' i complimenti.', festa: 'fine' }); reazioni(o, R(seed, 'r' + o.id)); } });
+      // chi arriva al posto di chi ha finito
+      compagneOggi.forEach(function (c) { if (gi === c.da && c.gen > 0) { var o = post({ id: 'new' + c.id, at: at(k, 10, 15 + c.slot * 9), autore: c.p.n, chi: c.p, txt: 'è appena arrivat' + (c.p.f ? 'a' : 'o') + ' in squadra!', cosa: 'arrivo', nuovo: 1 }); evento({ id: o.id, at: o.at, tipo: 'post', post: o.id, chi: c.p, txt: o.txt, imp: 1, avviso: 'è appena arrivat' + (c.p.f ? 'a' : 'o') + ' nella tua squadra: ' + (c.p.f ? 'dalle' : 'dagli') + ' il benvenuto!' }); reazioni(o, R(seed, 'r' + o.id)); } });
+      // il cliente
+      var pg = puntiGiorno(g, k, regali); mieiMese[m] += pg.tot; squadraMese[m] += pg.squadra; if (pg.precisa) precMese[m]++;
+      cumul += pg.tot; var prima = contatore; contatore = cumul - 90 * ricetteVinte;
+      var dg = (g.giorni || {})[k] || {};
+      if (pg.precisa) { var tg = Math.max.apply(null, dg.p.map(function (x) { return x[1] || 0; })) || at(k, 21); var o3 = post({ id: 'gp' + k, at: tg, autore: 'Tu', chi: null, mio: 1, txt: 'ha fatto una giornata precisa', cosa: 'giornata precisa' }); evento({ id: o3.id, at: o3.at, tipo: 'post', post: o3.id, mio: 1, txt: o3.txt }); reazioni(o3, R(seed, 'r' + o3.id), true); }
+      if (dg.sp) { var o4 = post({ id: 'sp' + k, at: dg.sp, autore: 'Tu', mio: 1, txt: 'ha rispettato il suo pasto speciale: +½ a tutta la squadra', cosa: 'pasto speciale' }); evento({ id: o4.id, at: o4.at, tipo: 'post', post: o4.id, mio: 1, txt: o4.txt }); reazioni(o4, R(seed, 'r' + o4.id), true); }
+      sq.rivali.forEach(function (rv, j) { rivMese[m][j] += rv.passo + (R(seed, 'rv' + j + k)() * 1.2 - .6); });
+      // posizione in classifica: avviso la mattina dopo se è cambiata
+      var me = squadraMese[m], pos = 1 + rivMese[m].filter(function (x) { return x > me; }).length;
+      if (gi > 0 && posPrima && pos !== posPrima && addDays(k, 1) <= oggi) evento({ id: 'pos' + k, at: at(addDays(k, 1), 9, 5), tipo: 'avviso', chi: { n: sq.nome, squadra: 1 }, imp: 1, txt: pos < posPrima ? (pos === 1 ? 'sono passate in testa alla classifica del mese!' : 'salgono al ' + pos + '° posto in classifica!') : 'scendono al ' + pos + '° posto: ogni pasto preciso conta!' });
+      posPrima = pos;
+      if (prima < 45 && contatore >= 45) medaglieMie.push(k);
+      mesi[m] = { m: m, miei: mieiMese[m], precise: precMese[m], squadra: squadraMese[m], rivali: rivMese[m].slice(), pos: pos };
+    });
+    // fine mese: avviso il primo del mese dopo alle 9
+    Object.keys(mesi).forEach(function (m) { var x = mesi[m]; var primo = addDays(m + '-01', 32).slice(0, 7) + '-01'; if (primo <= oggi) { x.chiuso = 1; evento({ id: 'mese' + m, at: at(primo, 9, 0), tipo: 'avviso', chi: { n: sq.nome, squadra: 1 }, imp: 1, festa: 'mese', mese: m, pos: x.pos, txt: x.pos === 1 ? 'hanno vinto la classifica di ' + nomeMese(m) + '! Coppa d\'oro.' : 'classifica di ' + nomeMese(m) + ': ' + x.pos + '° posto.' }); } });
+    // le azioni del cliente nella bacheca (commenti, cuori, richieste di aiuto…)
+    (g.azioni || []).forEach(function (a, i) {
+      var rr = R(seed, 'az' + i + '_' + a.t);
+      if (a.k === 'help') { var o = post({ id: 'h' + a.t, at: a.t, autore: 'Tu', mio: 1, txt: 'chiede un po\' di incoraggiamento alla squadra', cosa: 'richiesta' }); evento({ id: o.id, at: a.t, tipo: 'post', post: o.id, mio: 1, txt: o.txt }); var cc = shuf(rr, compagne(seed, sq, giorni.indexOf(key(a.t)) < 0 ? giorni.length - 1 : giorni.indexOf(key(a.t)))), fr = shuf(rr, FR_C7); cc.forEach(function (c, j) { var tx = fr[j].split('{nome}').join('{io}'); evento({ id: o.id + 'H' + j, at: a.t + (10 + j * 30 + Math.floor(rr() * 50)) * 60000, tipo: 'cm', post: o.id, chi: c.p, txt: tx, like: 1, imp: 1, avviso: 'ti ha scritto: "' + tx + '"' }); }); }
+      if (a.k === 'cm' || a.k === 'benv' || a.k === 'compl') { var p = posts[a.post]; if (!p) return; var chi = p.chi; evento({ id: 'mc' + a.t, at: a.t, tipo: 'cm', post: a.post, mio: 1, txt: a.txt }); if (chi) { evento({ id: 'mc' + a.t + 'H', at: a.t + (10 + Math.floor(rr() * 50)) * 60000, tipo: 'cuore', post: a.post, rif: 'mc' + a.t, chi: chi, txt: 'ha messo un cuore alla tua frase' }); var th = pick(rr, a.k === 'benv' ? FR_C8B : a.k === 'compl' ? FR_C8D : FR_C4); evento({ id: 'mc' + a.t + 'R', at: a.t + (40 + Math.floor(rr() * 140)) * 60000, tipo: 'cm', post: a.post, chi: chi, txt: th, avviso: 'ti ha risposto: "' + th + '"' }); } }
+      if (a.k === 'like') { var q = posts[a.post]; if (q) q.mioLike = !q.mioLike; }
+    });
+    ev.sort(function (a, b) { return a.at - b.at; });
+    // costruisco la bacheca con quello che è già successo
+    ev.forEach(function (e) {
+      if (e.at > ora) return; var p = posts[e.post]; if (!p) return;
+      if (e.tipo === 'like') p.likes.push(e.chi.n);
+      if (e.tipo === 'cm') { var c = { id: e.id, chi: e.mio ? 'Tu' : e.chi.n, txt: e.txt, cuore: '' }; p.cm.push(c); if (e.like && p.likes.indexOf(e.chi.n) < 0) p.likes.push(e.chi.n); }
+      if (e.tipo === 'cuore') { p.cm.forEach(function (c) { if (c.id === e.rif) c.cuore = e.chi.n; }); }
+    });
+    var bacheca = Object.keys(posts).map(function (k) { return posts[k]; }).filter(function (p) { return p.at <= ora; }).sort(function (a, b) { return b.at - a.at; });
+    var oggiPunti = puntiGiorno(g, oggi, 0);
+    return { sq: sq, oggi: oggi, inizio: inizio, compagne: compagneOggi.map(function (c) { return { p: c.p, id: c.id, punti: matesPunti[c.id] || 0 }; }), contatore: Math.max(0, contatore), ricetteVinte: ricetteVinte, medaglia: contatore >= 45, medaglieMie: medaglieMie, mesi: Object.keys(mesi).sort().map(function (m) { return mesi[m]; }), eventi: ev, bacheca: bacheca, oggiPunti: oggiPunti, nomeMese: nomeMese };
+  }
+  // frasi (riempite dal file frasi)
+  var FR_C3 = [], FR_C8C = [], FR_C4 = [], FR_C5 = [], FR_C6 = [], FR_C6R = [], FR_C7 = [], FR_C8B = [], FR_C8D = [];
+  function frasi(F) { FR_C3 = F.C3 || []; FR_C8C = (F.C8C || []).map(function (t) { return t; }); FR_C4 = F.C4; FR_C5 = F.C5; FR_C6 = F.C6; FR_C6R = F.C6R; FR_C7 = F.C7; FR_C8B = F.C8B; FR_C8D = F.C8D; }
+  return { calcola: calcola, squadra: squadra, key: key, at: at, addDays: addDays, frasi: frasi, hash: hash, nomeMese: nomeMese, puntiGiorno: puntiGiorno };
+})();
+
+GC.frasi({"C1": ["Complimenti!", "Sei un esempio per tutti.", "Che forza!", "Grande, ci dai la carica.", "Così si fa!", "Ottimo lavoro, avanti così!", "Mi hai fatto venire voglia di fare ancora meglio.", "Pasto dopo pasto: è così che si arriva!", "Grazie, ci stai aiutando tutti.", "Che costanza, complimenti davvero!", "Questa sì che è squadra!", "Che bello leggerti!", "Forza {nome}, non ti ferma nessuno!", "Sei un esempio per tutti!", "Grazie per il mezzo punto, sei un mito!", "Continua così, ci trascini!", "Giornata perfetta, applausi!", "Ogni giorno così vale oro.", "Fiducia totale in te, {nome}!", "Insieme fino al traguardo!"], "C2": ["Dai, non mollare: domani la rifacciamo insieme.", "Forza {nome}, insieme possiamo farcela. Sono con te!", "Io credo in te, hai molto valore!", "Ricordati perché hai cominciato: ce la possiamo fare.", "Un pasto alla volta, {nome}: il prossimo è quello giusto!", "Non conta la caduta, conta ripartire. E tu riparti!", "Siamo una squadra: oggi ti tiriamo su noi.", "Anche i giorni difficili fanno parte della strada. Avanti!", "Ce la fai, {nome}. Lo so.", "Domani è un giorno nuovo: segui lo schema e ricominciamo!", "Ti siamo vicini. Forza!", "Ti aspettiamo, {nome}: la squadra non va avanti senza di te.", "Respira, riparti dal prossimo pasto. Sono con te!", "Hai già fatto tanto: non buttarlo via, continua!", "Forza forza forza! Ci sei!"], "C3": ["Complimenti, te lo sei meritato!", "Sei la prova che si può fare. Grazie!", "Mi mancherai in squadra, ti voglio bene.", "Ci vediamo al traguardo: arrivo anch'io!", "Che emozione vederti arrivare, {nome}!", "Grazie per tutto quello che ci hai dato.", "Ora goditi il mantenimento: te lo sei guadagnato!", "Mi hai insegnato che la costanza paga. Grazie!", "Applausi, {nome}! Sei un esempio per tutti noi.", "Un giorno festeggerai anche me: tienimi un posto!"], "C4": ["Grazie, è un piacere essere in squadra con te.", "Sei un esempio per il gruppo.", "Siamo fieri di te, davvero.", "Ecco come si fa: grazie per l'esempio.", "Ti vogliamo bene, continua così.", "Grazie {nome}, mi hai fatto partire bene la giornata!", "Il tuo mezzo punto è arrivato: grazie di cuore!", "Con te in squadra è tutto più facile.", "Avevo proprio bisogno di leggerlo. Grazie!", "Ci stai trascinando tutti, grazie!", "Grazie, domani faccio la mia parte anch'io!", "Che bella persona che sei, {nome}.", "Grazie! Mi hai dato la carica per la cena di stasera.", "Sei il cuore di questa squadra.", "Grazie {nome}, insieme arriviamo fino in fondo!"], "C5": ["Grandissimo lavoro, complimenti!", "Che costanza! Sei un esempio per tutti.", "Così si fa, ci dai una carica pazzesca!", "Ogni giornata come questa vale oro. Grazie!", "Mi fai venire voglia di fare ancora meglio!", "Che fortuna averti in squadra!", "Pasto dopo pasto: è proprio così che si arriva.", "Che bello leggerti, avanti così!", "Sei la prova che si può fare.", "Ci trascini tutti, grazie di cuore!", "Giornata perfetta, {nome}! Applausi!", "Così ci porti in testa alla classifica!", "Lo schema seguito alla perfezione: grande!", "Pasto speciale e programma rispettato? Tanto di cappello!", "Matrimonio e schema rispettato… sei una forza!", "Ottimo lavoro! Sei un esempio per tutti!", "Grazie per la passione che ci stai mettendo, è contagiosa!", "Ogni giorno un passo: continua così, {nome}!", "Questo è il modo giusto. Complimenti davvero!", "Il traguardo si avvicina, e tu stai correndo!", "Ti seguo a ruota!", "Leggerti mi mette di buon umore.", "Continuiamo così, prendiamoci la ricetta premio!", "Forza {nome}, sei inarrestabile!", "Che orgoglio averti con noi!"], "C6": ["Grande!", "Che forza, grazie!", "Così si fa!", "Sei un esempio per tutti.", "Bravi tutti, avanti così.", "Questa sì che è costanza!", "Mi hai fatto venire la carica!", "Complimenti, davvero!", "Grazie per il mezzo punto a tutti!", "Dai {nome}, che questa tappa è nostra!", "Ci stiamo avvicinando, ragazzi!", "Oggi tocca a me, prometto!", "Che squadra che siamo!", "Ti stavo aspettando, {nome}: che bello rivederti in pista!"], "C6R": ["Grazie ragazzi, siete fantastici!", "Grazie a tutti, senza di voi non ce la farei.", "Che bello avere una squadra così!", "Grazie! Domani si replica."], "C7": ["Ci siamo noi: su questa strada non cammini mai senza la tua squadra.", "Una giornata storta non cancella tutto quello che hai fatto. Domani ripartiamo insieme.", "Ti mando un abbraccio grande: un pasto alla volta, ce la fai.", "Anche io ho avuto giorni così. Poi passano, e tu sei ancora qui: questo conta.", "Siamo fieri di te anche oggi. Forza!", "Forza {nome}, insieme possiamo farcela. Siamo con te!", "Io credo in te, hai molto valore!", "Ricordati perché hai cominciato: ce la possiamo fare.", "Respira, {nome}. Il prossimo pasto è una nuova occasione.", "Non sei mai indietro finché continui a camminare.", "Lo schema è lì che ti aspetta: domattina si riparte dalla colazione!", "Quello che hai costruito finora non sparisce per una giornata così così.", "Anche i campioni hanno i giorni no. Poi tornano in campo.", "Scrivici quando vuoi: noi ci siamo, sempre.", "Ti teniamo il posto in squadra al caldo. Ti aspettiamo!", "Oggi la carica te la diamo noi: forza forza forza!", "Un passo alla volta, {nome}. Non serve correre, serve continuare.", "Pensa a come ti sentirai tra un mese, se tieni duro adesso.", "La squadra vince insieme e si rialza insieme.", "Ce la fai. Noi lo sappiamo, ora devi saperlo anche tu!"], "C8A": ["Grazie, ne avevo bisogno. Domani ci riprovo!", "Mi hai fatto sorridere. Grazie {nome}!", "Hai ragione, non mollo. Grazie di cuore.", "Con te in squadra mi sento più forte.", "Grazie! Domani segno tutti i pasti, promesso.", "Che bello sapere di avere una squadra così."], "C8B": ["Grazie del benvenuto! Che bella squadra.", "Ciao a tutti! Non vedo l'ora di cominciare.", "Grazie! Spero di essere all'altezza di questa squadra.", "Che accoglienza! Mi sento già a casa."], "C8C": ["Benvenuto in squadra, {nome}!", "Ciao {nome}, che bello averti con noi!", "Benvenuto! Qui ci si aiuta sempre.", "Ciao {nome}! Un pasto alla volta, insieme si arriva."], "C8D": ["Grazie squadra, senza di voi non ce l'avrei fatta. Ora tocca a te: ti aspetto al traguardo!", "Grazie di cuore! Tifo per te.", "È stato bellissimo camminare con voi. Forza, il traguardo è lì!", "Non mollate mai: ne vale davvero la pena."], "F1": ["Che passo! Ci stai trascinando tutti.", "Mezza ricetta è già tua, avanti insieme.", "Ti vogliamo bene, continua così.", "Metà strada fatta: l'altra metà la facciamo insieme!", "Che emozione, {nome}! Avanti tutta!"], "F2": ["Che bello vederti così costante. Metà strada è già un traguardo vero: sono orgoglioso di te.", "Metà strada! Segui bene lo schema come hai fatto finora, mi raccomando. Forza!!", "Eccoci qua, {nome}: a metà strada! Continua così, la ricetta ti aspetta."], "F3": ["Te la sei proprio meritata!", "Che bello, {nome}! Poi ci dici com'è?", "Pasto dopo pasto, ecco il premio. Applausi!", "Una ricetta guadagnata con la costanza ha un altro sapore!"], "F4": ["Te la sei proprio guadagnata, pasto dopo pasto. Complimenti!", "Eccoci qua, {nome}! Hai vinto la tua ricetta: goditela, e avanti così!", "Questo premio è tutto merito tuo. Forza, si riparte!"], "F5": ["Questo è il traguardo che auguro a ognuno di voi. Un giorno festeggeremo anche te.", "Ecco cosa succede quando si segue lo schema con costanza. Il prossimo traguardo può essere il tuo!", "Complimenti a {nome}! E a te dico: forza, ci arriverai anche tu!"]});
+// ===================== GAME: il gioco della squadra nell'app del cliente =====================
+var GIOCO = (function () {
+  var O = null, G = null, SEME = '', C = null, aperto = false, LOCK = false, coda = [];
+  var FB = {"apiKey": "AIzaSyAzfK_pZO6-kQB60YVA_8Tfc4tGYvnZsBE", "authDomain": "metabolicontrol-app.firebaseapp.com", "projectId": "metabolicontrol-app", "storageBucket": "metabolicontrol-app.firebasestorage.app", "messagingSenderId": "823916998288", "appId": "1:823916998288:web:7b8b75c460283b5ed2b215", "vapid": "BDMLNy9r2YUlTQ2CA9-Qf0QJ4pDatPXWUTAqXf5EFZlGgPab_B2CDSdIlk2C5pnKdD22wzS6MjbiFLScegordLQ"};
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function fmt(n) { return (Math.round(n * 2) / 2).toLocaleString('it-IT'); }
+  function L(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function S(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function shuf(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function nome() { return (O && O.nome && O.nome()) || ''; }
+  function io(t) { var n = nome(); return String(t).split('{io}').join(n).split('{nome}').join(n).replace(/,\s*([,.!?])/g, '$1').replace(/ ,/g, ','); }
+  var FR = {"C1": ["Complimenti!", "Sei un esempio per tutti.", "Che forza!", "Grande, ci dai la carica.", "Così si fa!", "Ottimo lavoro, avanti così!", "Mi hai fatto venire voglia di fare ancora meglio.", "Pasto dopo pasto: è così che si arriva!", "Grazie, ci stai aiutando tutti.", "Che costanza, complimenti davvero!", "Questa sì che è squadra!", "Che bello leggerti!", "Forza {nome}, non ti ferma nessuno!", "Sei un esempio per tutti!", "Grazie per il mezzo punto, sei un mito!", "Continua così, ci trascini!", "Giornata perfetta, applausi!", "Ogni giorno così vale oro.", "Fiducia totale in te, {nome}!", "Insieme fino al traguardo!"], "C2": ["Dai, non mollare: domani la rifacciamo insieme.", "Forza {nome}, insieme possiamo farcela. Sono con te!", "Io credo in te, hai molto valore!", "Ricordati perché hai cominciato: ce la possiamo fare.", "Un pasto alla volta, {nome}: il prossimo è quello giusto!", "Non conta la caduta, conta ripartire. E tu riparti!", "Siamo una squadra: oggi ti tiriamo su noi.", "Anche i giorni difficili fanno parte della strada. Avanti!", "Ce la fai, {nome}. Lo so.", "Domani è un giorno nuovo: segui lo schema e ricominciamo!", "Ti siamo vicini. Forza!", "Ti aspettiamo, {nome}: la squadra non va avanti senza di te.", "Respira, riparti dal prossimo pasto. Sono con te!", "Hai già fatto tanto: non buttarlo via, continua!", "Forza forza forza! Ci sei!"], "C3": ["Complimenti, te lo sei meritato!", "Sei la prova che si può fare. Grazie!", "Mi mancherai in squadra, ti voglio bene.", "Ci vediamo al traguardo: arrivo anch'io!", "Che emozione vederti arrivare, {nome}!", "Grazie per tutto quello che ci hai dato.", "Ora goditi il mantenimento: te lo sei guadagnato!", "Mi hai insegnato che la costanza paga. Grazie!", "Applausi, {nome}! Sei un esempio per tutti noi.", "Un giorno festeggerai anche me: tienimi un posto!"], "C4": ["Grazie, è un piacere essere in squadra con te.", "Sei un esempio per il gruppo.", "Siamo fieri di te, davvero.", "Ecco come si fa: grazie per l'esempio.", "Ti vogliamo bene, continua così.", "Grazie {nome}, mi hai fatto partire bene la giornata!", "Il tuo mezzo punto è arrivato: grazie di cuore!", "Con te in squadra è tutto più facile.", "Avevo proprio bisogno di leggerlo. Grazie!", "Ci stai trascinando tutti, grazie!", "Grazie, domani faccio la mia parte anch'io!", "Che bella persona che sei, {nome}.", "Grazie! Mi hai dato la carica per la cena di stasera.", "Sei il cuore di questa squadra.", "Grazie {nome}, insieme arriviamo fino in fondo!"], "C5": ["Grandissimo lavoro, complimenti!", "Che costanza! Sei un esempio per tutti.", "Così si fa, ci dai una carica pazzesca!", "Ogni giornata come questa vale oro. Grazie!", "Mi fai venire voglia di fare ancora meglio!", "Che fortuna averti in squadra!", "Pasto dopo pasto: è proprio così che si arriva.", "Che bello leggerti, avanti così!", "Sei la prova che si può fare.", "Ci trascini tutti, grazie di cuore!", "Giornata perfetta, {nome}! Applausi!", "Così ci porti in testa alla classifica!", "Lo schema seguito alla perfezione: grande!", "Pasto speciale e programma rispettato? Tanto di cappello!", "Matrimonio e schema rispettato… sei una forza!", "Ottimo lavoro! Sei un esempio per tutti!", "Grazie per la passione che ci stai mettendo, è contagiosa!", "Ogni giorno un passo: continua così, {nome}!", "Questo è il modo giusto. Complimenti davvero!", "Il traguardo si avvicina, e tu stai correndo!", "Ti seguo a ruota!", "Leggerti mi mette di buon umore.", "Continuiamo così, prendiamoci la ricetta premio!", "Forza {nome}, sei inarrestabile!", "Che orgoglio averti con noi!"], "C6": ["Grande!", "Che forza, grazie!", "Così si fa!", "Sei un esempio per tutti.", "Bravi tutti, avanti così.", "Questa sì che è costanza!", "Mi hai fatto venire la carica!", "Complimenti, davvero!", "Grazie per il mezzo punto a tutti!", "Dai {nome}, che questa tappa è nostra!", "Ci stiamo avvicinando, ragazzi!", "Oggi tocca a me, prometto!", "Che squadra che siamo!", "Ti stavo aspettando, {nome}: che bello rivederti in pista!"], "C6R": ["Grazie ragazzi, siete fantastici!", "Grazie a tutti, senza di voi non ce la farei.", "Che bello avere una squadra così!", "Grazie! Domani si replica."], "C7": ["Ci siamo noi: su questa strada non cammini mai senza la tua squadra.", "Una giornata storta non cancella tutto quello che hai fatto. Domani ripartiamo insieme.", "Ti mando un abbraccio grande: un pasto alla volta, ce la fai.", "Anche io ho avuto giorni così. Poi passano, e tu sei ancora qui: questo conta.", "Siamo fieri di te anche oggi. Forza!", "Forza {nome}, insieme possiamo farcela. Siamo con te!", "Io credo in te, hai molto valore!", "Ricordati perché hai cominciato: ce la possiamo fare.", "Respira, {nome}. Il prossimo pasto è una nuova occasione.", "Non sei mai indietro finché continui a camminare.", "Lo schema è lì che ti aspetta: domattina si riparte dalla colazione!", "Quello che hai costruito finora non sparisce per una giornata così così.", "Anche i campioni hanno i giorni no. Poi tornano in campo.", "Scrivici quando vuoi: noi ci siamo, sempre.", "Ti teniamo il posto in squadra al caldo. Ti aspettiamo!", "Oggi la carica te la diamo noi: forza forza forza!", "Un passo alla volta, {nome}. Non serve correre, serve continuare.", "Pensa a come ti sentirai tra un mese, se tieni duro adesso.", "La squadra vince insieme e si rialza insieme.", "Ce la fai. Noi lo sappiamo, ora devi saperlo anche tu!"], "C8A": ["Grazie, ne avevo bisogno. Domani ci riprovo!", "Mi hai fatto sorridere. Grazie {nome}!", "Hai ragione, non mollo. Grazie di cuore.", "Con te in squadra mi sento più forte.", "Grazie! Domani segno tutti i pasti, promesso.", "Che bello sapere di avere una squadra così."], "C8B": ["Grazie del benvenuto! Che bella squadra.", "Ciao a tutti! Non vedo l'ora di cominciare.", "Grazie! Spero di essere all'altezza di questa squadra.", "Che accoglienza! Mi sento già a casa."], "C8C": ["Benvenuto in squadra, {nome}!", "Ciao {nome}, che bello averti con noi!", "Benvenuto! Qui ci si aiuta sempre.", "Ciao {nome}! Un pasto alla volta, insieme si arriva."], "C8D": ["Grazie squadra, senza di voi non ce l'avrei fatta. Ora tocca a te: ti aspetto al traguardo!", "Grazie di cuore! Tifo per te.", "È stato bellissimo camminare con voi. Forza, il traguardo è lì!", "Non mollate mai: ne vale davvero la pena."], "F1": ["Che passo! Ci stai trascinando tutti.", "Mezza ricetta è già tua, avanti insieme.", "Ti vogliamo bene, continua così.", "Metà strada fatta: l'altra metà la facciamo insieme!", "Che emozione, {nome}! Avanti tutta!"], "F2": ["Che bello vederti così costante. Metà strada è già un traguardo vero: sono orgoglioso di te.", "Metà strada! Segui bene lo schema come hai fatto finora, mi raccomando. Forza!!", "Eccoci qua, {nome}: a metà strada! Continua così, la ricetta ti aspetta."], "F3": ["Te la sei proprio meritata!", "Che bello, {nome}! Poi ci dici com'è?", "Pasto dopo pasto, ecco il premio. Applausi!", "Una ricetta guadagnata con la costanza ha un altro sapore!"], "F4": ["Te la sei proprio guadagnata, pasto dopo pasto. Complimenti!", "Eccoci qua, {nome}! Hai vinto la tua ricetta: goditela, e avanti così!", "Questo premio è tutto merito tuo. Forza, si riparte!"], "F5": ["Questo è il traguardo che auguro a ognuno di voi. Un giorno festeggeremo anche te.", "Ecco cosa succede quando si segue lo schema con costanza. Il prossimo traguardo può essere il tuo!", "Complimenti a {nome}! E a te dico: forza, ci arriverai anche tu!"]};
+  var MEALS = ['Colazione', 'Pranzo', 'Cena'];
+  var RICETTE_PREMIO_TESTI = {"Torta di mele amica": {"quando": "Al massimo due volte nel mese, al posto di una colazione SPECIAL, B-LIGHT o ENJOY.", "ingr": ["130 g di farina di riso integrale", "½ cucchiaio di gomma di guar", "100 ml di latte di mandorla o di riso", "2 uova", "1 bustina di lievito in polvere", "2 cucchiaini di eritritolo", "1 cucchiaino di cannella (facoltativa)", "Il succo di ½ limone", "3 mele"], "passi": [["Prepara le mele", "Sbuccia le 3 mele: tagliane due a cubetti piccoli e una a fettine sottili. Metti i cubetti in una ciotola con il succo di mezzo limone e la cannella, mescola e lascia riposare."], ["Prepara l'impasto", "Separa le uova. In una ciotola lavora un tuorlo con l'eritritolo fino a ottenere una crema. Aggiungi il latte di mandorla, il lievito e, poco alla volta, la farina di riso mescolata prima con la gomma di guar, passandole al setaccio per evitare grumi."], ["Aggiungi le mele", "Unisci all'impasto i cubetti di mela e mescola bene."], ["Incorpora gli albumi", "Monta i due albumi a neve (anche a mano con una forchetta, ma meglio con le fruste elettriche) e incorporali all'impasto con delicatezza."], ["Inforna", "Versa l'impasto in una tortiera rotonda foderata di carta forno (scegli il diametro in base a quanto la vuoi alta) e decora la superficie con le fettine di mela disposte a rosa. Cuoci a 180 °C per circa 40-45 minuti."], ["Controlla la cottura", "Quando inizia a dorare è quasi pronta: fai sempre la prova dello stecchino. Se esce asciutto, la torta è cotta."], ["Conservazione", "Si conserva al massimo un paio di giorni in un contenitore ermetico o sotto una campana di vetro."]], "foto": "torta-mele"}, "Crêpes di grano saraceno con crudo e paté di olive, o con crudo, rucola e ricotta": {"quando": "A pranzo, al massimo due volte nel mese, al posto di un pranzo SPECIAL, B-LIGHT o ENJOY.", "ingr": ["65-70 g di farina di grano saraceno", "¼ di cucchiaino di gomma di xantano o di guar", "100 ml di acqua", "1 uovo", "1 pizzico di sale", "Un filo di olio extravergine d'oliva", "50 g di prosciutto crudo di Parma DOP (oppure crudo spagnolo o prosciutto cotto); per la versione vegetariana, ricotta, meglio se di capra", "½ cucchiaino di paté di olive, oppure ½ avocado", "Qualche foglia di rucola o altra verdura a scelta"], "passi": [["Prepara la pastella", "In una ciotola mescola la farina di grano saraceno con la gomma, poi aggiungi l'acqua poco alla volta mescolando con una frusta."], ["Aggiungi l'uovo", "Unisci l'uovo e il pizzico di sale e mescola bene, senza lasciare grumi, fino a ottenere una pastella fluida e omogenea."], ["Fai riposare", "Copri la ciotola con la pellicola e lascia riposare la pastella in frigorifero per un'ora."], ["Scalda la padella", "Ungi con un filo d'olio una padella antiaderente da 22-24 cm e scaldala a fuoco medio."], ["Cuoci le crêpes", "Versa un mestolo di pastella e distribuiscila su tutto il fondo. Cuoci due minuti, poi gira la crêpe con delicatezza e cuocila anche dall'altro lato. Continua così fino a finire la pastella, ungendo ogni volta la padella."], ["Farcisci", "Quando le crêpes sono pronte, spalma il paté di olive (o la ricotta), poi aggiungi il prosciutto crudo e la rucola."]], "foto": "crepes"}, "Brownies al cacao": {"quando": "Al massimo due volte nel mese, al posto di una colazione SPECIAL, B-LIGHT o ENJOY.", "dosi": "Per 2 persone", "ingr": ["25 g di cioccolato fondente 85-90%", "7 g di burro chiarificato", "18 g di cacao amaro", "15 g di fruttosio o eritritolo", "1 uovo + 100 g di albumi", "120 g di farina di riso integrale", "½ cucchiaino di gomma di guar, oppure una punta di cucchiaino di gomma di xantano"], "passi": [["Sciogli il cioccolato", "Fai sciogliere il cioccolato fondente a bagnomaria o nel microonde."], ["Monta gli albumi", "Se vuoi, monta gli albumi (è facoltativo)."], ["Unisci uova e cioccolato", "Versa il cioccolato in una ciotola, aggiungi l'uovo e gli albumi e mescola un po', con una frusta (a mano o elettrica) o anche solo con una forchetta."], ["Aggiungi il resto", "Unisci tutti gli altri ingredienti e mescola bene."], ["Inforna", "Versa tutto in una teglia (meglio con la carta forno) e cuoci a 180 °C per circa 21 minuti. Controlla la cottura prima di sfornare: devono restare un po' umidi."], ["Fai riposare", "Una volta cotti, lasciali riposare 7-10 minuti, poi toglili dalla teglia."], ["Taglia e gusta", "Lasciali raffreddare, tagliali a quadrotti e sono pronti."]], "foto": "brownies"}, "Tortino al cocco PURE": {"quando": "Al massimo due volte nel mese, al posto di una colazione PURE o FAT.", "ingr": ["150 g di albumi", "100 g di yogurt greco magro, oppure kefir o yogurt vegetale senza zucchero", "25 g di cioccolato fondente 90-95%", "1 cucchiaino di cacao amaro (circa 10 g)", "15 g di farina di cocco", "2 cucchiaini e mezzo di eritritolo"], "passi": [["Scalda il forno", "Accendi il forno a 180 °C e intanto sciogli il cioccolato fondente in un pentolino antiaderente."], ["Monta gli albumi", "Monta gli albumi a neve e aggiungi lo yogurt."], ["Unisci il resto", "Aggiungi il cioccolato fuso, la farina di cocco, il cacao e l'eritritolo e mescola bene."], ["Versa nello stampo", "Versa l'impasto in uno stampo da forno della misura giusta."], ["Inforna", "Cuoci per circa 17-23 minuti."]], "foto": "tortino-cocco"}, "Piadina energetica": {"quando": "Al massimo due volte nel mese, in qualsiasi pasto SPECIAL, B-LIGHT o ENJOY.", "ingr": ["100 g di albumi", "1 uovo", "70 g di farina d'avena o di grano saraceno", "10 g di farina di semi di lino", "3 g di gomma di xantano", "½ bustina di lievito in polvere", "2 pizzichi di sale"], "ripieno": ["70 g di prosciutto cotto o crudo, oppure fesa di tacchino a fette; per la versione vegetariana, verdure grigliate miste con crema di ceci", "30 g di ricotta, meglio se di capra o senza lattosio", "1 foglia di lattuga", "½ pomodoro a fette", "Sale", "Olio extravergine d'oliva", "1 cucchiaino di maionese"], "passi": [["Monta gli albumi", "Monta gli albumi a neve in una ciotola, poi aggiungi la mezza bustina di lievito, dopo averlo attivato in un bicchiere con un po' d'acqua."], ["Prepara l'impasto", "Aggiungi la farina d'avena o di grano saraceno, la farina di semi di lino, la gomma di xantano e il sale. Mescola molto bene fino a ottenere un impasto omogeneo. Se serve aggiungi un po' d'acqua, ma poca: l'impasto deve restare compatto. Se è troppo liquido, aggiungi un po' di farina e mescola."], ["Cuoci", "Scalda una padella antiaderente con un filo d'olio e versa l'impasto. Cuoci con il coperchio per 5-7 minuti, girandola a metà cottura."], ["Farcisci", "Distribuisci bene gli ingredienti del ripieno, con un pizzico di sale e un filo d'olio. Aspetta ancora un minuto e togli dalla padella."]], "foto": "piadina"}, "Polpette di melanzane": {"quando": "Al massimo due volte nel mese, in qualsiasi pasto SPECIAL, B-LIGHT o ENJOY.", "ingr": ["2 melanzane", "90 g di farina di grano saraceno", "1 cucchiaio di farina di semi di lino", "1 cucchiaio di farina di riso integrale", "½ cipolla", "1 uovo", "2 cucchiaini di semi di sesamo", "1 g di gomma di xantano", "Olio extravergine d'oliva", "Sale", "Peperoncino in polvere (facoltativo)"], "passi": [], "proprieta": "La ricetta unisce carboidrati complessi (farine e melanzane), proteine di qualità (uovo, farine e semi) e grassi soprattutto insaturi (olio extravergine, sesamo e farina di lino). I semi di lino, in particolare, sono precursori degli omega-3. Questo equilibrio aiuta a mantenere l'energia, dà sazietà e fa bene al cuore. Le farine integrali, le melanzane e la cipolla portano una buona quota di fibra, utile per la digestione, e la varietà degli ingredienti assicura vitamine e minerali essenziali.", "foto": "polpette"}, "Crostata croccante ai lamponi e mirtilli": {"quando": "Al massimo due volte nel mese, in qualsiasi colazione SPECIAL, B-LIGHT o ENJOY.", "ingr": ["80 g di farina di grano saraceno", "10 g di farina di semi di lino", "20 g di olio di semi di girasole", "20 g di farina di mandorle", "4 g di lievito in polvere", "2 uova", "1 manciata di lamponi e mirtilli", "1 limone non trattato", "Bevanda vegetale alla mandorla", "30 g di cioccolato fondente 90%", "1 cucchiaino di miele", "4 cucchiaini di eritritolo", "1 g di gomma di xantano"], "passi": [["Prepara lo stampo", "Scalda il forno a 175 °C. Fodera una tortiera da circa 22 cm con carta forno leggermente inumidita: così la base si stacca facilmente dopo la cottura."], ["Monta le uova", "In una ciotola grande sbatti le 2 uova con le fruste elettriche finché diventano spumose."], ["Aggiungi olio e limone", "Continuando a montare, aggiungi a filo i 20 g di olio di girasole. Quando è tutto ben amalgamato, unisci la scorza grattugiata del limone."], ["Unisci gli ingredienti secchi", "In un'altra ciotola setaccia insieme le farine (grano saraceno, lino e mandorle), il lievito e la gomma di xantano, poi aggiungi il miele e 2 cucchiaini di eritritolo. Incorpora poco alla volta al composto di uova, mescolando con una spatola dal basso verso l'alto per non smontarlo. Se l'impasto è troppo denso, aggiungi qualche cucchiaio di bevanda alla mandorla fino a renderlo fluido e omogeneo."], ["Cuoci la base", "Versa l'impasto nella tortiera e livellalo con la spatola. Cuoci a 175 °C per circa 18 minuti, finché la superficie è dorata e lo stecchino esce pulito. Lascia raffreddare del tutto nello stampo."], ["Prepara la crema al cioccolato", "Sciogli i 30 g di cioccolato a bagnomaria, mescolando spesso perché non bruci. Poi aggiungi poco alla volta un po' di bevanda alla mandorla, sempre mescolando, finché la crema è liscia e spalmabile. Unisci gli ultimi 2 cucchiaini di eritritolo, assaggia e, se serve, regola la dolcezza."], ["Componi la crostata", "Quando la base è fredda, capovolgila con attenzione su un piatto da portata. Se vuoi che trattenga meglio la crema, spennellala leggermente con un po' di bevanda alla mandorla. Stendi la crema al cioccolato in modo uniforme e decora con lamponi e mirtilli freschi. Se vuoi, aggiungi un po' di scorza di limone o una spolverata di cacao."], ["Fai riposare", "Lascia la crostata in frigorifero per almeno 1-2 ore prima di servirla, così la crema si rassoda e i sapori si amalgamano."], ["Un consiglio", "Se la crema è troppo liquida, lasciala un po' in frigorifero; se è troppo densa, aggiungi qualche goccia di bevanda alla mandorla."]], "foto": "crostata"}}, RICETTE_PREMIO = Object.keys(RICETTE_PREMIO_TESTI);
+  var Q = [{ s: 'La frutta mangiata la sera fa ingrassare.', v: false, e: 'Conta quanto e cosa mangi nella giornata, non l\'ora in cui mangi un frutto.' }, { s: 'Preparare il giorno prima i pasti aiuta a seguire il piano.', v: true, e: 'Sì: se è già pronto non devi decidere quando sei stanco o di corsa.' }, { s: 'Saltare la colazione aiuta a dimagrire più in fretta.', v: false, e: 'Di solito si arriva a pranzo con più fame e si sceglie peggio. Meglio la colazione del tuo schema.' }, { s: 'Un po\' di fame prima del pasto è normale.', v: true, e: 'Sentire la fame è giusto, patirla no: il corpo ha le riserve per arrivare al pasto.' }];
+  var COIN = '<circle cx="20" cy="20" r="18" fill="#f2b21b"/><circle cx="20" cy="20" r="13.5" fill="none" stroke="#ffd76a" stroke-width="2.5"/><circle cx="20" cy="20" r="18" fill="none" stroke="#b97f00" stroke-width="2"/><text x="20" y="26.5" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" font-size="17" fill="#8a5a00">M</text>';
+  var HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2 0 3.6 1.2 4.4 2.6h2.4C14 6.2 15.6 5 17.6 5 21 5 23.1 8.4 21.6 11.8 19.5 16.4 12 21 12 21Z" fill="#e0200b"/></svg>';
+  var ME = { n: 'Tu', sk: '#EDBE9F', hc: '#5A3A22', hs: 0 };
+  function face(m) {
+    m = m || ME;
+    var hair = [ '<path d="M14 30 Q14 10 32 10 Q50 10 50 30 Q46 20 32 19 Q18 20 14 30Z" fill="' + m.hc + '"/>',
+      '<path d="M13 44 Q10 14 32 10 Q54 14 51 44 L47 44 Q48 22 32 20 Q16 22 17 44Z" fill="' + m.hc + '"/>',
+      [0, 1, 2, 3, 4, 5, 6].map(function (i) { return '<circle cx="' + (16 + i * 5.3) + '" cy="' + (15 + Math.abs(3 - i) * 2.2) + '" r="6" fill="' + m.hc + '"/>'; }).join(''),
+      '<circle cx="32" cy="8" r="7" fill="' + m.hc + '"/><path d="M14 30 Q14 11 32 11 Q50 11 50 30 Q46 21 32 20 Q18 21 14 30Z" fill="' + m.hc + '"/>'][m.hs || 0];
+    return '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="#fde6dc"/><g style="clip-path:circle(31px at 32px 32px)"><path d="M8 66 Q8 48 32 47 Q56 48 56 66Z" fill="#e0200b"/><rect x="27" y="38" width="10" height="11" fill="' + m.sk + '"/><ellipse cx="32" cy="30" rx="16" ry="18" fill="' + m.sk + '"/>' + hair + '<circle cx="26" cy="31" r="2.3" fill="#1b1b1b"/><circle cx="38" cy="31" r="2.3" fill="#1b1b1b"/><circle cx="26.8" cy="30.2" r=".8" fill="#fff"/><circle cx="38.8" cy="30.2" r=".8" fill="#fff"/><circle cx="22" cy="37" r="2.6" fill="#f0997b" opacity=".5"/><circle cx="42" cy="37" r="2.6" fill="#f0997b" opacity=".5"/><path d="M27 38 Q32 43 37 38" fill="none" stroke="#7a2b20" stroke-width="2" stroke-linecap="round"/></g></svg>';
+  }
+  function crest(c, l) { return '<svg width="24" height="28" viewBox="0 0 52 60" aria-hidden="true"><path d="M26 2 L50 9 V28 Q50 48 26 58 Q2 48 2 28 V9Z" fill="' + c + '"/><path d="M26 7 L45 12.5 V28 Q45 44 26 52.5Z" fill="#fff" opacity=".18"/><text x="26" y="37" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" font-size="22" fill="#fff">' + l + '</text></svg>'; }
+  function cup(c) { return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 8h28v14a14 14 0 0 1-28 0Z" fill="' + c + '"/><path d="M18 12H9a9 9 0 0 0 10 12M46 12h9a9 9 0 0 1-10 12" fill="none" stroke="' + c + '" stroke-width="4"/><rect x="29" y="35" width="6" height="10" fill="' + c + '"/><rect x="20" y="45" width="24" height="8" rx="2" fill="#7a4b10"/></svg>'; }
+  var MEDAL = '<svg class="g-hero" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 4h10l6 20H26Z" fill="#378ADD"/><path d="M44 4H34l-6 20h10Z" fill="#e0200b"/><circle cx="32" cy="40" r="18" fill="#f2b21b"/><circle cx="32" cy="40" r="13" fill="none" stroke="#ffd76a" stroke-width="3"/><path d="M32 31l2.8 5.6 6.2.9-4.5 4.4 1 6.1-5.5-2.9-5.5 2.9 1-6.1-4.5-4.4 6.2-.9Z" fill="#fff4d0"/></svg>';
+
+  // ---------- suoni ----------
+  var AC = null, SND = L('pc_g_suono') !== 'no';
+  function ac() { if (!SND) return null; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; } catch (e) { return null; } }
+  function tink(t, f) { var a = ac(); if (!a) return; var s = a.currentTime + t; [[f, 'square', .05], [f * 2.01, 'sine', .04], [f * 3.02, 'sine', .02]].forEach(function (x) { var o = a.createOscillator(), v = a.createGain(); o.type = x[1]; o.frequency.setValueAtTime(x[0], s); v.gain.setValueAtTime(0, s); v.gain.linearRampToValueAtTime(x[2], s + .004); v.gain.exponentialRampToValueAtTime(.0001, s + .16); o.connect(v); v.connect(a.destination); o.start(s); o.stop(s + .18); }); }
+  function coinsSound(n, d) { for (var k = 0; k < n; k++) tink((d || 0) + k * .055, 1650 + ((k * 7) % 9) * 90); }
+  function fanfare(big, d) { var a = ac(); if (!a) return; d = d || 0; var notes = big ? [523, 659, 784, 1047, 784, 1047, 1319] : [784, 988, 1175, 1568]; notes.forEach(function (f, i) { var s = a.currentTime + d + i * (big ? .11 : .09), o = a.createOscillator(), v = a.createGain(); o.type = 'triangle'; o.frequency.value = f; v.gain.setValueAtTime(0, s); v.gain.linearRampToValueAtTime(.1, s + .01); v.gain.exponentialRampToValueAtTime(.0001, s + (i === notes.length - 1 ? .9 : .22)); o.connect(v); v.connect(a.destination); o.start(s); o.stop(s + 1); }); if (big) coinsSound(18, d + notes.length * .11); }
+  function vibra(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+
+  // ---------- coriandoli e monete ----------
+  var parts = [], raf = 0;
+  function burst(n) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var cv = $('gmcf'); if (!cv) return; var d = devicePixelRatio || 1; cv.width = innerWidth * d; cv.height = innerHeight * d;
+    var cols = ['#f2b21b', '#ffd76a', '#f2b21b', '#e0200b'];
+    for (var i = 0; i < n; i++) parts.push({ x: cv.width * (.2 + Math.random() * .6), y: -20 * d - Math.random() * cv.height * .3, vx: (Math.random() - .5) * 4 * d, vy: (2 + Math.random() * 4) * d, s: (7 + Math.random() * 7) * d, c: cols[i % 4], a: Math.random() * 6, va: (Math.random() - .5) * .3, coin: i % 2 === 0 });
+    if (!raf) tick();
+  }
+  function tick() {
+    var cv = $('gmcf'), cx = cv.getContext('2d'), d = devicePixelRatio || 1; cx.clearRect(0, 0, cv.width, cv.height);
+    parts = parts.filter(function (p) { return p.y < cv.height + 40 * d; });
+    parts.forEach(function (p) { p.vy += .18 * d; p.x += p.vx; p.y += p.vy; p.a += p.va; cx.save(); cx.translate(p.x, p.y);
+      if (p.coin) { cx.scale(Math.abs(Math.cos(p.a)) + .15, 1); cx.beginPath(); cx.arc(0, 0, p.s * .7, 0, 7); cx.fillStyle = '#f2b21b'; cx.fill(); cx.lineWidth = 2 * d; cx.strokeStyle = '#b97f00'; cx.stroke(); }
+      else { cx.rotate(p.a); cx.fillStyle = p.c; cx.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * .6); } cx.restore(); });
+    raf = parts.length ? requestAnimationFrame(tick) : 0; if (!raf) cx.clearRect(0, 0, cv.width, cv.height);
+  }
+  function flyCoins(src, n) {
+    if (!src || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var a = src.getBoundingClientRect(), b = $('gmBig').getBoundingClientRect();
+    coinsSound(Math.min(n, 30), .75);
+    for (var k = 0; k < Math.min(n, 30); k++) (function (k) {
+      var c = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); c.setAttribute('viewBox', '0 0 40 40'); c.setAttribute('class', 'g-coin'); c.innerHTML = COIN;
+      var x = a.left + a.width / 2 - 15 + (Math.random() - .5) * 60, y = a.top + a.height / 2 - 15 + (Math.random() - .5) * 24; c.style.left = x + 'px'; c.style.top = y + 'px'; $('gm').appendChild(c);
+      setTimeout(function () { c.style.transform = 'translate(' + (b.left + 7 - x) + 'px,' + (b.top + 7 - y) + 'px) scale(.8)'; c.style.opacity = '0'; }, 30 + k * 55); setTimeout(function () { c.remove(); }, 1100 + k * 55);
+    })(k);
+  }
+  function roll(from, to) {
+    var el = $('gmNum'); if (!el) return; var t0 = performance.now(), d = Math.min(900, 300 + Math.abs(to - from) * 120); el.classList.add('bump');
+    (function st(now) { var k = Math.min(1, (now - t0) / d), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(Math.min(90, from + (to - from) * e) + (k < 1 ? (Math.random() - .5) * .9 : 0)); if (k < 1) requestAnimationFrame(st); else { el.textContent = fmt(Math.min(90, C ? C.contatore : to)); el.classList.remove('bump'); } })(t0);
+  }
+  function toast(h, ms) { var t = $('gmToast'); t.innerHTML = h; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(function () { t.classList.remove('on'); }, ms || 2600); }
+
+  // ---------- server ----------
+  function api(q) {
+    q.t = O.token; q.k = GC.key(Date.now());
+    return fetch(O.api, { method: 'POST', body: JSON.stringify(q), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit' })
+      .then(function (x) { return x.json(); })
+      .then(function (r) { if (r && r.gioco) { G = r.gioco; SEME = r.seme; S('pc_gioco', JSON.stringify({ g: G, s: SEME })); } return r; });
+  }
+  function locale(q) {   // applico subito sul telefono (poi il server conferma)
+    var ora = Date.now(), k = GC.key(ora), gg = G.giorni[k] = G.giorni[k] || {};
+    if (q.op === 'pasto') { gg.p = gg.p || [null, null, null]; gg.p[q.i] = q.v === null ? null : [q.v, ora]; }
+    if (q.op === 'tutto') gg.p = [[1, ora], [1, ora], [1, ora]];
+    if (q.op === 'speciale' && !gg.sp) gg.sp = ora;
+    if (q.op === 'cosa') { gg.a = gg.a || {}; if (!gg.a[q.cosa]) gg.a[q.cosa] = ora; gg.lista = q.lista; }
+    if (q.op === 'aiuto') G.azioni.push({ k: 'help', t: ora });
+    if (q.op === 'like') G.azioni.push({ k: 'like', t: ora, post: q.post });
+    if (q.op === 'frase') G.azioni.push({ k: q.grp === 'C8C' ? 'benv' : q.grp === 'C3' ? 'compl' : 'cm', t: ora, post: q.post, txt: (function (t) { return q.f ? t.replace(/Benvenuto/g, 'Benvenuta') : t; })(FR[q.grp][q.i].split('{nome}').join(q.nome || '')) });
+    if (q.op === 'ricetta') G.ricette.push({ t: ora, scelta: q.scelta });
+    if (q.op === 'visto') G.visti[q.cosa] = ora;
+  }
+  function fai(q) { locale(q); S('pc_gioco', JSON.stringify({ g: G, s: SEME })); api(q).catch(function () { coda.push(q); S('pc_gcoda', JSON.stringify(coda)); }); }
+  function svuotaCoda() { var c = coda.slice(); coda = []; S('pc_gcoda', '[]'); c.reduce(function (p, q) { return p.then(function () { return api(q); }); }, Promise.resolve()).catch(function () {}); }
+
+  // ---------- cosa c'è oggi ----------
+  function oggiK() { return GC.key(Date.now()); }
+  function lista() {
+    var k = oggiK(), l = ['menu', 'acqua'];
+    if ((O.msg() || []).some(function (m) { return GC.key(m.quando) === k; })) l.push('msg', 'quiz');
+    if ((O.audio() || []).some(function (a) { return GC.key(a.quando) === k; })) l.push('audio');
+    return l;
+  }
+  var NOMI_COSE = { menu: 'Ho aperto il menù di oggi', acqua: 'Ho bevuto il giusto quantitativo di acqua', msg: 'Ho letto il messaggio di oggi', quiz: 'Vero o falso sul messaggio', audio: 'Ho ascoltato l\'audio' };
+
+  // ---------- disegno ----------
+  function calcola() { C = GC.calcola(G, SEME, Date.now()); return C; }
+  function quando(t) { var g = Math.round((new Date(GC.key(Date.now()) + 'T12:00').getTime() - new Date(GC.key(t) + 'T12:00').getTime()) / 864e5), h = new Date(t); var hh = h.getHours() + ':' + ('0' + h.getMinutes()).slice(-2); return g <= 0 ? 'oggi alle ' + hh : g === 1 ? 'ieri alle ' + hh : g + ' giorni fa'; }
+  function likesRow(p) { var l = (p.mioLike ? ['Tu'] : []).concat(p.likes, p.likesFissi || []); if (!l.length) return ''; var t = l.length <= 3 ? l.join(', ').replace(/, ([^,]*)$/, ' e $1') : l.slice(0, 2).join(', ') + ' e altri ' + (l.length - 2); return '<div class="g-likes">' + HEART + '<span>' + l.length + ' · ' + esc(t) + '</span></div>'; }
+  function postHtml(p) {
+    return '<div class="g-post"><div class="g-who">' + face(p.mio ? ME : p.chi) + '<div><b>' + esc(p.mio ? 'Tu' : p.chi.n) + '</b> ' + esc(p.txt) + '<div class="g-when">' + quando(p.at) + '</div></div></div>' + likesRow(p) +
+      p.cm.map(function (c) { return '<div class="g-cm"><span><b>' + esc(c.chi) + ':</b> ' + esc(io(c.txt)) + '</span>' + (c.cuore ? '<span class="h">' + HEART + esc(c.cuore) + '</span>' : '') + '</div>'; }).join('') +
+      (p.mio ? '' : '<div class="g-rx"><button data-like="' + esc(p.id) + '" class="' + (p.mioLike ? 'on' : '') + '">' + HEART + (p.mioLike ? 'Ti piace' : 'Mi piace') + '</button><button data-cm="' + esc(p.id) + '">' + (p.cosa === 'arrivo' ? 'Dai il benvenuto' : p.cosa === 'traguardo' ? 'Fai i complimenti' : 'Scrivi una frase') + '</button></div>') + '</div>';
+  }
+  function render() {
+    calcola(); var k = oggiK(), gg = G.giorni[k] || {}, p = gg.p || [null, null, null], a = gg.a || {}, mese = C.mesi[C.mesi.length - 1] || { miei: 0, precise: 0, squadra: 0, rivali: [0, 0, 0], m: k.slice(0, 7) };
+    var tp = GC.puntiGiorno(G, k, 0);
+    var T = [{ n: C.sq.nome, c: C.sq.c, l: C.sq.l, p: mese.squadra, me: 1 }].concat(C.sq.rivali.map(function (r, j) { return { n: r.n, c: r.c, l: r.l, p: mese.rivali[j] || 0 }; })).sort(function (x, y) { return y.p - x.p; }), max = Math.max(1, T[0].p);
+    var notif = L('pc_g_notif') === 'si';
+    $('gmBody').innerHTML =
+      '<div class="g-top"><div class="g-row"><span>Verso la prossima ricetta</span><span><button class="g-x" id="gmSnd">Suono: ' + (SND ? 'sì' : 'no') + '</button> <button class="g-x" id="gmChiudi">Chiudi ✕</button></span></div>' +
+      '<div class="g-big"><svg viewBox="0 0 40 40" id="gmBig" aria-hidden="true">' + COIN + '</svg><span class="g-num" id="gmNum">' + fmt(Math.min(90, C.contatore)) + '</span><b style="font-size:18px;opacity:.85">/ 90</b></div>' +
+      '<div class="g-meter"><i style="width:' + Math.min(100, C.contatore / 90 * 100) + '%"></i><b>½</b></div>' +
+      '<div class="g-sub"><span>Giornate precise a ' + GC.nomeMese(mese.m) + ': ' + mese.precise + '</span><span>A 45 la medaglia, a 90 la ricetta</span></div></div>' +
+      '<div class="g-card"><h3>I pasti di oggi <span>' + fmt(tp.pasti) + (tp.pasti === 1 ? ' punto' : ' punti') + ' oggi</span></h3>' +
+      MEALS.map(function (m, i) { var v = p[i] && p[i][0]; return '<div class="g-meal"><b>' + m + '</b><div class="g-seg" data-m="' + i + '">' + [['1', 'Sì'], ['0.5', 'Quasi'], ['0', 'No']].map(function (x) { return '<button data-v="' + x[0] + '" class="' + (v != null && String(v) === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div></div>'; }).join('') +
+      '<div class="g-meal"><div><b>Pasto speciale</b><div style="font-size:12px;color:#7a6a5e;font-weight:700;line-height:1.3">Cena fuori, matrimonio, festa, compleanno… e ho rispettato il mio programma</div></div><div class="g-seg"><button id="gmSp" data-v="1" class="' + (gg.sp ? 'on' : '') + '" style="min-width:64px">' + (gg.sp ? 'Fatto' : 'Sì') + '</button></div></div>' +
+      (tp.precisa ? '' : '<button class="g-wide" id="gmTutto">Ho fatto tutta la giornata precisa</button>') + '</div>' +
+      '<div class="g-card"><h3>Le altre cose di oggi <span>tutte fatte: +½ alla squadra</span></h3><div class="g-acts">' + lista().map(function (x) { return '<button data-cosa="' + x + '" class="' + (a[x] ? 'done' : '') + '"><span>' + NOMI_COSE[x] + '</span><span>' + (a[x] ? 'fatto' : '') + '</span></button>'; }).join('') + '</div></div>' +
+      '<div class="g-card"><h3>La tua squadra · ' + esc(C.sq.nome) + ' <button class="g-help" id="gmHelp">Mi serve una mano</button></h3>' +
+      [{ me: 1, p: ME, punti: C.contatore }].concat(C.compagne).map(function (m) { return '<div class="g-mate" data-prof="' + (m.me ? 'me' : esc(m.id)) + '">' + face(m.me ? ME : m.p) + '<div><div class="g-nm">' + esc(m.me ? 'Tu' + (nome() ? ' (' + nome() + ')' : '') : m.p.n) + '</div><div class="g-br"><i style="width:' + Math.min(100, (m.me ? m.punti : m.punti) / 90 * 100) + '%"></i></div></div><div class="g-pt">' + fmt(m.punti) + '</div></div>'; }).join('') + '</div>' +
+      '<div class="g-card"><h3>Classifica di ' + GC.nomeMese(mese.m) + ' <span>squadre</span></h3>' + T.map(function (t, i) { return '<div class="g-rk' + (t.me ? ' me' : '') + '"><span class="n">' + (i + 1) + '</span>' + crest(t.c, t.l) + '<span class="nm">' + esc(t.n) + '</span><span class="bar"><i style="width:' + Math.round(t.p / max * 100) + '%;background:' + t.c + '"></i></span><span class="p">' + fmt(t.p) + '</span></div>'; }).join('') +
+      '<div style="margin-top:10px;font-size:13px;font-weight:800;color:#7a6a5e">' + coppe() + '</div></div>' +
+      '<div class="g-card"><h3>Bacheca della squadra <span>le ultime notizie</span></h3>' + C.bacheca.slice(0, 3).map(postHtml).join('') + (C.bacheca.length > 3 ? '<button class="g-wide ghost" id="gmAll">Apri tutta la bacheca · ' + C.bacheca.length + ' notizie</button>' : '') + '</div>' +
+      '<div class="g-card"><h3>Impostazioni</h3>' + notificheHtml() + '</div><div style="height:30px"></div>';
+  }
+  function coppe() { var c = C.mesi.filter(function (m) { return m.chiuso && m.pos <= 3; }); return c.length ? 'Coppe della squadra: ' + c.map(function (m) { return '<span style="display:inline-block;width:22px;height:22px;vertical-align:-5px" title="' + GC.nomeMese(m.m) + '">' + cup(['#f2b21b', '#c0c6cf', '#c98a4a'][m.pos - 1]) + '</span>'; }).join('') : 'Vincete il mese per la prima coppa della squadra!'; }
+
+  // ---------- finestre ----------
+  function apriFin(h, lock) { $('gmSheet').innerHTML = h; $('gmOv').classList.add('on'); LOCK = !!lock; var b = $('gmSheet').querySelector('.g-late'); if (b) { b.disabled = true; setTimeout(function () { b.disabled = false; b.classList.add('ready'); }, 4000); } }
+  function chiudiFin() { $('gmOv').classList.remove('on'); LOCK = false; setTimeout(feste, 400); }
+  function lov(arr, d) { return arr.map(function (x, k) { return '<div style="animation-delay:' + ((d || .3) + k * .6) + 's">' + face(x[0]) + '<p><b>' + esc(x[0].n) + ':</b> ' + esc(io(x[1])) + '</p></div>'; }).join(''); }
+  function boss(t) { return '<div class="g-boss"><img src="' + O.foto + '" alt=""><p><b>Manuel:</b> ' + esc(io(t)) + '</p></div>'; }
+  function mate(i) { return C.compagne[i % C.compagne.length].p; }
+
+  // le feste che il cliente non ha ancora visto (una alla volta)
+  function feste() {
+    if (!aperto || LOCK || $('gmOv').classList.contains('on')) return;
+    var v = G.visti || {}, ora = Date.now();
+    // ricetta vinta
+    if (C.contatore >= 90) {
+      burst(220); fanfare(true); vibra([60, 40, 60]);
+      apriFin('<svg class="g-hero" viewBox="0 0 64 64"><rect x="10" y="10" width="44" height="48" rx="6" fill="#e0200b"/><rect x="15" y="15" width="34" height="38" rx="3" fill="#fff4ef"/><path d="M22 26h20M22 33h20M22 40h13" stroke="#e0200b" stroke-width="3" stroke-linecap="round"/></svg><h3>Hai vinto una ricetta!</h3><p style="text-align:center;color:#7a6a5e;font-weight:700">90 punti. Scegli quella che ti fa più gola: arriva il mese prossimo.</p><div class="g-chips">' + RICETTE_PREMIO.map(function (r) { return '<button data-ric="' + esc(r) + '">' + esc(r) + '</button>'; }).join('') + '</div>' + boss(pick(FR.F4)), true);
+      [].forEach.call($('gmSheet').querySelectorAll('[data-ric]'), function (b) { b.onclick = function () { var f = C.contatore; fai({ op: 'ricetta', scelta: b.dataset.ric }); calcola(); roll(f, C.contatore); apriFin('<h3>Fatto!</h3><p style="text-align:center"><b>' + esc(b.dataset.ric) + '</b> arriva il mese prossimo.</p><div class="g-love">' + lov(shuf(FR.F3).slice(0, 3).map(function (t, i) { return [mate(i), t]; })) + '</div><button class="g-wide" id="gmOk">Torna alla squadra</button>'); $('gmOk').onclick = function () { chiudiFin(); render(); }; }; });
+      return;
+    }
+    // medaglia di metà strada
+    var mk = 'med' + C.ricetteVinte;
+    if (C.contatore >= 45 && !v[mk]) {
+      burst(120); fanfare(true); vibra([60, 40, 60]); setTimeout(function () { burst(120); coinsSound(20); }, 1800);
+      apriFin(MEDAL + '<h3 style="font-size:28px">Metà strada!</h3><p style="text-align:center;color:#7a6a5e;font-weight:700">45 punti: sei a metà della tua prossima ricetta.</p>' + boss(pick(FR.F2)) + '<div class="g-love">' + lov(shuf(FR.F1).slice(0, 3).map(function (t, i) { return [mate(i), t]; }), 2) + '</div><button class="g-wide g-late" id="gmOk">Grazie!</button>', true);
+      $('gmOk').onclick = function () { fai({ op: 'visto', cosa: mk }); chiudiFin(); };
+      return;
+    }
+    // fine mese, fine percorso di una compagna
+    var e = C.eventi.filter(function (x) { return x.festa && x.at <= ora && !v['f' + x.id] && ora - x.at < 7 * 864e5; })[0];
+    if (e && e.festa === 'mese') {
+      var pos = e.pos, msg = pos === 1 ? ['Campioni di ' + GC.nomeMese(e.mese) + '!', C.sq.nome + ' hanno vinto la classifica del mese. Una squadra precisa, giorno dopo giorno.'] : pos === 2 ? ['Secondo posto!', 'Medaglia d\'argento per ' + C.sq.nome + '. Il primo posto è a un passo: il mese prossimo ce lo prendiamo.'] : pos === 3 ? ['Terzo posto', 'Coppa di bronzo per ' + C.sq.nome + '. Il mese prossimo serve più precisione: un pasto alla volta.'] : ['Quarto posto', 'Questo mese le altre squadre sono state più precise. Si riparte da zero: ogni pasto giusto conta.'];
+      if (pos <= 2) { burst(pos === 1 ? 220 : 100); fanfare(pos === 1); }
+      apriFin('<div style="width:110px;height:110px;margin:0 auto" class="g-hero">' + cup(['#f2b21b', '#c0c6cf', '#c98a4a', '#d9d2c8'][pos - 1]) + '</div><h3>' + msg[0] + '</h3><p style="text-align:center;color:#7a6a5e;font-weight:700">' + esc(msg[1]) + '</p>' + boss(pos === 1 ? 'Che squadra! Questa coppa è di tutti voi. Segui bene lo schema anche il mese prossimo, mi raccomando!' : 'Eccoci qua: nuovo mese, nuova classifica. Segui lo schema alla perfezione e la coppa arriva. Forza!!') + '<button class="g-wide g-late" id="gmOk">' + (pos === 1 ? 'Grazie squadra!' : 'Si riparte!') + '</button>', true);
+      $('gmOk').onclick = function () { fai({ op: 'visto', cosa: 'f' + e.id }); chiudiFin(); render(); };
+      return;
+    }
+    if (e && e.festa === 'fine') {
+      var chi = e.chi; burst(110); fanfare(true);
+      apriFin('<div style="width:110px;height:110px;margin:0 auto" class="g-hero">' + cup('#f2b21b') + '</div><h3>' + esc(chi.n) + ' ce l\'ha fatta!</h3><p style="text-align:center;color:#7a6a5e;font-weight:700">Ha finito il percorso ed entra in mantenimento.</p><p style="text-align:center;font-weight:800;font-size:18px">Fate i complimenti anche voi!</p><div class="g-love"><div>' + face(chi) + '<p><b>' + esc(chi.n) + ':</b> ' + esc(FR.C8D[0]) + '</p></div></div>' + boss(pick(FR.F5).split('{nome}').join(chi.n)) +
+        '<div class="g-chips">' + shuf(FR.C3.map(function (t, i) { return [t, i]; })).slice(0, 5).map(function (x) { return '<button data-f="' + x[1] + '">' + esc(x[0].split('{nome}').join(chi.n)) + '</button>'; }).join('') + '</div>', true);
+      [].forEach.call($('gmSheet').querySelectorAll('[data-f]'), function (b) { b.onclick = function () { fai({ op: 'frase', grp: 'C3', i: +b.dataset.f, nome: chi.n, f: chi.f, post: e.post }); fai({ op: 'visto', cosa: 'f' + e.id }); chiudiFin(); render(); toast('I tuoi complimenti sono arrivati a ' + esc(chi.n) + '.'); }; });
+      return;
+    }
+  }
+  // novità mentre l'app era chiusa
+  function mentreEriVia() {
+    var ultima = +(L('pc_g_ultima') || 0), ora = Date.now(); S('pc_g_ultima', String(ora));
+    if (!ultima) return;
+    var ev = C.eventi.filter(function (e) { return e.at > ultima && e.at <= ora && !e.mio && e.chi && (e.tipo !== 'post' || e.avviso); }).slice(-12);
+    if (!ev.length) return;
+    apriFin('<h3>Mentre eri via</h3><p style="text-align:center;color:#7a6a5e;font-size:14px">' + ev.length + ' novità dalla tua squadra</p><div class="g-love">' + ev.map(function (e, k) { var h = new Date(e.at); return '<div style="animation-delay:' + (.15 + k * .15) + 's">' + (e.chi.squadra ? '<div style="width:34px;height:34px;flex:none">' + crest(C.sq.c, C.sq.l) + '</div>' : face(e.chi)) + '<p><b>' + esc(e.chi.n) + '</b> ' + esc(io(e.avviso || e.txt)) + '<br><span style="font-size:12px;color:#7a6a5e">' + quando(e.at) + '</span></p></div>'; }).join('') + '</div><button class="g-wide" id="gmOk">Bello!</button>');
+    $('gmOk').onclick = chiudiFin;
+  }
+
+  // ---------- azioni ----------
+  function punti(prima, src) { calcola(); var d = C.contatore - prima; if (d > 0) { flyCoins(src, Math.min(30, Math.round(d * 14))); vibra(30); } setTimeout(function () { roll(prima, C.contatore); }, d > 0 ? 650 : 0); }
+  function clic(e) {
+    var t = e.target, b;
+    if (t.closest('#gmChiudi')) { chiudi(); return; }
+    if (t.closest('#gmSnd')) { SND = !SND; S('pc_g_suono', SND ? 'si' : 'no'); t.closest('#gmSnd').textContent = 'Suono: ' + (SND ? 'sì' : 'no'); if (SND) tink(0, 1800); return; }
+    if ((b = t.closest('.g-seg[data-m] button'))) { var i = +b.parentNode.dataset.m, v = +b.dataset.v, prima = C.contatore, gg = G.giorni[oggiK()] || {}, eraPrec = GC.puntiGiorno(G, oggiK(), 0).precisa; fai({ op: 'pasto', i: i, v: v }); punti(prima, b); render(); if (v === 1) toast('<svg viewBox="0 0 40 40">' + COIN + '</svg> ' + MEALS[i] + ' precisa: +1'); if (v === 0.5) toast('<svg viewBox="0 0 40 40">' + COIN + '</svg> ' + MEALS[i] + ' quasi: +½. Domani la facciamo piena!'); if (!eraPrec && GC.puntiGiorno(G, oggiK(), 0).precisa) giornata(); setTimeout(feste, 1200); return; }
+    if (t.closest('#gmTutto')) { var pr = C.contatore; fai({ op: 'tutto' }); punti(pr, t.closest('#gmTutto')); render(); toast('<svg viewBox="0 0 40 40">' + COIN + '</svg> Giornata precisa: +3'); giornata(); setTimeout(feste, 1500); return; }
+    if ((b = t.closest('#gmSp')) && !(G.giorni[oggiK()] || {}).sp) { var p2 = C.contatore; fai({ op: 'speciale' }); punti(p2, b); render(); burst(60); toast('<svg viewBox="0 0 40 40">' + COIN + '</svg> Pasto speciale rispettato: +½ a tutta la squadra'); return; }
+    if ((b = t.closest('[data-cosa]'))) { var k = b.dataset.cosa; if ((G.giorni[oggiK()] || {}).a && G.giorni[oggiK()].a[k]) return; if (k === 'quiz') { quiz(b); return; } cosa(k, b); return; }
+    if (t.closest('#gmHelp')) { apriFin('<h3>Ti serve una mano?</h3><p style="text-align:center;color:#7a6a5e">Chiedi un po\' di incoraggiamento alla tua squadra: le compagne ti scriveranno nelle prossime ore.</p><button class="g-wide" id="gmSi">Sì, chiedo incoraggiamento</button><button class="g-wide ghost" id="gmNo">Non ora</button>'); $('gmNo').onclick = chiudiFin; $('gmSi').onclick = function () { fai({ op: 'aiuto' }); chiudiFin(); render(); toast('Fatto: la squadra lo saprà presto.'); }; return; }
+    if ((b = t.closest('[data-like]'))) { fai({ op: 'like', post: b.dataset.like }); if (FULL) openAll(); render(); return; }
+    if ((b = t.closest('[data-cm]'))) { frase(b.dataset.cm); return; }
+    if (t.closest('#gmAll')) { openAll(); return; }
+    if ((b = t.closest('[data-prof]'))) { profilo(b.dataset.prof); return; }
+    if ((b = t.closest('#gmNotApp,#gmNotGioco'))) { notifiche(b); return; }
+  }
+  function cosa(k, b) { var p = C.contatore, l = lista(); fai({ op: 'cosa', cosa: k, lista: l }); var a = (G.giorni[oggiK()] || {}).a || {}, manca = l.filter(function (x) { return !a[x]; }).length; punti(p, b); render(); if (manca) { toast('Fatto! Ne ' + (manca === 1 ? 'manca' : 'mancano') + ' ' + manca + ' per il mezzo punto alla squadra.'); tink(0, 1900); } else { burst(50); toast('<svg viewBox="0 0 40 40">' + COIN + '</svg> Tutte le cose di oggi fatte: +½ a tutta la squadra'); } }
+  function quiz(b) { var q = Q[Math.floor(Date.now() / 864e5) % Q.length]; apriFin('<h3>Vero o falso?</h3><p style="text-align:center;font-size:18px;font-weight:800;margin-top:12px">' + esc(q.s) + '</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"><button class="g-wide ghost" data-q="1">Vero</button><button class="g-wide ghost" data-q="0">Falso</button></div><div id="gmQr"></div>'); [].forEach.call($('gmSheet').querySelectorAll('[data-q]'), function (x) { x.onclick = function () { var ok = (x.dataset.q === '1') === q.v; $('gmQr').innerHTML = '<p style="background:#fff3ef;border-radius:12px;padding:10px"><b>' + (ok ? 'Esatto!' : 'Quasi!') + '</b> ' + esc(q.e) + '</p><button class="g-wide" id="gmOk">Continua</button>'; $('gmOk').onclick = function () { chiudiFin(); cosa('quiz', b); }; }; }); }
+  function giornata() { burst(160); fanfare(true, 1.4); vibra([60, 40, 60]); }
+  function frase(postId) {
+    var p = C.bacheca.filter(function (x) { return x.id === postId; })[0]; if (!p || !p.chi) return;
+    var grp = p.cosa === 'arrivo' ? 'C8C' : p.cosa === 'traguardo' ? 'C3' : 'C1', fx = function (t) { t = t.split('{nome}').join(p.chi.n); return p.chi.f ? t.replace(/Benvenuto/g, 'Benvenuta') : t; };
+    var ch = shuf(FR[grp].map(function (t, i) { return [t, i]; })).slice(0, 6);
+    apriFin('<h3>' + (grp === 'C8C' ? 'Dai il benvenuto a ' : grp === 'C3' ? 'I tuoi complimenti a ' : 'Una frase per ') + esc(p.chi.n) + '</h3><div class="g-chips">' + ch.map(function (x) { return '<button data-f="' + x[1] + '">' + esc(fx(x[0])) + '</button>'; }).join('') + '</div>');
+    [].forEach.call($('gmSheet').querySelectorAll('[data-f]'), function (b) { b.onclick = function () { fai({ op: 'frase', grp: grp, i: +b.dataset.f, nome: p.chi.n, f: p.chi.f, post: postId }); if (FULL) openAll(); else chiudiFin(); render(); }; });
+  }
+  var FULL = false;
+  function openAll() { FULL = true; calcola(); apriFin('<h3>Bacheca della squadra</h3><div>' + C.bacheca.slice(0, 40).map(postHtml).join('') + '</div><button class="g-wide" id="gmOkAll">Chiudi</button>'); $('gmOkAll').onclick = function () { FULL = false; chiudiFin(); }; }
+  function profilo(id) {
+    var me = id === 'me', m = me ? null : C.compagne.filter(function (c) { return c.id === id; })[0]; if (!me && !m) return;
+    var mese = C.mesi[C.mesi.length - 1], k0 = mese.m, st = { giorni: 0, pasti: 0, quasi: 0, menu: 0, acqua: 0, msg: 0, quiz: 0, audio: 0, sp: 0 };
+    if (me) Object.keys(G.giorni).forEach(function (k) { if (k.slice(0, 7) !== k0) return; var d = G.giorni[k], pg = GC.puntiGiorno(G, k, 0); if (pg.precisa) st.giorni++; (d.p || []).forEach(function (x) { if (x && x[0] === 1) st.pasti++; if (x && x[0] === .5) st.quasi++; }); Object.keys(d.a || {}).forEach(function (a) { st[a]++; }); if (d.sp) st.sp++; });
+    else { var g = +GC.key(Date.now()).slice(8, 10); st = { giorni: Math.max(1, g - 1), pasti: g * 3 - 2, quasi: 1, menu: g, acqua: g, msg: Math.ceil(g / 3.5), quiz: Math.ceil(g / 3.5), audio: Math.ceil(g / 7), sp: g > 10 ? 1 : 0 }; }
+    var T = [[st.giorni, 'giornate precise'], [st.pasti, 'pasti precisi'], [st.quasi, 'pasti "quasi"'], [st.menu, 'volte il menù aperto'], [st.acqua, 'giorni con l\'acqua giusta'], [st.msg, 'messaggi letti'], [st.audio, 'audio ascoltati'], [st.quiz, 'vero o falso fatti'], [st.sp, 'pasti speciali rispettati']];
+    apriFin('<div style="display:flex;justify-content:center"><div style="width:72px;height:72px">' + face(me ? ME : m.p) + '</div></div><h3>' + (me ? 'Il tuo mese' : 'Il mese di ' + esc(m.p.n)) + '</h3><p style="text-align:center;color:#7a6a5e;font-weight:700">' + fmt(me ? C.contatore : m.punti) + ' punti verso la prossima ricetta</p><div class="g-stats">' + T.map(function (t) { return '<div><b>' + t[0] + '</b><span>' + t[1] + '</span></div>'; }).join('') + '</div>' +
+      (me ? '<h3 style="font-size:17px;justify-content:flex-start;margin-top:16px">I miei mesi</h3>' + C.mesi.slice().reverse().map(function (x) { return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #efe4d8;font-weight:700"><span>' + GC.nomeMese(x.m) + (x.chiuso ? '' : ' <span style="color:#7a6a5e;font-size:12px">(in corso)</span>') + '</span><span style="color:#7a6a5e;font-size:13px">' + x.precise + (x.precise === 1 ? ' giornata precisa' : ' giornate precise') + '</span><span style="font-size:18px;color:#e0200b">' + fmt(x.miei) + ' punti</span></div>'; }).join('') : '') + '<button class="g-wide" id="gmOk">Chiudi</button>');
+    $('gmOk').onclick = chiudiFin;
+  }
+
+  // ---------- notifiche ----------
+  function standalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+  function ios() { return /iphone|ipad|ipod/i.test(navigator.userAgent); }
+  function notificheHtml() {
+    var app = L('pc_n_app') === 'si', gio = L('pc_n_gioco') !== 'no';
+    var aviso = ios() && !standalone() ? '<p class="g-note">Su iPhone le notifiche funzionano solo se l\'app è stata aggiunta alla schermata Home (Condividi → Aggiungi a Home) e la apri da lì.</p>' : '';
+    return '<label class="g-set"><span>Notifiche dell\'app<br><span style="font-weight:600;font-size:12px;color:#7a6a5e">Messaggi, audio, nuovo menù</span></span><input type="checkbox" id="gmNotApp" ' + (app ? 'checked' : '') + '></label>' +
+      (O && O.gioco() ? '<label class="g-set"><span>Notifiche del gioco<br><span style="font-weight:600;font-size:12px;color:#7a6a5e">Squadra, classifica, traguardi</span></span><input type="checkbox" id="gmNotGioco" ' + (app && gio ? 'checked' : '') + ' ' + (app ? '' : 'disabled') + '></label>' : '') + aviso;
+  }
+  function caricaScript(src) { return new Promise(function (ok, ko) { if (document.querySelector('script[src="' + src + '"]')) return ok(); var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); }); }
+  function tokenPush() {
+    if (!('serviceWorker' in navigator) || !('Notification' in window)) return Promise.reject(new Error('Questo telefono non supporta le notifiche dal browser.'));
+    return Notification.requestPermission().then(function (p) {
+      if (p !== 'granted') throw new Error('Notifiche non permesse: puoi attivarle dalle impostazioni del telefono.');
+      return Promise.all([caricaScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js')]).then(function () { return caricaScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js'); });
+    }).then(function () {
+      if (!firebase.apps.length) firebase.initializeApp(FB);
+      return navigator.serviceWorker.register('firebase-messaging-sw.js').then(function (reg) { return firebase.messaging().getToken({ vapidKey: FB.vapid, serviceWorkerRegistration: reg }); });
+    });
+  }
+  function notifiche(b) {
+    var app = $('gmNotApp') || $('pcNotApp'), gio = $('gmNotGioco') || $('pcNotGioco');
+    var vuoleApp = app ? app.checked : false, vuoleGioco = gio ? gio.checked : true;
+    if (b && (b.id === 'gmNotApp' || b.id === 'pcNotApp') && vuoleApp) {
+      b.disabled = true;
+      tokenPush().then(function (tok) { S('pc_n_app', 'si'); S('pc_n_gioco', vuoleGioco ? 'si' : 'no'); return apiNotif({ tok: tok, app: true, gioco: vuoleGioco }); })
+        .then(function () { b.disabled = false; if (gio) gio.disabled = false; avvisa('Notifiche attive.'); })
+        .catch(function (err) { b.disabled = false; b.checked = false; S('pc_n_app', 'no'); avvisa(err && err.message ? err.message : 'Non riesco ad attivare le notifiche.'); });
+      return;
+    }
+    S('pc_n_app', vuoleApp ? 'si' : 'no'); S('pc_n_gioco', vuoleGioco ? 'si' : 'no'); if (gio) gio.disabled = !vuoleApp;
+    apiNotif({ app: vuoleApp, gioco: vuoleGioco }).catch(function () {});
+  }
+  function apiNotif(x) { x.op = 'notifiche'; x.t = O.token; return fetch(O.api, { method: 'POST', body: JSON.stringify(x), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit' }).then(function (r) { return r.json(); }); }
+  function avvisa(t) { if (aperto) toast(esc(t), 3500); else if (O.avviso) O.avviso(t); }
+
+  // ---------- apertura ----------
+  function apri() {
+    if (!G) return; aperto = true; $('gm').classList.add('on'); document.body.style.overflow = 'hidden'; render(); $('gm').scrollTop = 0;
+    var k = oggiK(); if (!((G.giorni[k] || {}).a || {}).menu) fai({ op: 'cosa', cosa: 'menu', lista: lista() });
+    render(); mentreEriVia(); setTimeout(feste, 600);
+    api({ op: 'leggi' }).then(function () { if (aperto && !$('gmOv').classList.contains('on')) render(); }).catch(function () {});
+  }
+  function chiudi() { aperto = false; $('gm').classList.remove('on'); document.body.style.overflow = ''; aggiornaBottone(); }
+  function aggiornaBottone() { var b = $('gmBtn'); if (!b) return; }
+  function avvia(o) {
+    O = o; if (!$('gm')) {
+      var d = document.createElement('div'); d.id = 'gm'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Gioco della squadra');
+      d.innerHTML = '<div class="g-wrap" id="gmBody"></div><div class="g-ov" id="gmOv"><div class="g-sheet" id="gmSheet"></div></div><div class="g-toast" id="gmToast"></div><canvas id="gmcf"></canvas>';
+      document.body.appendChild(d); d.addEventListener('click', clic); d.addEventListener('change', function (e) { if (e.target.closest('#gmNotApp,#gmNotGioco')) notifiche(e.target); });
+      $('gmOv').addEventListener('click', function (e) { if (e.target.id === 'gmOv' && !LOCK) { FULL = false; chiudiFin(); } });
+    }
+    try { coda = JSON.parse(L('pc_gcoda') || '[]') || []; } catch (e) { coda = []; }
+    if (!o.gioco()) { G = null; return; }
+    if (!G) { try { var x = JSON.parse(L('pc_gioco') || 'null'); if (x) { G = x.g; SEME = x.s; } } catch (e) {} }
+    api({ op: 'leggi' }).then(function () { if (coda.length) svuotaCoda(); }).catch(function () {});
+  }
+  function ricettaPremio() {   // l'ultima ricetta vinta, visibile dal mese dopo (solo l'ultima)
+    if (!G || !G.ricette || !G.ricette.length) return null;
+    var mese = GC.key(Date.now()).slice(0, 7), r = G.ricette.filter(function (x) { return GC.key(x.t).slice(0, 7) < mese; }).pop();
+    if (!r) return null; var d = RICETTE_PREMIO_TESTI[r.scelta] || {};
+    return { titolo: r.scelta, quando: d.quando || '', dosi: d.dosi || '', ingr: d.ingr || [], ripieno: d.ripieno || [], foto: d.foto || '', proprieta: d.proprieta || '', passi: d.passi || [] };
+  }
+  return { ricettaPremio: ricettaPremio, avvia: avvia, apri: apri, pronto: function () { return !!G; }, notificheHtml: function () { return notificheHtml().replace(/gmNot/g, 'pcNot'); }, notifiche: notifiche };
+})();
+</script>
 <script>
 (function () {
   var GIORNI = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
@@ -949,7 +1492,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
   }
   function vistaRicette() {
     var m = $('main');
-    if (!RIC) { m.innerHTML = '<div class="vuoto">' + (ricErr ? 'Non riesco a caricare le ricette. Controlla la connessione.' : 'Caricamento delle ricette…') + '</div>'; if (!ricErr) caricaRicette(); return; }
+    if (!RIC) { m.innerHTML = premioHtml() + '<div class="vuoto">' + (ricErr ? 'Non riesco a caricare le ricette. Controlla la connessione.' : 'Caricamento delle ricette…') + '</div>'; if (!ricErr) caricaRicette(); return; }
     if (ricAperta) {
       var r = RIC.filter(function (x) { return x.id === ricAperta; })[0];
       if (r) {
@@ -972,6 +1515,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
     var presenti = TIPI_RIC.filter(function (t) { return RIC.some(function (r) { return r.tipi.indexOf(t) >= 0; }); });
     var h = '<div class="ric"><h2 style="margin:0 0 6px;font-size:1.05em">Ricette</h2><p class="nota-sc" style="margin:0 0 12px">Queste ricette sono <b>alternative</b>: puoi usarle al posto di un pasto del tipo indicato (guarda il bollino del pasto che vuoi cambiare). Usale in modo equilibrato, variando e senza ripetere sempre la stessa. Non mangiare mai cibi a cui sei allergica/o e, se un cibo non ti fa sentire bene, evitalo.</p>';
     h += '<div class="chips" role="group" aria-label="Tipo di pasto"><button type="button" data-f="tutte" aria-pressed="' + (ricFiltro === 'tutte') + '">Tutte</button>' + presenti.map(function (t) { return '<button type="button" data-f="' + t + '" aria-pressed="' + (ricFiltro === t) + '">' + t + '</button>'; }).join('') + '</div>';
+    h += premioHtml();
     h += '<input type="search" id="ricCerca" placeholder="Cerca per nome o ingrediente" value="' + esc(ricCerca) + '"><div id="ricLista"></div></div>';
     m.innerHTML = h;
     function lista() {
@@ -1001,9 +1545,14 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
     });
     return h;
   }
+  function premioHtml() {
+    var r = typeof GIOCO !== 'undefined' && FUN.gioco === true && GIOCO.ricettaPremio(); if (!r) return '';
+    return '<details class="premio"><summary><span class="bollo">Premio</span> <b>' + esc(r.titolo) + '</b><small>La ricetta che hai vinto con la tua squadra</small></summary>' + (r.foto ? '<img class="hero" style="width:100%;border-radius:12px;margin-top:10px" alt="' + esc(r.titolo) + '" src="foto/premio/' + r.foto + '.jpg">' : '') + (r.quando ? '<p><b>Quando:</b> ' + esc(r.quando) + '</p>' : '') + (r.dosi ? '<p>' + esc(r.dosi) + '</p>' : '') + (r.ingr.length ? '<h4>Ingredienti</h4><ul>' + r.ingr.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') + (r.ripieno.length ? '<h4>Per il ripieno</h4><ul>' + r.ripieno.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') + (r.passi.length ? '<h4>Preparazione</h4><ol>' + r.passi.map(function (x) { return '<li><b>' + esc(x[0]) + '.</b> ' + esc(x[1]) + '</li>'; }).join('') + '</ol>' : '') + (r.proprieta ? '<h4>Perché fa bene</h4><p>' + esc(r.proprieta) + '</p>' : '') + '</details>';
+  }
   function vistaInfo() {
-    $('main').innerHTML = audioFissi() + '<div class="info">' + istruzioniHtml() + '</div>' + (puo('stampa') ? bottoneStampa() : '') + bottoneFoto() + (msgAttivi() ? boxNome('info') : '');
+    $('main').innerHTML = audioFissi() + '<div class="info">' + istruzioniHtml() + '</div>' + (puo('stampa') ? bottoneStampa() : '') + bottoneFoto() + (msgAttivi() ? boxNome('info') : '') + (typeof GIOCO !== 'undefined' ? '<div class="info notif"><h3 style="margin:0 0 6px">Notifiche</h3>' + GIOCO.notificheHtml() + '</div>' : '');
     if (puo('stampa')) attivaStampa(); attivaFoto(); legaNome();
+    [].forEach.call(document.querySelectorAll('#pcNotApp,#pcNotGioco'), function (x) { x.onchange = function () { GIOCO.notifiche(x); }; });
   }
   function mostra() {
     Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { var v = b.getAttribute('data-v'); b.hidden = v === 'audio' ? !audioAttivo() : (v === 'ricette' || v === 'spesa') && !puo(v); });
@@ -1021,6 +1570,12 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
   var API = 'https://script.google.com/macros/s/AKfycbw_arUeUKxe_7lbKZEecvM3NSuxmOjnrnlP8JHRk8NMN1rLZpQ3117xoSfOiZyrYq5P/exec';
   var token = (new URLSearchParams(location.search).get('k') || '').trim();
   var ultimo = 0, firma = '';
+  function avviaGioco() {
+    if (typeof GIOCO === 'undefined') return;
+    GIOCO.avvia({ token: token, api: API, foto: FOTO, nome: nomeCliente, msg: function () { return MSG; }, audio: function () { return AUDIO; }, gioco: function () { return FUN.gioco === true; }, avviso: function (t) { alert(t); } });
+    $('gmBtn').hidden = FUN.gioco !== true;
+  }
+  $('gmBtn').onclick = function () { if (GIOCO.pronto()) GIOCO.apri(); else { $('gmBtn').textContent = '…'; setTimeout(function () { $('gmBtn').textContent = 'GAME'; if (GIOCO.pronto()) GIOCO.apri(); }, 1500); } };
   function carica(silenzioso) {
     if (!/^[a-f0-9]{20}$/.test(token)) { errore('Questo link non \u00e8 valido. Chiedi un nuovo link al tuo nutrizionista.'); return; }
     ultimo = Date.now();
@@ -1037,7 +1592,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
         var nuovo = P && P.codice !== r.piano.codice;
         P = r.piano; caricaScambi(); pulisciNote();
         $('titolo').firstChild.nodeValue = 'Men\u00f9 d\u2019esempio n\u00b0 ' + P.codice; $('sotto').textContent = '';
-        $('cat').textContent = P.categoria ? 'Cat. ' + P.categoria : '';
+        avviaGioco();
         $('nav').hidden = false;
         if (nuovo) { vista = 'giorno'; }
         oggi = (new Date().getDay() + 6) % 7; if (!silenzioso) giorno = oggi;
@@ -1048,14 +1603,14 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
         // copia di riserva: se Google non risponde o non c'è connessione, mostra l'ultimo menù scaricato
         var r = null; try { r = JSON.parse(localStorage.getItem('pc_ultimo') || 'null'); } catch (e) {}
         if (r && r.piano && !P) { firma = 'riserva'; FUN = r.funzioni || {}; AUDIO = []; MSG = r.messaggi || []; PERS = r.personale || null; MIS = r.misure || []; if (r.fissi) AUDIO_FISSI = r.fissi; P = r.piano; prossimo = null; caricaScambi();
-          $('titolo').firstChild.nodeValue = 'Men\u00f9 d\u2019esempio n\u00b0 ' + P.codice; $('sotto').textContent = ''; $('cat').textContent = P.categoria ? 'Cat. ' + P.categoria : '';
-          $('nav').hidden = false; $('riserva').hidden = false; oggi = (new Date().getDay() + 6) % 7; giorno = oggi; mostra(); return; }
+          $('titolo').firstChild.nodeValue = 'Men\u00f9 d\u2019esempio n\u00b0 ' + P.codice; $('sotto').textContent = '';
+          $('nav').hidden = false; $('riserva').hidden = false; avviaGioco(); oggi = (new Date().getDay() + 6) % 7; giorno = oggi; mostra(); return; }
         if (!P) errore('Non riesco a caricare il men\u00f9 d\u2019esempio. Controlla la connessione e riprova.');
       });
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-12-01u', ultimoControllo = Date.now();
+  var VERSIONE = '2026-12-02a', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
