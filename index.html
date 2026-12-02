@@ -338,7 +338,7 @@ var GC = (function () {
     var r = R(seed, 'squadra'), usati = {}, gente = [];
     while (gente.length < 16) { var p = persona(r, gente.length % 4 === 3 ? r() < .35 ? 0 : 1 : 1); if (!usati[p.n]) { usati[p.n] = 1; gente.push(p); } }
     var sq = shuf(r, SQUADRE.slice(1)).slice(0, 3);
-    var rivali = sq.map(function (s, i) { var rr = R(seed, 'riv' + i), nomi = []; while (nomi.length < 2) { var x = pick(rr, DONNE); if (nomi.indexOf(x) < 0) nomi.push(x); } return { n: s[0], c: s[1], l: s[2], passo: [15.1, 14.7, 14.2][i], gente: nomi }; });
+    var rivali = sq.map(function (s, i) { var rr = R(seed, 'riv' + i), nomi = []; while (nomi.length < 2) { var x = pick(rr, DONNE); if (nomi.indexOf(x) < 0) nomi.push(x); } return { n: s[0], c: s[1], l: s[2], passo: [14.75, 14.35, 13.85][i], gente: nomi }; });
     return { nome: SQUADRE[0][0], c: SQUADRE[0][1], l: SQUADRE[0][2], gente: gente, rivali: rivali };
   }
   // chi c'è in squadra in un certo giorno: ogni compagna finisce il percorso dopo un po' e viene sostituita
@@ -363,7 +363,6 @@ var GC = (function () {
     var pieni = pasti; if (!d.ok) pasti = pasti / 2;   // senza la conferma "niente sgarri" i pasti valgono la metà
     var bonus = 0, a = d.a || {}, lista = d.lista || ['menu', 'acqua'];
     if (lista.length && lista.every(function (x) { return a[x]; })) bonus += 0.5;
-    if (d.sp) bonus += 0.5;
     bonus += regali || 0;
     return { pieni: pieni, ok: !!d.ok, pasti: pasti, bonus: Math.min(1, bonus), tot: pasti + Math.min(1, bonus), precisa: !!d.ok && p.length === 3 && p.every(function (x) { return x && x[0] === 1; }), squadra: pasti + Math.min(1, bonus) };
   }
@@ -415,7 +414,7 @@ var GC = (function () {
       });
       // un post al giorno di una compagna, con reazioni
       var ch = compagneOggi[gi % 4], tipi = ['ha fatto una giornata precisa', 'ha confermato: oggi niente sgarri!', 'ha fatto una giornata precisa'];
-      var speciale = r() < .17;
+      var speciale = false; r();   // pasto speciale tolto (2 dicembre)
       var o2 = post({ id: 'p' + k, at: at(k, 20, 30) + Math.floor(r() * 90) * 60000, autore: ch.p.n, chi: ch.p, txt: speciale ? 'ha rispettato il suo pasto speciale: +½ a tutta la squadra' : tipi[gi % 3], cosa: 'giornata' });
       evento({ id: o2.id, at: o2.at, tipo: 'post', post: o2.id, chi: ch.p, txt: o2.txt, imp: speciale ? 1 : 0, avviso: speciale ? 'ha rispettato il suo pasto speciale: +½ anche a te!' : '' });
       reazioni(o2, R(seed, 'r' + o2.id));
@@ -432,7 +431,7 @@ var GC = (function () {
       if (pg.precisa) { var tg = Math.max.apply(null, dg.p.map(function (x) { return x[1] || 0; }).concat([dg.ok || 0])) || at(k, 21); var o3 = post({ id: 'gp' + k, at: tg, autore: 'Tu', chi: null, mio: 1, txt: 'ha fatto una giornata precisa', cosa: 'giornata precisa' }); evento({ id: o3.id, at: o3.at, tipo: 'post', post: o3.id, mio: 1, txt: o3.txt }); reazioni(o3, R(seed, 'r' + o3.id), true); }
       var lsc = dg.lista || [], asc = dg.a || {};
       if (lsc.length && lsc.every(function (x) { return asc[x]; })) { var tc = Math.max.apply(null, lsc.map(function (x) { return asc[x] || 0; })); var o5 = post({ id: 'tc' + k, at: tc, autore: 'Tu', mio: 1, txt: lsc.indexOf('sport') >= 0 && lsc.length === 1 ? 'ha fatto l\'attività fisica della settimana: +½ a tutta la squadra' : 'ha fatto tutte le cose di oggi: +½ a tutta la squadra', cosa: 'impresa' }); evento({ id: o5.id, at: tc, tipo: 'post', post: o5.id, mio: 1, txt: o5.txt }); reazioni(o5, R(seed, 'r' + o5.id), true); }
-      if (dg.sp) { var o4 = post({ id: 'sp' + k, at: dg.sp, autore: 'Tu', mio: 1, txt: 'ha rispettato il suo pasto speciale: +½ a tutta la squadra', cosa: 'pasto speciale' }); evento({ id: o4.id, at: o4.at, tipo: 'post', post: o4.id, mio: 1, txt: o4.txt }); reazioni(o4, R(seed, 'r' + o4.id), true); }
+      if (false && dg.sp) { var o4 = post({ id: 'sp' + k, at: dg.sp, autore: 'Tu', mio: 1, txt: 'ha rispettato il suo pasto speciale: +½ a tutta la squadra', cosa: 'pasto speciale' }); evento({ id: o4.id, at: o4.at, tipo: 'post', post: o4.id, mio: 1, txt: o4.txt }); reazioni(o4, R(seed, 'r' + o4.id), true); }
       sq.rivali.forEach(function (rv, j) { rivMese[m][j] += rv.passo + (R(seed, 'rv' + j + k)() * 1.2 - .6); });
       // posizione in classifica: avviso la mattina dopo se è cambiata
       var me = squadraMese[m], pos = 1 + rivMese[m].filter(function (x) { return x > me; }).length;
@@ -601,7 +600,6 @@ var GIOCO = (function () {
       '<div class="g-sub"><span>Giornate precise a ' + GC.nomeMese(mese.m) + ': ' + mese.precise + '</span><span>A 45 la medaglia, a 90 la ricetta</span></div></div>' +
       '<div class="g-card"><h3>I pasti di oggi <span>' + fmt(tp.pasti) + (tp.pasti === 1 ? ' punto' : ' punti') + (tp.ok || !tp.pieni ? '' : ' (' + fmt(tp.pieni) + ' con la conferma)') + '</span></h3>' +
       MEALS.map(function (m, i) { var v = p[i] && p[i][0]; return '<div class="g-meal"><b>' + m + '</b><div class="g-seg" data-m="' + i + '">' + [['1', 'Sì'], ['0.5', 'Quasi'], ['0', 'No']].map(function (x) { return '<button data-v="' + x[0] + '" class="' + (v != null && String(v) === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div></div>'; }).join('') +
-      '<div class="g-meal"><div><b>Pasto speciale</b><div style="font-size:12px;color:#7a6a5e;font-weight:700;line-height:1.3">Cena fuori, matrimonio, festa, compleanno… e ho rispettato il mio programma</div></div><div class="g-seg"><button id="gmSp" data-v="1" class="' + (gg.sp ? 'on' : '') + '" style="min-width:64px">' + (gg.sp ? 'Fatto' : 'Sì') + '</button></div></div>' +
       (p.every(function (x) { return x && x[0] === 1; }) ? '<div class="g-okd g-okd1">Tutta la giornata precisa ✓</div>' : '<button class="g-wide" id="gmTutto">Ho fatto tutta la giornata precisa<small>senza sgarri</small></button>') +
       (tp.ok ? '<div class="g-okd">Confermato: oggi niente sgarri ✓ <button class="g-annulla" id="gmOkNo">annulla</button></div>' : p.every(function (x) { return x; }) ? '<button class="g-wide ghost" id="gmOkSg">Oggi niente sgarri: confermo</button>' : '') +
       (!tp.ok ? '<p class="g-note">Per avere tutti i punti segna i pasti (o premi il bottone rosso) e poi conferma "Oggi niente sgarri". Senza conferma i pasti valgono la metà. Puoi confermare fino a domani.</p>' : '') + '</div>' + ieriHtml() +
@@ -1710,7 +1708,7 @@ var GIOCO = (function () {
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-12-02m', ultimoControllo = Date.now();
+  var VERSIONE = '2026-12-02n', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
