@@ -388,7 +388,7 @@ var GC = (function () {
       if (!mie) { var rp = pick(rr, FR_C6R); evento({ id: o.id + 'R', at: o.at + (150 + Math.floor(rr() * 200)) * 60000, tipo: 'cm', post: o.id, chi: o.chi, txt: rp, avviso: 'ha risposto a tutti: "' + rp + '"' }); }
     }
     var compagneOggi = [], posPrima = 0, meseCorr = null;
-    var MEZZODI = ['ha fatto colazione e pranzo precisi!', 'ha già preparato la cena di stasera, come da schema', 'è a metà giornata perfetta: colazione e pranzo precisi', 'ha bevuto già metà della sua acqua di oggi'];
+    var MEZZODI = ['ha fatto colazione e pranzo precisi!', 'colazione e pranzo: due Sì!', 'è a metà giornata perfetta: colazione e pranzo precisi', 'ha segnato colazione e pranzo precisi'];
     function postMezzodi(k, gi) {   // un secondo post a metà giornata, così la bacheca è viva
       var r2 = R(seed, 'md' + k), ch2 = compagneOggi[(gi + 2) % 4];
       var o = post({ id: 'md' + k, at: at(k, 13, 15) + Math.floor(r2() * 80) * 60000, autore: ch2.p.n, chi: ch2.p, txt: MEZZODI[Math.floor(r2() * MEZZODI.length)], cosa: 'giornata' });
@@ -398,7 +398,7 @@ var GC = (function () {
     for (var pg0 = -5; pg0 < 0; pg0++) {
       var kp = addDays(inizio, pg0); compagneOggi = compagne(seed, sq, pg0);
       var chp = compagneOggi[((pg0 % 4) + 4) % 4], rp0 = R(seed, 'g' + kp);
-      var op = post({ id: 'p' + kp, at: at(kp, 20, 30) + Math.floor(rp0() * 90) * 60000, autore: chp.p.n, chi: chp.p, txt: ['ha fatto una giornata precisa', 'ha fatto tutte le cose di oggi: +½ a tutta la squadra'][((pg0 % 2) + 2) % 2], cosa: 'giornata' });
+      var op = post({ id: 'p' + kp, at: at(kp, 20, 30) + Math.floor(rp0() * 90) * 60000, autore: chp.p.n, chi: chp.p, txt: ['ha fatto una giornata precisa', 'ha confermato: oggi niente sgarri!'][((pg0 % 2) + 2) % 2], cosa: 'giornata' });
       evento({ id: op.id, at: op.at, tipo: 'post', post: op.id, chi: chp.p, txt: op.txt, imp: 0, avviso: '' }); reazioni(op, R(seed, 'r' + op.id));
       postMezzodi(kp, pg0 + 8);
     }
@@ -414,7 +414,7 @@ var GC = (function () {
         if (matesPunti[c.id] >= 90) matesPunti[c.id] -= 90;
       });
       // un post al giorno di una compagna, con reazioni
-      var ch = compagneOggi[gi % 4], tipi = ['ha fatto una giornata precisa', 'ha fatto tutte le cose di oggi: +½ a tutta la squadra', 'ha fatto una giornata precisa'];
+      var ch = compagneOggi[gi % 4], tipi = ['ha fatto una giornata precisa', 'ha confermato: oggi niente sgarri!', 'ha fatto una giornata precisa'];
       var speciale = r() < .17;
       var o2 = post({ id: 'p' + k, at: at(k, 20, 30) + Math.floor(r() * 90) * 60000, autore: ch.p.n, chi: ch.p, txt: speciale ? 'ha rispettato il suo pasto speciale: +½ a tutta la squadra' : tipi[gi % 3], cosa: 'giornata' });
       evento({ id: o2.id, at: o2.at, tipo: 'post', post: o2.id, chi: ch.p, txt: o2.txt, imp: speciale ? 1 : 0, avviso: speciale ? 'ha rispettato il suo pasto speciale: +½ anche a te!' : '' });
@@ -1710,7 +1710,7 @@ var GIOCO = (function () {
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-12-02l', ultimoControllo = Date.now();
+  var VERSIONE = '2026-12-02m', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
