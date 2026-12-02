@@ -283,6 +283,10 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
 .premio summary small{display:block;color:var(--soft);font-weight:600}
 .premio .bollo{background:var(--red);color:#fff;border-radius:99px;padding:2px 9px;font-size:.75em;font-weight:800;vertical-align:2px}
 .premio h4{margin:12px 0 4px}.premio li{margin:4px 0}
+#stampa .rc-cop{text-align:center;padding-top:60mm}#stampa .rc-t{font:800 34pt system-ui,sans-serif;color:#e0200b}#stampa .rc-s{font:600 15pt system-ui,sans-serif;margin-top:8mm}#stampa .rc-m{font:800 12pt system-ui,sans-serif;letter-spacing:.15em;margin-top:20mm}
+#stampa .rc-ind{text-align:left;display:inline-block;margin-top:18mm;font:600 12pt system-ui,sans-serif}
+#stampa .rc-pag{break-before:page;page-break-before:always;font:11pt/1.45 system-ui,sans-serif}#stampa .rc-pag h2{color:#e0200b;font-size:20pt;margin:0 0 4mm}
+#stampa .rc-pag img{max-height:70mm;width:auto!important;max-width:100%;object-fit:cover;display:block;margin:0 auto 4mm}#stampa .rc-pag h4{color:#e0200b;margin:4mm 0 1mm}
 .notif{margin-top:14px}.notif .g-set{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #eee;font-weight:700}
 .notif .g-set input{width:22px;height:22px;accent-color:#e0200b}.notif .g-note{font-size:.85em;color:var(--soft)}
 
@@ -724,7 +728,7 @@ var GIOCO = (function () {
 
   // ---------- apertura ----------
   function apri() {
-    if (!G) return; aperto = true; $('gm').classList.add('on'); document.body.style.overflow = 'hidden'; render(); $('gm').scrollTop = 0;
+    if (!G) return; if (mant()) { finale(); return; } aperto = true; $('gm').classList.add('on'); document.body.style.overflow = 'hidden'; render(); $('gm').scrollTop = 0;
     var k = oggiK(); if (!((G.giorni[k] || {}).a || {}).menu) fai({ op: 'cosa', cosa: 'menu', lista: lista() });
     render(); mentreEriVia(); setTimeout(feste, 600);
     api({ op: 'leggi' }).then(function () { if (aperto && !$('gmOv').classList.contains('on')) render(); }).catch(function () {});
@@ -741,7 +745,7 @@ var GIOCO = (function () {
     try { coda = JSON.parse(L('pc_gcoda') || '[]') || []; } catch (e) { coda = []; }
     if (!o.gioco()) { G = null; return; }
     if (!G) { try { var x = JSON.parse(L('pc_gioco') || 'null'); if (x) { G = x.g; SEME = x.s; } } catch (e) {} }
-    api({ op: 'leggi' }).then(function () { if (coda.length) svuotaCoda(); }).catch(function () {});
+    api({ op: 'leggi' }).then(function () { if (coda.length) svuotaCoda(); if (O.pronto) O.pronto(); }).catch(function () { if (G && O.pronto) O.pronto(); });
   }
   function ricettaPremio() {   // l'ultima ricetta vinta, visibile dal mese dopo (solo l'ultima)
     if (!G || !G.ricette || !G.ricette.length) return null;
@@ -749,7 +753,25 @@ var GIOCO = (function () {
     if (!r) return null; var d = RICETTE_PREMIO_TESTI[r.scelta] || {};
     return { titolo: r.scelta, quando: d.quando || '', dosi: d.dosi || '', ingr: d.ingr || [], ripieno: d.ripieno || [], foto: d.foto || '', proprieta: d.proprieta || '', passi: d.passi || [] };
   }
-  return { ricettaPremio: ricettaPremio, avvia: avvia, apri: apri, pronto: function () { return !!G; }, notificheHtml: function () { return notificheHtml().replace(/gmNot/g, 'pcNot'); }, notifiche: notifiche };
+  function ricetteVinte() {
+    if (!G || !G.ricette) return []; var vis = {};
+    return G.ricette.filter(function (r) { if (vis[r.scelta]) return false; vis[r.scelta] = 1; return true; }).map(function (r) { var d = RICETTE_PREMIO_TESTI[r.scelta] || {}; return { titolo: r.scelta, quando: d.quando || '', dosi: d.dosi || '', ingr: d.ingr || [], ripieno: d.ripieno || [], passi: d.passi || [], proprieta: d.proprieta || '', foto: d.foto || '' }; });
+  }
+  function mant() { return O && O.mant && O.mant(); }
+  var FINALE_MANUEL = ['Che orgoglio! Hai seguito il percorso fino in fondo. Adesso si mantiene, con la stessa testa di questi mesi.', 'Ce l\'hai fatta davvero! Ora inizia la parte più bella: goderti il risultato e tenerlo stretto.', 'Bravissimo lavoro, sono fiero di te. Il mantenimento è la tua nuova squadra: io ci sono sempre.'];
+  function finaleVisto() { return !!(G && G.visti && G.visti.mant); }
+  // festa finale: il cliente entra in mantenimento (approvato dal generatore)
+  function finale() {
+    aperto = true; $('gm').classList.add('on'); document.body.style.overflow = 'hidden'; calcola(); render();
+    var n = nome(), rv = ricetteVinte();
+    burst(240); fanfare(true); vibra([80, 50, 80]); setTimeout(function () { burst(160); coinsSound(24); }, 1800); setTimeout(function () { burst(120); fanfare(true); }, 3600);
+    apriFin('<div style="width:120px;height:120px;margin:0 auto" class="g-hero">' + cup('#f2b21b') + '</div><h3 style="font-size:28px">Ce l\'hai fatta' + (n ? ', ' + esc(n) : '') + '!</h3><p style="text-align:center;color:#7a6a5e;font-weight:700">Hai finito il percorso ed entri in mantenimento.</p>' + boss(pick(FINALE_MANUEL)) +
+      '<div class="g-love">' + lov(shuf(FR.C3).slice(0, 4).map(function (t, i) { return [mate(i), t.split('{nome}').join(n || '')]; }), 2) + '</div>' +
+      (rv.length ? '<p style="text-align:center;font-weight:800;margin-top:14px">Il tuo ricettario è pronto: ' + rv.length + (rv.length === 1 ? ' ricetta vinta' : ' ricette vinte') + ' con la squadra. Lo trovi nella scheda Ricette.</p>' : '') +
+      '<p class="g-note" style="text-align:center">Il gioco della squadra finisce qui: da adesso pensi solo a mantenere il risultato.</p><button class="g-wide g-late" id="gmOk">Grazie squadra!</button>', true);
+    $('gmOk').onclick = function () { fai({ op: 'visto', cosa: 'mant' }); chiudiFin(); chiudi(); if (O.dopoFinale) O.dopoFinale(); };
+  }
+  return { ricetteVinte: ricetteVinte, finale: finale, finaleVisto: finaleVisto, ricettaPremio: ricettaPremio, avvia: avvia, apri: apri, pronto: function () { return !!G; }, notificheHtml: function () { return notificheHtml().replace(/gmNot/g, 'pcNot'); }, notifiche: notifiche };
 })();
 </script>
 <script>
@@ -1562,9 +1584,29 @@ var GIOCO = (function () {
     return h;
   }
   function premioHtml() {
+    if (typeof GIOCO !== 'undefined' && FUN.gioco === true && FUN.mantenimento === true) return ricettarioHtml();
     var r = typeof GIOCO !== 'undefined' && FUN.gioco === true && GIOCO.ricettaPremio(); if (!r) return '';
     return '<details class="premio"><summary><span class="bollo">Premio</span> <b>' + esc(r.titolo) + '</b><small>La ricetta che hai vinto con la tua squadra</small></summary>' + (r.foto ? '<img class="hero" style="width:100%;border-radius:12px;margin-top:10px" alt="' + esc(r.titolo) + '" src="foto/premio/' + r.foto + '.jpg">' : '') + (r.quando ? '<p><b>Quando:</b> ' + esc(r.quando) + '</p>' : '') + (r.dosi ? '<p>' + esc(r.dosi) + '</p>' : '') + (r.ingr.length ? '<h4>Ingredienti</h4><ul>' + r.ingr.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') + (r.ripieno.length ? '<h4>Per il ripieno</h4><ul>' + r.ripieno.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') + (r.passi.length ? '<h4>Preparazione</h4><ol>' + r.passi.map(function (x) { return '<li><b>' + esc(x[0]) + '.</b> ' + esc(x[1]) + '</li>'; }).join('') + '</ol>' : '') + (r.proprieta ? '<h4>Perché fa bene</h4><p>' + esc(r.proprieta) + '</p>' : '') + '</details>';
   }
+  function ricettaHtml(r, stampa) {
+    return (r.foto ? '<img class="hero" style="width:100%;border-radius:12px;margin-top:10px" alt="' + esc(r.titolo) + '" src="foto/premio/' + r.foto + '.jpg">' : '') + (r.quando ? '<p><b>Quando:</b> ' + esc(r.quando) + '</p>' : '') + (r.dosi ? '<p>' + esc(r.dosi) + '</p>' : '') + (r.ingr.length ? '<h4>Ingredienti</h4><ul>' + r.ingr.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') + (r.ripieno.length ? '<h4>Per il ripieno</h4><ul>' + r.ripieno.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') + (r.passi.length ? '<h4>Preparazione</h4><ol>' + r.passi.map(function (x) { return '<li><b>' + esc(x[0]) + '.</b> ' + esc(x[1]) + '</li>'; }).join('') + '</ol>' : '') + (r.proprieta ? '<h4>Perché fa bene</h4><p>' + esc(r.proprieta) + '</p>' : '');
+  }
+  function ricettarioHtml() {
+    var L = GIOCO.ricetteVinte(); if (!L.length) return '';
+    return '<div class="premio" style="padding:12px"><span class="bollo">Il tuo ricettario</span><p style="margin:8px 0">' + (L.length === 1 ? 'La ricetta che hai vinto' : 'Le ' + L.length + ' ricette che hai vinto') + ' con la tua squadra durante il percorso.</p><button type="button" class="stampabtn" id="btnRicettario" style="margin:4px 0 8px">\ud83d\udcd6 Scarica il ricettario (PDF)</button>' +
+      L.map(function (r) { return '<details class="premio" style="background:#fff;margin:8px 0 0"><summary><b>' + esc(r.titolo) + '</b></summary>' + ricettaHtml(r) + '</details>'; }).join('') + '</div>';
+  }
+  function stampaRicettario() {
+    var L = GIOCO.ricetteVinte(), n = nomeCliente();
+    var h = '<div class="st-pag rc-cop"><div class="rc-t">Il mio ricettario</div><div class="rc-s">Le ricette vinte con la squadra' + (n ? '<br>' + esc(n) : '') + '</div><div class="rc-m">METABOLICONTROL</div><ol class="rc-ind">' + L.map(function (r) { return '<li>' + esc(r.titolo) + '</li>'; }).join('') + '</ol></div>' +
+      L.map(function (r) { return '<div class="st-pag rc-pag"><h2>' + esc(r.titolo) + '</h2>' + ricettaHtml(r) + '</div>'; }).join('');
+    var c = $('stampa'); if (!c) { c = document.createElement('div'); c.id = 'stampa'; document.body.appendChild(c); }
+    c.innerHTML = h; var imgs = c.querySelectorAll('img'), k = imgs.length;
+    var via = function () { setTimeout(function () { window.print(); }, 100); };
+    if (!k) via(); else [].forEach.call(imgs, function (i) { var f = function () { if (--k === 0) via(); }; if (i.complete) f(); else { i.onload = f; i.onerror = f; } });
+    avvisoPdf();
+  }
+  function avvisoPdf() { try { if (!leggi('pc_avv_pdf')) { scrivi('pc_avv_pdf', '1'); setTimeout(function () { alert('Nella finestra di stampa scegli \u00abSalva come PDF\u00bb (o \u00abCondividi \u2192 Salva su File\u00bb su iPhone).'); }, 1500); } } catch (e) {} }
   function vistaInfo() {
     $('main').innerHTML = audioFissi() + '<div class="info">' + istruzioniHtml() + '</div>' + (puo('stampa') ? bottoneStampa() : '') + bottoneFoto() + (msgAttivi() ? boxNome('info') : '') + (typeof GIOCO !== 'undefined' ? '<div class="info notif"><h3 style="margin:0 0 6px">Notifiche</h3>' + GIOCO.notificheHtml() + '</div>' : '');
     if (puo('stampa')) attivaStampa(); attivaFoto(); legaNome();
@@ -1588,9 +1630,18 @@ var GIOCO = (function () {
   var ultimo = 0, firma = '';
   function avviaGioco() {
     if (typeof GIOCO === 'undefined') return;
-    GIOCO.avvia({ token: token, api: API, foto: FOTO, nome: nomeCliente, msg: function () { return MSG; }, audio: function () { return AUDIO; }, gioco: function () { return FUN.gioco === true; }, avviso: function (t) { alert(t); } });
-    $('gmBtn').hidden = FUN.gioco !== true;
+    GIOCO.avvia({ token: token, api: API, foto: FOTO, nome: nomeCliente, msg: function () { return MSG; }, audio: function () { return AUDIO; }, gioco: function () { return FUN.gioco === true; }, mant: function () { return FUN.mantenimento === true; }, avviso: function (t) { alert(t); },
+      pronto: function () { bottoneGioco(); if (FUN.mantenimento === true && !GIOCO.finaleVisto() && !finaleAperto) { finaleAperto = true; setTimeout(function () { GIOCO.finale(); }, 900); } },
+      dopoFinale: function () { bottoneGioco(); vista = 'ricette'; mostra(); } });
+    bottoneGioco();
   }
+  var finaleAperto = false;
+  function bottoneGioco() {
+    var b = $('gmBtn'), m = FUN.mantenimento === true;
+    b.hidden = FUN.gioco !== true || (m && GIOCO.pronto() && GIOCO.finaleVisto());
+    b.textContent = m ? 'FINALE' : 'GAME';
+  }
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#btnRicettario')) stampaRicettario(); });
   $('gmBtn').onclick = function () { if (GIOCO.pronto()) GIOCO.apri(); else { $('gmBtn').textContent = '…'; setTimeout(function () { $('gmBtn').textContent = 'GAME'; if (GIOCO.pronto()) GIOCO.apri(); }, 1500); } };
   function carica(silenzioso) {
     if (!/^[a-f0-9]{20}$/.test(token)) { errore('Questo link non \u00e8 valido. Chiedi un nuovo link al tuo nutrizionista.'); return; }
@@ -1626,7 +1677,7 @@ var GIOCO = (function () {
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-12-02c', ultimoControllo = Date.now();
+  var VERSIONE = '2026-12-02d', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
