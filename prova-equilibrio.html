@@ -46,6 +46,7 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}button:disa
     <p class="k avviso" style="margin:0"><b>Sicurezza:</b> se ti senti perdere l'equilibrio apri gli occhi e appoggiati. Non fare il test se hai capogiri.</p>
     <p class="k" style="margin:0"><b>Sempre uguale:</b> stessa stanza, stesso pavimento, senza scarpe, sempre con lo stesso telefono. Alza il volume per sentire la voce.</p>
     <div id="errore" class="k avviso" hidden></div>
+    <p class="note" id="stato" style="margin:0" aria-live="polite"></p>
     <div class="row"><button class="b1" id="go">Inizia il test</button><button class="b2" id="vediStorico">Storico</button></div>
     <p class="note">Prototipo per la sperimentazione in studio, basato sul test di Romberg. Usa il sensore di movimento del telefono; i dati restano solo su questo telefono.</p>
   </div>
@@ -138,14 +139,22 @@ function onMotion(e) {
   const v = a || g; if (!v || v.x == null) return;
   campioni.push({ t: performance.now(), x: v.x, y: v.y, z: v.z, fase, conG: !a });
 }
-async function permesso() {
-  if (typeof DeviceMotionEvent === 'undefined') return 'assente';
-  if (typeof DeviceMotionEvent.requestPermission === 'function') { try { if (await DeviceMotionEvent.requestPermission() !== 'granted') return 'negato'; } catch (e) { return 'negato'; } }
-  return 'ok';
+const stato = t => { $('stato').textContent = t; };
+function permesso() {  // su iPhone va chiesto subito, dentro il tocco, senza attese prima
+  if (typeof DeviceMotionEvent === 'undefined') return Promise.resolve('assente');
+  if (typeof DeviceMotionEvent.requestPermission === 'function') {
+    stato('Chiedo il permesso per il sensore di movimento…');
+    return DeviceMotionEvent.requestPermission().then(r => r === 'granted' ? 'ok' : 'negato', e => { stato('Errore permesso: ' + (e && e.message || e)); return 'negato'; });
+  }
+  return Promise.resolve('ok');
+}
+function sblocca() {  // audio e voce vanno attivati dentro il tocco, altrimenti l'iPhone li blocca
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); const o = actx.createOscillator(), g = actx.createGain(); g.gain.value = 0; o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.01); } catch (e) {}
+  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
 }
 function errore(tipo) {
   const e = $('errore'); e.hidden = false;
-  e.innerHTML = (tipo === 'negato' ? '<b>Il permesso per il sensore di movimento è stato negato.</b> Chiudi la pagina, riaprila e quando il telefono lo chiede tocca <b>Consenti</b>.'
+  e.innerHTML = (tipo === 'negato' ? '<b>Il permesso per il sensore di movimento non è stato dato.</b> Apri la pagina con <b>Safari</b> (non dentro un\'altra app), poi tocca Inizia e scegli <b>Consenti</b>. Se non te lo chiede più: Impostazioni › App › Safari › Avanzate › Dati del sito web, cancella piano.upcontrol.net e riprova.'
     : '<b>Questo telefono o browser non invia i dati di movimento.</b> Puoi saltare questo test: gli altri funzionano lo stesso.') +
     '<div class="row" style="margin-top:10px"><button class="b2" id="simula">Guarda una simulazione</button></div>';
   $('simula').onclick = () => { sim = true; avvia(); };
@@ -169,13 +178,16 @@ function conta(sec, poi) {
   giro();
 }
 async function avvia() {
+  const richiesta = sim ? Promise.resolve('ok') : permesso();  // prima di tutto, ancora dentro il tocco
+  sblocca();
   $('errore').hidden = true; campioni = []; timers.forEach(clearTimeout); timers = [];
   if (!sim) {
-    const p = await permesso(); if (p !== 'ok') { errore(p); return; }
+    const p = await richiesta; if (p !== 'ok') { stato(''); errore(p); return; }
+    stato('Permesso ok, controllo il sensore…');
     window.addEventListener('devicemotion', onMotion);
-    await new Promise(r => setTimeout(r, 1200));
-    if (!campioni.length) { window.removeEventListener('devicemotion', onMotion); errore('assente'); return; }
-    campioni = [];
+    await new Promise(r => setTimeout(r, 1500));
+    if (!campioni.length) { window.removeEventListener('devicemotion', onMotion); stato(''); errore('assente'); return; }
+    stato(''); campioni = [];
   }
   bip(660, 120); show('vTest');
   fase = 'prep'; $('vTest').className = ''; if (sim) { simT = 0; finto(); }
