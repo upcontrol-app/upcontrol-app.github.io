@@ -148,6 +148,15 @@ function permesso() {  // su iPhone va chiesto subito, dentro il tocco, senza at
   }
   return Promise.resolve('ok');
 }
+// schermo sempre acceso durante il test: se il telefono si blocca, il sensore si ferma
+let wl = null;
+function tieniAcceso() { try { if ('wakeLock' in navigator) navigator.wakeLock.request('screen').then(l => { wl = l; }, () => {}); } catch (e) {} }
+function lascia() { try { wl && wl.release(); } catch (e) {} wl = null; }
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && ['prep', 'aperti', 'cambio', 'chiusi'].includes(fase) && !wl) tieniAcceso();
+  if (document.visibilityState === 'hidden' && ['prep', 'aperti', 'cambio', 'chiusi'].includes(fase)) interrotto = true;
+});
+let interrotto = false;
 function sblocca() {  // audio e voce vanno attivati dentro il tocco, altrimenti l'iPhone li blocca
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); const o = actx.createOscillator(), g = actx.createGain(); g.gain.value = 0; o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.01); } catch (e) {}
   try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
@@ -179,7 +188,7 @@ function conta(sec, poi) {
 }
 async function avvia() {
   const richiesta = sim ? Promise.resolve('ok') : permesso();  // prima di tutto, ancora dentro il tocco
-  sblocca();
+  sblocca(); tieniAcceso(); interrotto = false;
   $('errore').hidden = true; campioni = []; timers.forEach(clearTimeout); timers = [];
   if (!sim) {
     const p = await richiesta; if (p !== 'ok') { stato(''); errore(p); return; }
@@ -201,13 +210,13 @@ async function avvia() {
       $('fase').innerHTML = 'Chiudi gli occhi<small>resta fermo</small>';
       conta(CAMBIO, () => {
         fase = 'chiusi'; $('vTest').className = 'chiusi'; $('fase').innerHTML = 'Occhi chiusi<small>ti avviso io quando finisce</small>';
-        conta(FASE, () => { fase = 'fine'; bip(990, 600); parla('Fine. Puoi aprire gli occhi.'); window.removeEventListener('devicemotion', onMotion); T(fine, 900); });
+        conta(FASE, () => { fase = 'fine'; lascia(); bip(990, 600); parla('Fine. Puoi aprire gli occhi.'); window.removeEventListener('devicemotion', onMotion); T(fine, 900); });
       });
     });
   });
 }
 $('go').onclick = () => { sim = false; avvia(); };
-$('stop').onclick = () => { fase = 'idle'; timers.forEach(clearTimeout); timers = []; window.removeEventListener('devicemotion', onMotion); try { speechSynthesis.cancel(); } catch (e) {} show('vIntro'); requestAnimationFrame(demo); };
+$('stop').onclick = () => { fase = 'idle'; lascia(); timers.forEach(clearTimeout); timers = []; window.removeEventListener('devicemotion', onMotion); try { speechSynthesis.cancel(); } catch (e) {} show('vIntro'); requestAnimationFrame(demo); };
 
 // ---------- analisi ----------
 // oscillazione orizzontale: con il telefono verticale sul petto, x = destra-sinistra, z = avanti-indietro
@@ -247,6 +256,7 @@ let sess = null;
 function fine() {
   const A = analizzaFase('aperti'), C = analizzaFase('chiusi');
   show('vRes'); $('simAvv').hidden = !sim;
+  if (interrotto) { $('score').innerHTML = '<b>Lo schermo si è spento durante il test</b>, quindi il sensore si è fermato e il risultato non vale. Riprova. Se succede ancora: Impostazioni › Schermo e luminosità › Blocco automatico, metti almeno 2 minuti.'; sess = null; $('salva').disabled = true; return; }
   if (!A || !C) { $('score').innerHTML = '<b>Dati insufficienti dal sensore.</b> Riprova tenendo lo schermo acceso per tutto il test.'; sess = null; return; }
   const sum = { A, C }, P = punteggi(A, C), B = standard();
   sess = { quando: Date.now(), dev: DEV, sim, sum: { hz: Math.round(A.hz), A: pulisci(A), C: pulisci(C), romberg: C.rms / A.rms }, punti: P };
