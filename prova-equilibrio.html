@@ -104,7 +104,7 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padd
       <button class="b1" id="salva">Salva la sessione</button>
     </div>
     <details><summary>Dati dettagliati (per il professionista)</summary><div class="scroll"><table id="tab"></table></div></details>
-    <div class="row"><button class="b2" id="ancora">Rifai il test</button><button class="b2" id="vai">Storico</button></div>
+    <div class="row"><button class="b2" id="ancora">Ripeti la prova</button><button class="b2" id="vai">Storico</button></div>
   </div>
 </div>
 
@@ -281,7 +281,7 @@ function grafico(A, C) {
 let sess = null;
 function fine() {
   const A = analizzaFase('aperti'), C = ceduto != null ? null : analizzaFase('chiusi');
-  show('vRes'); $('simAvv').hidden = !sim;
+  show('vRes'); $('simAvv').hidden = !sim; $('ancora').hidden = false; $('ancora').textContent = 'Ripeti la prova';
   if (interrotto) { $('score').innerHTML = '<b>Lo schermo si è spento durante il test</b>, quindi il sensore si è fermato e il risultato non vale. Riprova. Se succede ancora: Impostazioni › Schermo e luminosità › Blocco automatico, metti almeno 2 minuti.'; sess = null; $('salva').disabled = true; return; }
   if (!A || (!C && ceduto == null)) { $('score').innerHTML = '<b>Dati insufficienti dal sensore.</b> Riprova tenendo lo schermo acceso per tutto il test.'; sess = null; return; }
   if (!sim && A.rms < RUMORE && (!C || C.rms < RUMORE)) {
@@ -310,6 +310,8 @@ function fine() {
     .map(r => '<tr><td>' + r[0] + '</td><td>' + f(A[r[1]] * 100) + '</td><td>' + (C ? f(C[r[1]] * 100) : '–') + '</td></tr>').join('') +
     '<tr><td colspan="3" style="text-align:left;white-space:normal"><b>' + (C ? 'Rapporto chiusi/aperti (Romberg): ' + f(C.rms / A.rms, 2) : 'Occhi chiusi: equilibrio perso dopo ' + f(ceduto, 1) + ' s') + '</b><br>Campioni al secondo: ' + f(A.hz) + ' Hz<br><span class="note">Valori in cm/s² (accelerazione al petto). Scartati i primi 5 secondi a occhi aperti e i primi 2 a occhi chiusi.</span></td></tr>';
   $('salva').disabled = sim; $('salva').textContent = sim ? 'In simulazione non si salva' : 'Salva la sessione';
+  // conta la prima prova valida della giornata: niente "rifai" se la prova è valida
+  $('ancora').hidden = !(A.mosso || (C && C.mosso));
 }
 const pulisci = o => ({ rms: o.rms, ml: o.ml, ap: o.ap, jerk: o.jerk, path: o.path, picco: o.picco, mosso: o.mosso, perSec: o.perSec.map(v => Math.round(v * 1000) / 1000) });
 for (const k of ['E', 'T', 'S']) $('s' + k).oninput = () => $('s' + k + 'v').textContent = $('s' + k).value;
