@@ -37,14 +37,14 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}button:disa
   <div class="grid">
     <div class="demo" aria-hidden="true"><svg viewBox="0 0 120 200" id="omino"></svg><div class="demoTxt" id="demoTxt"></div></div>
     <ol class="steps">
-      <li>Togli le scarpe e mettiti in piedi, <b>piedi uniti</b>, vicino a un muro o a una sedia.</li>
+      <li>Togli le scarpe e mettiti in piedi su un <b>pavimento rigido</b> (niente tappeti), <b>piedi uniti</b>, vicino a un muro o a una sedia.</li>
       <li>Tieni il telefono <b>appoggiato al centro del petto</b> con tutte e due le mani, lo schermo verso di te.</li>
-      <li>Hai 5 secondi per metterti in posizione, poi <b>30 secondi a occhi aperti</b>: guarda un punto fisso davanti a te.</li>
+      <li>Hai 5 secondi per metterti in posizione, poi <b>30 secondi a occhi aperti</b>: guarda un punto fisso <b>sul muro</b>, non lo schermo.</li>
       <li>Al suono e alla voce, <b>chiudi gli occhi</b> per altri 30 secondi.</li>
       <li>Al suono finale apri gli occhi. Resta <b>fermo e rilassato</b> per tutto il tempo, senza parlare.</li>
     </ol>
     <p class="k avviso" style="margin:0"><b>Sicurezza:</b> se ti senti perdere l'equilibrio apri gli occhi e appoggiati. Non fare il test se hai capogiri.</p>
-    <p class="k" style="margin:0"><b>Sempre uguale:</b> stessa stanza, stesso pavimento, senza scarpe, sempre con lo stesso telefono. Alza il volume per sentire la voce.</p>
+    <p class="k" style="margin:0"><b>Sempre uguale:</b> senza scarpe, su un pavimento rigido, sempre con lo stesso telefono. Alza il volume per sentire la voce.</p>
     <div id="errore" class="k avviso" hidden></div>
     <p class="note" id="stato" style="margin:0" aria-live="polite"></p>
     <div class="row"><button class="b1" id="go">Inizia il test</button><button class="b2" id="vediStorico">Storico</button></div>
@@ -116,7 +116,7 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padd
 <script>
 {
 const $ = id => document.getElementById(id);
-const PREP = 5, FASE = 30, CAMBIO = 3, SCARTO = 2;  // secondi: preparazione, ogni fase, pausa per chiudere gli occhi, inizio fase scartato
+const PREP = 5, FASE = 30, CAMBIO = 3, SCARTO = { aperti: 5, chiusi: 2 };  // secondi: preparazione, ogni fase, pausa per chiudere gli occhi, inizio fase scartato
 const MOSSO = 3;  // m/s²: sopra questo picco la persona ha fatto un passo o mosso il telefono
 const L = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 const S = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -194,8 +194,8 @@ async function avvia() {
   $('fase').innerHTML = 'Mettiti in posizione<small>piedi uniti, telefono sul petto</small>';
   parla('Mettiti in posizione. Piedi uniti, telefono appoggiato al petto.');
   conta(PREP, () => {
-    fase = 'aperti'; $('vTest').className = 'aperti'; bip(); parla('Occhi aperti. Guarda un punto fisso e resta fermo.');
-    $('fase').innerHTML = 'Occhi aperti<small>guarda un punto fisso, resta fermo</small>';
+    fase = 'aperti'; $('vTest').className = 'aperti'; bip(); parla('Occhi aperti. Guarda un punto fisso sul muro, non lo schermo, e resta fermo.');
+    $('fase').innerHTML = 'Occhi aperti<small>guarda un punto sul muro, non lo schermo</small>';
     conta(FASE, () => {
       fase = 'cambio'; $('vTest').className = 'cambio'; bip(520, 400); parla('Chiudi gli occhi.');
       $('fase').innerHTML = 'Chiudi gli occhi<small>resta fermo</small>';
@@ -213,7 +213,7 @@ $('stop').onclick = () => { fase = 'idle'; timers.forEach(clearTimeout); timers 
 // oscillazione orizzontale: con il telefono verticale sul petto, x = destra-sinistra, z = avanti-indietro
 function analizzaFase(nome) {
   let c = campioni.filter(s => s.fase === nome); if (c.length < 20) return null;
-  const t0 = c[0].t; c = c.filter(s => s.t - t0 >= SCARTO * 1000);
+  const t0 = c[0].t; c = c.filter(s => s.t - t0 >= SCARTO[nome] * 1000);
   const dur = (c[c.length - 1].t - c[0].t) / 1000, hz = c.length / dur;
   // con la gravità inclusa togliamo la componente lenta (media mobile di 1 s)
   const w = Math.max(1, Math.round(hz)), hp = (k) => c.map((s, i) => { if (!s.conG) return s[k]; const a = Math.max(0, i - w), b = Math.min(c.length, i + w); let m = 0; for (let j = a; j < b; j++) m += c[j][k]; return s[k] - m / (b - a); });
@@ -226,8 +226,8 @@ function analizzaFase(nome) {
 }
 const lin = (x, buono, scarso) => Math.max(0, Math.min(100, (x - scarso) / (buono - scarso) * 100));
 function punteggi(A, C) {  // valori di riferimento provvisori, da tarare con i dati dello studio
-  const p = { aperti: lin(A.rms, 0.04, 0.3), chiusi: lin(C.rms, 0.06, 0.45), romberg: lin(C.rms / A.rms, 1.1, 3) };
-  for (const k in p) p[k] = Math.round(p[k]); p.totale = Math.round(p.aperti * 0.3 + p.chiusi * 0.5 + p.romberg * 0.2); return p;
+  const p = { aperti: lin(A.rms, 0.03, 0.18), chiusi: lin(C.rms, 0.025, 0.15), romberg: lin(C.rms / A.rms, 1, 2.5) };
+  for (const k in p) p[k] = Math.round(p[k]); p.totale = Math.round(p.aperti * 0.4 + p.chiusi * 0.5 + p.romberg * 0.1); return p;
 }
 const NOMI = [['aperti', 'Occhi aperti', s => 'oscillazione ' + f(s.A.rms * 100) + ' cm/s²'], ['chiusi', 'Occhi chiusi', s => 'oscillazione ' + f(s.C.rms * 100) + ' cm/s²'], ['romberg', 'Senza la vista', s => 'aumento ×' + f(s.C.rms / s.A.rms, 1)]];
 const fascia = x => x >= 75 ? 'ottimo' : x >= 55 ? 'buono' : x >= 40 ? 'nella media' : 'basso';
@@ -265,7 +265,7 @@ function fine() {
   $('lettura').innerHTML = t + '<br><span class="note">Ipotesi di lavoro da verificare con la sperimentazione: non è ancora una valutazione.</span>';
   $('tab').innerHTML = '<tr><th>Misura</th><th>Occhi aperti</th><th>Occhi chiusi</th></tr>' + [['Oscillazione totale (RMS)', 'rms'], ['Destra-sinistra (RMS)', 'ml'], ['Avanti-indietro (RMS)', 'ap'], ['Scatti (jerk)', 'jerk'], ['Percorso al secondo', 'path'], ['Picco', 'picco']]
     .map(r => '<tr><td>' + r[0] + '</td><td>' + f(A[r[1]] * 100) + '</td><td>' + f(C[r[1]] * 100) + '</td></tr>').join('') +
-    '<tr><td>Rapporto chiusi/aperti (Romberg)</td><td colspan="2">' + f(C.rms / A.rms, 2) + '</td></tr><tr><td>Campioni al secondo</td><td colspan="2">' + f(A.hz) + ' Hz</td></tr><tr><td colspan="3" class="note" style="text-align:left">Valori in cm/s² (accelerazione al petto), primi 2 secondi di ogni fase scartati.</td></tr>';
+    '<tr><td colspan="3" style="text-align:left;white-space:normal"><b>Rapporto chiusi/aperti (Romberg): ' + f(C.rms / A.rms, 2) + '</b><br>Campioni al secondo: ' + f(A.hz) + ' Hz<br><span class="note">Valori in cm/s² (accelerazione al petto). Scartati i primi 5 secondi a occhi aperti e i primi 2 a occhi chiusi.</span></td></tr>';
   $('salva').disabled = sim; $('salva').textContent = sim ? 'In simulazione non si salva' : 'Salva la sessione';
 }
 const pulisci = o => ({ rms: o.rms, ml: o.ml, ap: o.ap, jerk: o.jerk, path: o.path, picco: o.picco, mosso: o.mosso, perSec: o.perSec.map(v => Math.round(v * 1000) / 1000) });
