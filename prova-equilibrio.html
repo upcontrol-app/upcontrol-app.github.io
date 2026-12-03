@@ -57,12 +57,12 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}button:disa
 #vTest.aperti{background:#e3f4ea;--acc:#1d9e55;--sub:#3f6b52}
 #vTest.cambio{background:#2a3550;--fg:#fff;--sub:#c5cde0;--trk:#ffffff26;--acc:#c5cde0}
 #vTest.chiusi{background:#141d33;--fg:#fff;--sub:#a9b4cf;--trk:#ffffff1f;--acc:#ff6b57}
-#fase{font-size:clamp(28px,8.5vw,42px);font-weight:700;line-height:1.1;margin-top:9vh}
+#fase{font-size:clamp(26px,7.5vw,40px);font-weight:700;line-height:1.1;margin-top:8vh;height:150px;display:flex;flex-direction:column;justify-content:flex-end}
 #fase small{display:block;font-size:18px;font-weight:600;color:var(--sub);margin-top:10px}
 #anello{position:relative;width:min(70vw,290px);aspect-ratio:1;margin:6vh auto 0}
 #anello svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
 #anello circle{fill:none;stroke-width:9}#anello .trk{stroke:var(--trk)}#anello .arc{stroke:var(--acc);stroke-linecap:round;transition:stroke-dashoffset .1s linear}
-#sec{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(80px,26vw,128px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+#sec{position:absolute;inset:0;display:grid;place-items:center;font-feature-settings:'tnum';font-size:clamp(80px,26vw,128px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
 #stop{position:absolute;left:20px;right:20px;bottom:max(24px,env(safe-area-inset-bottom));background:transparent;color:var(--sub);border:1px solid var(--trk)}
 </style>
 <div id="vTest"><div id="fase"></div><div id="anello"><svg viewBox="0 0 100 100"><circle class="trk" cx="50" cy="50" r="44"/><circle class="arc" id="arc" cx="50" cy="50" r="44" stroke-dasharray="276.5" stroke-dashoffset="276.5"/></svg><div id="sec"></div></div><button class="b2" id="stop">Interrompi</button></div>
@@ -129,7 +129,9 @@ const DEV = Math.round(screen.width) + 'x' + Math.round(screen.height) + '@' + (
 // ---------- suono, voce, vibrazione: a occhi chiusi lo schermo non si vede ----------
 let actx = null;
 function bip(fr = 880, ms = 220) { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = fr; g.gain.value = 0.25; o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + ms / 1000); } catch (e) {} try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
-function parla(t) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'it-IT'; u.rate = 0.95; speechSynthesis.speak(u); } catch (e) {} }
+// su iPhone cancel() seguito da speak() può far ripetere la frase precedente: niente cancel, e teniamo il riferimento alla frase
+let voci = [];
+function parla(t) { try { const u = new SpeechSynthesisUtterance(t); u.lang = 'it-IT'; u.rate = 0.95; voci.push(u); if (voci.length > 6) voci.shift(); speechSynthesis.speak(u); } catch (e) {} }
 
 // ---------- sensore ----------
 let campioni = [], fase = 'idle', timers = [], tFase = 0, sim = false, simT = 0;
@@ -159,7 +161,7 @@ document.addEventListener('visibilitychange', () => {
 let interrotto = false;
 function sblocca() {  // audio e voce vanno attivati dentro il tocco, altrimenti l'iPhone li blocca
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); const o = actx.createOscillator(), g = actx.createGain(); g.gain.value = 0; o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.01); } catch (e) {}
-  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
+  try { const u = new SpeechSynthesisUtterance('.'); u.volume = 0; u.rate = 2; voci.push(u); speechSynthesis.speak(u); } catch (e) {}
 }
 function errore(tipo) {
   const e = $('errore'); e.hidden = false;
@@ -201,16 +203,16 @@ async function avvia() {
   bip(660, 120); show('vTest');
   fase = 'prep'; $('vTest').className = ''; if (sim) { simT = 0; finto(); }
   $('fase').innerHTML = 'Mettiti in posizione<small>piedi uniti, telefono sul petto</small>';
-  parla('Mettiti in posizione. Piedi uniti, telefono appoggiato al petto.');
+  parla('Mettiti in posizione.');
   conta(PREP, () => {
-    fase = 'aperti'; $('vTest').className = 'aperti'; bip(); parla('Occhi aperti. Guarda un punto fisso sul muro, non lo schermo, e resta fermo.');
+    fase = 'aperti'; $('vTest').className = 'aperti'; bip(); parla('Occhi aperti. Guarda un punto sul muro.');
     $('fase').innerHTML = 'Occhi aperti<small>guarda un punto sul muro, non lo schermo</small>';
     conta(FASE, () => {
       fase = 'cambio'; $('vTest').className = 'cambio'; bip(520, 400); parla('Chiudi gli occhi.');
       $('fase').innerHTML = 'Chiudi gli occhi<small>resta fermo</small>';
       conta(CAMBIO, () => {
         fase = 'chiusi'; $('vTest').className = 'chiusi'; $('fase').innerHTML = 'Occhi chiusi<small>ti avviso io quando finisce</small>';
-        conta(FASE, () => { fase = 'fine'; lascia(); bip(990, 600); parla('Fine. Puoi aprire gli occhi.'); window.removeEventListener('devicemotion', onMotion); T(fine, 900); });
+        conta(FASE, () => { fase = 'fine'; lascia(); bip(990, 250); T(() => bip(990, 250), 350); T(() => bip(1320, 500), 700); parla('Prova finita. Apri gli occhi.'); $('fase').innerHTML = 'Prova finita<small>apri gli occhi</small>'; $('vTest').className = 'aperti'; window.removeEventListener('devicemotion', onMotion); T(fine, 900); });
       });
     });
   });
