@@ -42,7 +42,8 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}button:disa
       <li>Metti davanti <b>sempre lo stesso piede</b>: <span class="piedeSel" id="piedeSel"><button data-p="destro">destro</button><button data-p="sinistro">sinistro</button></span></li>
       <li>Tieni il telefono <b>appoggiato al centro del petto</b> con tutte e due le mani, lo schermo verso di te.</li>
       <li>Hai 10 secondi per metterti in posizione, poi <b>30 secondi a occhi aperti</b>: guarda un punto fisso <b>sul muro</b>, non lo schermo.</li>
-      <li>Al suono e alla voce, <b>chiudi gli occhi</b> per altri 30 secondi. Se perdi l'equilibrio non è un problema: il test se ne accorge, si ferma e conta solo la parte a occhi aperti.</li>
+      <li>Al suono e alla voce, <b>chiudi gli occhi</b> per altri 30 secondi, o finché ce la fai.</li>
+      <li><b>Se apri gli occhi o muovi un piede, tocca lo schermo</b>: il test si ferma e salva i secondi che hai tenuto. Non è un fallimento, anche i secondi sono una misura. Se fai un passo il test se ne accorge da solo.</li>
       <li>Al suono finale apri gli occhi. Resta <b>fermo e rilassato</b> per tutto il tempo, senza parlare.</li>
     </ol>
     <p class="k avviso" style="margin:0"><b>Sicurezza:</b> se ti senti perdere l'equilibrio apri gli occhi e appoggiati. Non fare il test se hai capogiri.</p>
@@ -147,7 +148,8 @@ function onMotion(e) {
   const t = performance.now(); campioni.push({ t, x: v.x, y: v.y, z: v.z, fase, conG: !a });
   if (fase === 'chiusi' && a && t - tChiusi > 1000 && Math.hypot(a.x, a.z) > MOSSO) cedi();
 }
-function cedi() {  // movimento brusco a occhi chiusi: ha perso l'equilibrio
+$('vTest').addEventListener('pointerdown', e => { if (e.target.id !== 'stop' && fase === 'chiusi') cedi(); });
+function cedi() {  // movimento brusco o tocco sullo schermo a occhi chiusi: ha perso l'equilibrio
   if (fase !== 'chiusi') return;
   ceduto = (performance.now() - tChiusi) / 1000; corsa++;
   chiudiProva('Apri gli occhi.', 'Apri gli occhi<small>hai tenuto ' + Math.floor(ceduto) + ' secondi a occhi chiusi</small>');
@@ -226,10 +228,10 @@ async function avvia() {
     fase = 'aperti'; $('vTest').className = 'aperti'; bip(); parla('Occhi aperti. Guarda un punto sul muro.');
     $('fase').innerHTML = 'Occhi aperti<small>guarda un punto sul muro, non lo schermo</small>';
     conta(FASE, () => {
-      fase = 'cambio'; $('vTest').className = 'cambio'; bip(520, 400); parla('Chiudi gli occhi. Se perdi l\'equilibrio, aprili pure.');
-      $('fase').innerHTML = 'Chiudi gli occhi<small>se perdi l\'equilibrio apri gli occhi: conta solo la prima parte</small>';
+      fase = 'cambio'; $('vTest').className = 'cambio'; bip(520, 400); parla('Chiudi gli occhi. Se li apri, tocca lo schermo.');
+      $('fase').innerHTML = 'Chiudi gli occhi<small>se apri gli occhi o muovi un piede, tocca lo schermo</small>';
       conta(CAMBIO, () => {
-        fase = 'chiusi'; tChiusi = performance.now(); $('vTest').className = 'chiusi'; $('fase').innerHTML = 'Occhi chiusi<small>ti avviso io quando finisce</small>';
+        fase = 'chiusi'; tChiusi = performance.now(); $('vTest').className = 'chiusi'; $('fase').innerHTML = 'Occhi chiusi<small>tocca lo schermo se apri gli occhi o muovi un piede</small>';
         conta(FASE, () => chiudiProva('Prova finita. Apri gli occhi.', 'Prova finita<small>apri gli occhi</small>'));
       });
     });
@@ -260,7 +262,7 @@ function punteggi(A, C) {  // valori di riferimento provvisori, da tarare con i 
   for (const k in p) if (p[k] != null) p[k] = Math.round(p[k]);
   p.totale = Math.round(!C ? p.aperti : valuta ? p.aperti * 0.4 + p.chiusi * 0.5 + p.romberg * 0.1 : (p.aperti * 0.4 + p.chiusi * 0.5) / 0.9); return p;
 }
-const NOMI = [['aperti', 'Occhi aperti', s => 'oscillazione ' + f(s.A.rms * 100) + ' cm/s²'], ['chiusi', 'Occhi chiusi', s => s.C ? 'oscillazione ' + f(s.C.rms * 100) + ' cm/s²' : 'equilibrio perso dopo ' + Math.floor(s.ceduto) + ' s: non conta'], ['romberg', 'Senza la vista', s => !s.C ? 'non valutabile' : s.A.rms >= RUMORE && s.C.rms >= RUMORE ? 'aumento ×' + f(s.C.rms / s.A.rms, 1) : 'non valutabile: oscillazione troppo bassa']];
+const NOMI = [['aperti', 'Occhi aperti', s => 'oscillazione ' + f(s.A.rms * 100) + ' cm/s²'], ['chiusi', 'Occhi chiusi', s => s.C ? 'oscillazione ' + f(s.C.rms * 100) + ' cm/s²' : 'non completata: conta la tenuta'], ['romberg', 'Senza la vista', s => !s.C ? 'non valutabile' : s.A.rms >= RUMORE && s.C.rms >= RUMORE ? 'aumento ×' + f(s.C.rms / s.A.rms, 1) : 'non valutabile: oscillazione troppo bassa']];
 const fascia = x => x >= 75 ? 'ottimo' : x >= 55 ? 'buono' : x >= 40 ? 'nella media' : 'basso';
 function standard() {
   const st = (L('eq_sessioni') || []).filter(s => s.dev === DEV && s.posizione === 'tandem' && s.piede === piede); if (st.length < 5) return null;
@@ -284,16 +286,17 @@ function fine() {
     $('score').innerHTML = '<b>Il telefono sembra fermo</b> (oscillazione ' + f(A.rms * 100, 1) + (C ? ' e ' + f(C.rms * 100, 1) : '') + ' cm/s², come un telefono appoggiato sul tavolo). Una persona in piedi oscilla sempre di più. Era appoggiato al petto? Ripeti la prova.';
     $('graf').innerHTML = ''; $('lettura').innerHTML = ''; $('tab').innerHTML = ''; sess = null; $('salva').disabled = true; $('salva').textContent = 'Prova non valida, non si salva'; return;
   }
-  const sum = { A, C, ceduto }, P = punteggi(A, C), B = standard();
-  sess = { quando: Date.now(), dev: DEV, sim, posizione: 'tandem', piede, sum: { hz: Math.round(A.hz), A: pulisci(A), C: C ? pulisci(C) : null, romberg: C ? C.rms / A.rms : null, ceduto }, punti: P };
+  const tenuta = ceduto == null ? 30 : Math.min(30, Math.floor(ceduto)), sum = { A, C, ceduto }, P = punteggi(A, C), B = standard();
+  sess = { quando: Date.now(), dev: DEV, sim, posizione: 'tandem', piede, sum: { hz: Math.round(A.hz), A: pulisci(A), C: C ? pulisci(C) : null, romberg: C ? C.rms / A.rms : null, ceduto, tenuta }, punti: P };
   $('rData').textContent = new Date().toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' });
   const dd = k => { if (!B) return ''; const d = P[k] - B[k]; return '<em class="' + (Math.abs(d) < 5 ? '' : d > 0 ? 'dn' : 'up') + '">' + (Math.abs(d) < 5 ? 'come il solito' : (d > 0 ? '+' : '') + Math.round(d) + ' sul solito') + '</em>'; };
   $('score').innerHTML = '<div class="tot"><b>' + P.totale + '</b><div>Equilibrio: ' + fascia(P.totale) + '<small>' + (B ? 'rispetto al tuo standard' : 'il tuo standard è pronto dopo 5 test') + '</small></div></div>' +
     NOMI.map(n => '<div class="sc"><div>' + n[1] + '<em>' + n[2](sum) + '</em></div><div class="bar"><i style="width:' + (P[n[0]] || 0) + '%"></i>' + (B && B[n[0]] != null ? '<u style="left:' + Math.round(B[n[0]]) + '%"></u>' : '') + '</div><span>' + (P[n[0]] == null ? '–' : P[n[0]] + dd(n[0])) + '</span></div>').join('') +
+    '<div class="sc"><div>Tenuta a occhi chiusi<em>' + (ceduto == null ? 'tutti i 30 secondi' : 'secondi tenuti su 30') + '</em></div><div class="bar"><i style="width:' + Math.round(tenuta / 30 * 100) + '%;background:#141d33"></i></div><span>' + tenuta + ' s</span></div>' +
     '<p class="note" style="margin:0">Scala da 0 a 100: più alto = più stabile' + (B ? ', la lineetta è il tuo solito' : '') + '. Valori di riferimento in fase di taratura.</p>';
   $('graf').innerHTML = grafico(A, C);
   let t;
-  if (!C) t = '<b>A occhi chiusi hai perso l\'equilibrio dopo ' + Math.floor(ceduto) + ' secondi</b>: il punteggio conta solo la parte a occhi aperti. I secondi tenuti restano salvati: sono anche loro un dato utile.';
+  if (!C) t = '<b>A occhi chiusi hai tenuto ' + tenuta + ' secondi su 30.</b> Il punteggio conta la parte a occhi aperti; i secondi tenuti sono salvati e si confrontano con le tue prossime prove.';
   else if (A.mosso || C.mosso) t = '<b>Durante il test c\'è stato un movimento brusco</b> (un passo o il telefono spostato): il risultato è poco affidabile, conviene ripeterlo.';
   else if (C.rms / A.rms > 2.5) t = '<b>Senza la vista oscilli molto di più</b>: l\'equilibrio si appoggia molto agli occhi. Può succedere con stanchezza o poco sonno.';
   else if (P.totale < 40) t = '<b>Oscillazione alta</b>: profilo compatibile con stanchezza o tensione.';
@@ -314,14 +317,14 @@ $('salva').onclick = () => {
 function storico() {
   show('vSto'); const st = L('eq_sessioni') || [];
   $('nSess').textContent = st.length + (st.length === 1 ? ' sessione' : ' sessioni');
-  $('tabSto').innerHTML = '<tr><th>Data</th><th>Posizione</th><th>Totale</th><th>Aperti</th><th>Chiusi</th><th>Rapporto</th><th>Energia</th><th>Tensione</th><th>Sonno</th></tr>' +
-    (st.slice().reverse().map(s => '<tr><td>' + new Date(s.quando).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + '</td><td>' + (s.posizione === 'tandem' ? 'tandem ' + (s.piede || '') : 'piedi uniti') + '</td><td><b>' + s.punti.totale + '</b></td><td>' + f(s.sum.A.rms * 100) + '</td><td>' + (s.sum.C ? f(s.sum.C.rms * 100) : 'perso a ' + Math.floor(s.sum.ceduto) + ' s') + '</td><td>' + (s.sum.romberg == null ? '–' : f(s.sum.romberg, 2)) + '</td><td>' + s.energia + '</td><td>' + s.tensione + '</td><td>' + s.kss + '</td></tr>').join('') || '<tr><td>Nessuna sessione salvata.</td></tr>');
+  $('tabSto').innerHTML = '<tr><th>Data</th><th>Posizione</th><th>Totale</th><th>Aperti</th><th>Chiusi</th><th>Tenuta</th><th>Rapporto</th><th>Energia</th><th>Tensione</th><th>Sonno</th></tr>' +
+    (st.slice().reverse().map(s => '<tr><td>' + new Date(s.quando).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + '</td><td>' + (s.posizione === 'tandem' ? 'tandem ' + (s.piede || '') : 'piedi uniti') + '</td><td><b>' + s.punti.totale + '</b></td><td>' + f(s.sum.A.rms * 100) + '</td><td>' + (s.sum.C ? f(s.sum.C.rms * 100) : '–') + '</td><td>' + (s.sum.tenuta != null ? s.sum.tenuta : s.sum.ceduto == null ? 30 : Math.floor(s.sum.ceduto)) + ' s</td><td>' + (s.sum.romberg == null ? '–' : f(s.sum.romberg, 2)) + '</td><td>' + s.energia + '</td><td>' + s.tensione + '</td><td>' + s.kss + '</td></tr>').join('') || '<tr><td>Nessuna sessione salvata.</td></tr>');
 }
 $('vediStorico').onclick = storico; $('vai').onclick = storico; $('torna').onclick = () => { show('vIntro'); requestAnimationFrame(demo); };
 $('ancora').onclick = () => { show('vIntro'); requestAnimationFrame(demo); };
 $('copia').onclick = async () => {
   const st = (L('eq_sessioni') || []).map(s => ({ quando: new Date(s.quando).toISOString(), dev: s.dev, posizione: s.posizione || 'piedi uniti', piede: s.piede || '', energia: s.energia, tensione: s.tensione, kss: s.kss, hz: s.sum.hz, romberg: s.sum.romberg,
-    aperti_rms: s.sum.A.rms, aperti_ml: s.sum.A.ml, aperti_ap: s.sum.A.ap, aperti_jerk: s.sum.A.jerk, chiusi_rms: s.sum.C && s.sum.C.rms, chiusi_ml: s.sum.C && s.sum.C.ml, chiusi_ap: s.sum.C && s.sum.C.ap, chiusi_jerk: s.sum.C && s.sum.C.jerk, chiusi_ceduto_dopo_s: s.sum.ceduto == null ? null : s.sum.ceduto, mosso: s.sum.A.mosso || !!(s.sum.C && s.sum.C.mosso), ...s.punti }));
+    aperti_rms: s.sum.A.rms, aperti_ml: s.sum.A.ml, aperti_ap: s.sum.A.ap, aperti_jerk: s.sum.A.jerk, chiusi_rms: s.sum.C && s.sum.C.rms, chiusi_ml: s.sum.C && s.sum.C.ml, chiusi_ap: s.sum.C && s.sum.C.ap, chiusi_jerk: s.sum.C && s.sum.C.jerk, chiusi_ceduto_dopo_s: s.sum.ceduto == null ? null : s.sum.ceduto, tenuta_occhi_chiusi_s: s.sum.tenuta != null ? s.sum.tenuta : (s.sum.ceduto == null ? 30 : Math.floor(s.sum.ceduto)), mosso: s.sum.A.mosso || !!(s.sum.C && s.sum.C.mosso), ...s.punti }));
   const txt = JSON.stringify(st); $('out').hidden = false; $('out').textContent = txt;
   try { await navigator.clipboard.writeText(txt); $('copia').textContent = 'Copiato ✓'; } catch (e) { $('copia').textContent = 'Seleziona il testo qui sotto e copialo'; }
 };
