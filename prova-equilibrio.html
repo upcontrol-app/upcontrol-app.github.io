@@ -117,7 +117,7 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padd
 {
 const $ = id => document.getElementById(id);
 const PREP = 5, FASE = 30, CAMBIO = 3, SCARTO = { aperti: 5, chiusi: 2 };  // secondi: preparazione, ogni fase, pausa per chiudere gli occhi, inizio fase scartato
-const MOSSO = 3;  // m/s²: sopra questo picco la persona ha fatto un passo o mosso il telefono
+const MOSSO = 3, RUMORE = 0.02;  // m/s²: sotto RUMORE il telefono non è su una persona in piedi  // m/s²: sopra questo picco la persona ha fatto un passo o mosso il telefono
 const L = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 const S = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const show = id => { for (const v of ['vIntro', 'vTest', 'vRes', 'vSto']) $(v).style.display = v === id ? (id === 'vTest' ? 'block' : '') : 'none'; scrollTo(0, 0); };
@@ -237,14 +237,16 @@ function analizzaFase(nome) {
 }
 const lin = (x, buono, scarso) => Math.max(0, Math.min(100, (x - scarso) / (buono - scarso) * 100));
 function punteggi(A, C) {  // valori di riferimento provvisori, da tarare con i dati dello studio
-  const p = { aperti: lin(A.rms, 0.03, 0.18), chiusi: lin(C.rms, 0.025, 0.15), romberg: lin(C.rms / A.rms, 1, 2.5) };
-  for (const k in p) p[k] = Math.round(p[k]); p.totale = Math.round(p.aperti * 0.4 + p.chiusi * 0.5 + p.romberg * 0.1); return p;
+  const valuta = A.rms >= RUMORE && C.rms >= RUMORE;
+  const p = { aperti: lin(A.rms, 0.03, 0.18), chiusi: lin(C.rms, 0.025, 0.15), romberg: valuta ? lin(C.rms / A.rms, 1, 2.5) : null };
+  for (const k in p) if (p[k] != null) p[k] = Math.round(p[k]);
+  p.totale = Math.round(valuta ? p.aperti * 0.4 + p.chiusi * 0.5 + p.romberg * 0.1 : (p.aperti * 0.4 + p.chiusi * 0.5) / 0.9); return p;
 }
-const NOMI = [['aperti', 'Occhi aperti', s => 'oscillazione ' + f(s.A.rms * 100) + ' cm/s²'], ['chiusi', 'Occhi chiusi', s => 'oscillazione ' + f(s.C.rms * 100) + ' cm/s²'], ['romberg', 'Senza la vista', s => 'aumento ×' + f(s.C.rms / s.A.rms, 1)]];
+const NOMI = [['aperti', 'Occhi aperti', s => 'oscillazione ' + f(s.A.rms * 100) + ' cm/s²'], ['chiusi', 'Occhi chiusi', s => 'oscillazione ' + f(s.C.rms * 100) + ' cm/s²'], ['romberg', 'Senza la vista', s => s.A.rms >= RUMORE && s.C.rms >= RUMORE ? 'aumento ×' + f(s.C.rms / s.A.rms, 1) : 'non valutabile: oscillazione troppo bassa']];
 const fascia = x => x >= 75 ? 'ottimo' : x >= 55 ? 'buono' : x >= 40 ? 'nella media' : 'basso';
 function standard() {
   const st = (L('eq_sessioni') || []).filter(s => s.dev === DEV); if (st.length < 5) return null;
-  const b = st.slice(2, 8), o = {}; for (const k of ['totale', 'aperti', 'chiusi', 'romberg']) o[k] = med(b.map(s => s.punti[k])); o._ch = med(b.map(s => s.sum.C.rms)); return o;
+  const b = st.slice(2, 8), o = {}; for (const k of ['totale', 'aperti', 'chiusi', 'romberg']) { const v = b.map(s => s.punti[k]).filter(x => x != null); o[k] = v.length ? med(v) : null; } o._ch = med(b.map(s => s.sum.C.rms)); return o;
 }
 function grafico(A, C) {
   const W = 340, H = 120, P = 10, all = A.perSec.concat(C.perSec), mx = Math.max(0.2, ...all) * 1.1, n = all.length, x = i => P + i / Math.max(1, n - 1) * (W - 2 * P), y = v => H - 18 - v / mx * (H - 30);
@@ -260,12 +262,16 @@ function fine() {
   show('vRes'); $('simAvv').hidden = !sim;
   if (interrotto) { $('score').innerHTML = '<b>Lo schermo si è spento durante il test</b>, quindi il sensore si è fermato e il risultato non vale. Riprova. Se succede ancora: Impostazioni › Schermo e luminosità › Blocco automatico, metti almeno 2 minuti.'; sess = null; $('salva').disabled = true; return; }
   if (!A || !C) { $('score').innerHTML = '<b>Dati insufficienti dal sensore.</b> Riprova tenendo lo schermo acceso per tutto il test.'; sess = null; return; }
+  if (!sim && A.rms < RUMORE && C.rms < RUMORE) {
+    $('score').innerHTML = '<b>Il telefono sembra fermo</b> (oscillazione ' + f(A.rms * 100, 1) + ' e ' + f(C.rms * 100, 1) + ' cm/s², come un telefono appoggiato sul tavolo). Una persona in piedi oscilla sempre di più. Era appoggiato al petto? Ripeti la prova.';
+    $('graf').innerHTML = ''; $('lettura').innerHTML = ''; $('tab').innerHTML = ''; sess = null; $('salva').disabled = true; $('salva').textContent = 'Prova non valida, non si salva'; return;
+  }
   const sum = { A, C }, P = punteggi(A, C), B = standard();
   sess = { quando: Date.now(), dev: DEV, sim, sum: { hz: Math.round(A.hz), A: pulisci(A), C: pulisci(C), romberg: C.rms / A.rms }, punti: P };
   $('rData').textContent = new Date().toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' });
   const dd = k => { if (!B) return ''; const d = P[k] - B[k]; return '<em class="' + (Math.abs(d) < 5 ? '' : d > 0 ? 'dn' : 'up') + '">' + (Math.abs(d) < 5 ? 'come il solito' : (d > 0 ? '+' : '') + Math.round(d) + ' sul solito') + '</em>'; };
   $('score').innerHTML = '<div class="tot"><b>' + P.totale + '</b><div>Equilibrio: ' + fascia(P.totale) + '<small>' + (B ? 'rispetto al tuo standard' : 'il tuo standard è pronto dopo 5 test') + '</small></div></div>' +
-    NOMI.map(n => '<div class="sc"><div>' + n[1] + '<em>' + n[2](sum) + '</em></div><div class="bar"><i style="width:' + P[n[0]] + '%"></i>' + (B ? '<u style="left:' + Math.round(B[n[0]]) + '%"></u>' : '') + '</div><span>' + P[n[0]] + dd(n[0]) + '</span></div>').join('') +
+    NOMI.map(n => '<div class="sc"><div>' + n[1] + '<em>' + n[2](sum) + '</em></div><div class="bar"><i style="width:' + (P[n[0]] || 0) + '%"></i>' + (B && B[n[0]] != null ? '<u style="left:' + Math.round(B[n[0]]) + '%"></u>' : '') + '</div><span>' + (P[n[0]] == null ? '–' : P[n[0]] + dd(n[0])) + '</span></div>').join('') +
     '<p class="note" style="margin:0">Scala da 0 a 100: più alto = più stabile' + (B ? ', la lineetta è il tuo solito' : '') + '. Valori di riferimento in fase di taratura.</p>';
   $('graf').innerHTML = grafico(A, C);
   let t;
