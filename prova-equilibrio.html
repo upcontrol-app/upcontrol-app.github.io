@@ -36,22 +36,24 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}button:disa
   <div class="hd"><h1>Equilibrio</h1><small>prototipo · Romberg in tandem · circa 1 minuto e mezzo</small></div>
   <div class="grid">
     <div class="demo" aria-hidden="true"><div class="dfig"><svg viewBox="0 0 120 200" id="omino"></svg><svg viewBox="0 0 156 210" id="piedi"></svg></div><div class="demoTxt" id="demoTxt"></div></div>
+    <div class="k avviso" style="display:grid;gap:6px">
+      <b>Prima di iniziare: la sicurezza viene prima del punteggio</b>
+      <span>Non fare il test se hai capogiri o vertigini, problemi di equilibrio o cadute recenti, dolori o infortuni a piedi, caviglie, ginocchia o anche, sei in gravidanza, o se un medico ti ha detto di evitare esercizi di equilibrio.</span>
+      <span>Se hai un dubbio, fai <b>solo la parte a occhi aperti</b>: quando la voce dice "chiudi gli occhi", tocca subito lo schermo e tieni gli occhi aperti.</span>
+      <span>Durante il test, se ti senti sbilanciare <b>apri gli occhi e appoggiati</b> al muro o alla sedia.</span>
+    </div>
     <ol class="steps">
-      <li>Togli le scarpe, su un <b>pavimento rigido</b> (niente tappeti), vicino a un muro o a una sedia.</li>
-      <li><b>Piedi in fila</b>: un piede davanti all'altro, il <b>tallone attaccato alla punta</b> dell'altro, tutti e due sopra una <b>riga del pavimento</b> (la fuga delle piastrelle o un pezzo di nastro adesivo).</li>
-      <li>Metti davanti <b>sempre lo stesso piede</b>: <span class="piedeSel" id="piedeSel"><button data-p="destro">destro</button><button data-p="sinistro">sinistro</button></span></li>
-      <li>Tieni il telefono <b>appoggiato al centro del petto</b> con tutte e due le mani, lo schermo verso di te.</li>
-      <li>Hai 10 secondi per metterti in posizione, poi <b>30 secondi a occhi aperti</b>: guarda un punto fisso <b>sul muro</b>, non lo schermo.</li>
-      <li>Al suono e alla voce, <b>chiudi gli occhi</b> per altri 30 secondi, o finché ce la fai.</li>
-      <li><b>Se apri gli occhi o muovi un piede, tocca lo schermo</b>: il test si ferma e salva i secondi che hai tenuto. Non è un fallimento, anche i secondi sono una misura. Se fai un passo il test se ne accorge da solo.</li>
-      <li>Al suono finale apri gli occhi. Resta <b>fermo e rilassato</b> per tutto il tempo, senza parlare.</li>
+      <li><b>Senza scarpe</b>, su un pavimento rigido, <b>accanto a un muro o a una sedia</b> a cui appoggiarti.</li>
+      <li><b>Piedi in fila sulla riga del pavimento</b> (fuga delle piastrelle o nastro adesivo), <b>tallone contro punta</b>. Sempre lo stesso piede davanti: <span class="piedeSel" id="piedeSel"><button data-p="destro">destro</button><button data-p="sinistro">sinistro</button></span></li>
+      <li>Telefono <b>appoggiato al centro del petto</b>, con due mani.</li>
+      <li><b>30 secondi a occhi aperti</b>, guardando un punto sul muro. Poi <b>30 secondi a occhi chiusi</b>.</li>
+      <li><b>Se apri gli occhi o muovi un piede, tocca lo schermo</b>: salviamo i secondi che hai tenuto. Non è un errore, è una misura.</li>
     </ol>
-    <p class="k avviso" style="margin:0"><b>Sicurezza:</b> se ti senti perdere l'equilibrio apri gli occhi e appoggiati. Non fare il test se hai capogiri.</p>
-    <p class="k" style="margin:0"><b>Sempre uguale:</b> senza scarpe, su un pavimento rigido, sempre con lo stesso telefono. Alza il volume per sentire la voce.</p>
+    <p class="note" style="margin:0">Una voce e dei suoni ti guidano: alza il volume. Fai il test sempre allo stesso modo e con lo stesso telefono.</p>
     <div id="errore" class="k avviso" hidden></div>
     <p class="note" id="stato" style="margin:0" aria-live="polite"></p>
     <div class="row"><button class="b1" id="go">Inizia il test</button><button class="b2" id="vediStorico">Storico</button></div>
-    <p class="note">Prototipo per la sperimentazione in studio, basato sul test di Romberg. Usa il sensore di movimento del telefono; i dati restano solo su questo telefono.</p>
+    <p class="note">Prototipo per la sperimentazione in studio, basato sul test di Romberg. È uno strumento per seguire il tuo benessere, non una visita medica e non serve a diagnosticare problemi di equilibrio: se noti difficoltà nuove o che peggiorano, parlane con il tuo medico. Usa il sensore di movimento del telefono; i dati restano solo su questo telefono.</p>
   </div>
 </div>
 
@@ -148,7 +150,7 @@ function onMotion(e) {
   const t = performance.now(); campioni.push({ t, x: v.x, y: v.y, z: v.z, fase, conG: !a });
   if (fase === 'chiusi' && a && t - tChiusi > 1000 && Math.hypot(a.x, a.z) > PIEDE) cedi();
 }
-$('vTest').addEventListener('pointerdown', e => { if (e.target.id !== 'stop' && fase === 'chiusi') cedi(); });
+$('vTest').addEventListener('pointerdown', e => { if (e.target.id === 'stop') return; if (fase === 'cambio') { tChiusi = performance.now(); fase = 'chiusi'; } if (fase === 'chiusi') cedi(); });
 function cedi() {  // movimento brusco o tocco sullo schermo a occhi chiusi: ha perso l'equilibrio
   if (fase !== 'chiusi') return;
   ceduto = (performance.now() - tChiusi) / 1000; corsa++;
@@ -296,7 +298,8 @@ function fine() {
     '<p class="note" style="margin:0">Scala da 0 a 100: più alto = più stabile' + (B ? ', la lineetta è il tuo solito' : '') + '. Valori di riferimento in fase di taratura.</p>';
   $('graf').innerHTML = grafico(A, C);
   let t;
-  if (!C) t = '<b>A occhi chiusi hai tenuto ' + tenuta + ' secondi su 30.</b> Il punteggio conta la parte a occhi aperti; i secondi tenuti sono salvati e si confrontano con le tue prossime prove.';
+  if (!C && tenuta < 1) t = '<b>Hai fatto solo la parte a occhi aperti</b>: il punteggio conta quella.';
+  else if (!C) t = '<b>A occhi chiusi hai tenuto ' + tenuta + ' secondi su 30.</b> Il punteggio conta la parte a occhi aperti; i secondi tenuti sono salvati e si confrontano con le tue prossime prove.';
   else if (A.mosso || C.mosso) t = '<b>Durante il test c\'è stato un movimento brusco</b> (un passo o il telefono spostato): il risultato è poco affidabile, conviene ripeterlo.';
   else if (C.rms / A.rms > 2.5) t = '<b>Senza la vista oscilli molto di più</b>: l\'equilibrio si appoggia molto agli occhi. Può succedere con stanchezza o poco sonno.';
   else if (P.totale < 40) t = '<b>Oscillazione alta</b>: profilo compatibile con stanchezza o tensione.';
