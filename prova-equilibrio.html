@@ -226,8 +226,8 @@ async function avvia() {
     fase = 'aperti'; $('vTest').className = 'aperti'; bip(); parla('Occhi aperti. Guarda un punto sul muro.');
     $('fase').innerHTML = 'Occhi aperti<small>guarda un punto sul muro, non lo schermo</small>';
     conta(FASE, () => {
-      fase = 'cambio'; $('vTest').className = 'cambio'; bip(520, 400); parla('Chiudi gli occhi.');
-      $('fase').innerHTML = 'Chiudi gli occhi<small>resta fermo</small>';
+      fase = 'cambio'; $('vTest').className = 'cambio'; bip(520, 400); parla('Chiudi gli occhi. Se perdi l\'equilibrio, aprili pure.');
+      $('fase').innerHTML = 'Chiudi gli occhi<small>se perdi l\'equilibrio apri gli occhi: conta solo la prima parte</small>';
       conta(CAMBIO, () => {
         fase = 'chiusi'; tChiusi = performance.now(); $('vTest').className = 'chiusi'; $('fase').innerHTML = 'Occhi chiusi<small>ti avviso io quando finisce</small>';
         conta(FASE, () => chiudiProva('Prova finita. Apri gli occhi.', 'Prova finita<small>apri gli occhi</small>'));
@@ -256,7 +256,7 @@ function analizzaFase(nome) {
 const lin = (x, buono, scarso) => Math.max(0, Math.min(100, (x - scarso) / (buono - scarso) * 100));
 function punteggi(A, C) {  // valori di riferimento provvisori, da tarare con i dati dello studio
   const valuta = C && A.rms >= RUMORE && C.rms >= RUMORE;
-  const p = { aperti: lin(A.rms, 0.06, 0.35), chiusi: C ? lin(C.rms, 0.08, 0.6) : null, romberg: valuta ? lin(C.rms / A.rms, 1.2, 3) : null };  // provvisorie per il tandem
+  const p = { aperti: lin(A.rms, 0.05, 0.22), chiusi: C ? lin(C.rms, 0.10, 0.45) : null, romberg: valuta ? lin(C.rms / A.rms, 1.2, 3) : null };  // tandem: tarate sulla prima prova vera, da rivedere con altre prove
   for (const k in p) if (p[k] != null) p[k] = Math.round(p[k]);
   p.totale = Math.round(!C ? p.aperti : valuta ? p.aperti * 0.4 + p.chiusi * 0.5 + p.romberg * 0.1 : (p.aperti * 0.4 + p.chiusi * 0.5) / 0.9); return p;
 }
