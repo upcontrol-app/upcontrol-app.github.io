@@ -35,14 +35,14 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}button:disa
 <div class="wrap" id="vIntro">
   <div class="hd"><h1>Equilibrio</h1><small>prototipo · Romberg in tandem · circa 1 minuto e mezzo</small></div>
   <div class="grid">
-    <div class="demo" aria-hidden="true"><div class="dfig"><svg viewBox="0 0 120 200" id="omino"></svg><svg viewBox="0 0 140 210" id="piedi"></svg></div><div class="demoTxt" id="demoTxt"></div></div>
+    <div class="demo" aria-hidden="true"><div class="dfig"><svg viewBox="0 0 120 200" id="omino"></svg><svg viewBox="0 0 156 210" id="piedi"></svg></div><div class="demoTxt" id="demoTxt"></div></div>
     <ol class="steps">
       <li>Togli le scarpe, su un <b>pavimento rigido</b> (niente tappeti), vicino a un muro o a una sedia.</li>
       <li><b>Piedi in fila</b>: un piede davanti all'altro, il <b>tallone attaccato alla punta</b> dell'altro, tutti e due sopra una <b>riga del pavimento</b> (la fuga delle piastrelle o un pezzo di nastro adesivo).</li>
       <li>Metti davanti <b>sempre lo stesso piede</b>: <span class="piedeSel" id="piedeSel"><button data-p="destro">destro</button><button data-p="sinistro">sinistro</button></span></li>
       <li>Tieni il telefono <b>appoggiato al centro del petto</b> con tutte e due le mani, lo schermo verso di te.</li>
       <li>Hai 10 secondi per metterti in posizione, poi <b>30 secondi a occhi aperti</b>: guarda un punto fisso <b>sul muro</b>, non lo schermo.</li>
-      <li>Al suono e alla voce, <b>chiudi gli occhi</b> per altri 30 secondi.</li>
+      <li>Al suono e alla voce, <b>chiudi gli occhi</b> per altri 30 secondi. Se perdi l'equilibrio non è un problema: il test se ne accorge, si ferma e conta solo la parte a occhi aperti.</li>
       <li>Al suono finale apri gli occhi. Resta <b>fermo e rilassato</b> per tutto il tempo, senza parlare.</li>
     </ol>
     <p class="k avviso" style="margin:0"><b>Sicurezza:</b> se ti senti perdere l'equilibrio apri gli occhi e appoggiati. Non fare il test se hai capogiri.</p>
@@ -136,7 +136,7 @@ let voci = [];
 function parla(t) { try { const u = new SpeechSynthesisUtterance(t); u.lang = 'it-IT'; u.rate = 0.95; voci.push(u); if (voci.length > 6) voci.shift(); speechSynthesis.speak(u); } catch (e) {} }
 
 // ---------- sensore ----------
-let corsa = 0, avviando = false;
+let corsa = 0, avviando = false, ceduto = null, tChiusi = 0;  // ceduto = secondi tenuti a occhi chiusi prima di perdere l'equilibrio
 let piede = 'destro';
 function piedeUI() { for (const b of $('piedeSel').children) b.setAttribute('aria-pressed', b.dataset.p === piede); }
 let campioni = [], fase = 'idle', timers = [], tFase = 0, sim = false, simT = 0;
@@ -144,7 +144,17 @@ const T = (fn, ms) => timers.push(setTimeout(fn, ms));
 function onMotion(e) {
   const a = e.acceleration && e.acceleration.x != null ? e.acceleration : null, g = e.accelerationIncludingGravity;
   const v = a || g; if (!v || v.x == null) return;
-  campioni.push({ t: performance.now(), x: v.x, y: v.y, z: v.z, fase, conG: !a });
+  const t = performance.now(); campioni.push({ t, x: v.x, y: v.y, z: v.z, fase, conG: !a });
+  if (fase === 'chiusi' && a && t - tChiusi > 1000 && Math.hypot(a.x, a.z) > MOSSO) cedi();
+}
+function cedi() {  // movimento brusco a occhi chiusi: ha perso l'equilibrio
+  if (fase !== 'chiusi') return;
+  ceduto = (performance.now() - tChiusi) / 1000; corsa++;
+  chiudiProva('Apri gli occhi.', 'Apri gli occhi<small>hai tenuto ' + Math.floor(ceduto) + ' secondi a occhi chiusi</small>');
+}
+function chiudiProva(voce, testo) {
+  fase = 'fine'; lascia(); bip(990, 250); T(() => bip(990, 250), 350); T(() => bip(1320, 500), 700); parla(voce);
+  $('fase').innerHTML = testo; $('vTest').className = 'aperti'; window.removeEventListener('devicemotion', onMotion); T(fine, 1200);
 }
 const stato = t => { $('stato').textContent = t; };
 function permesso() {  // su iPhone va chiesto subito, dentro il tocco, senza attese prima
@@ -198,7 +208,7 @@ async function avvia() {
   const mio = ++corsa; avviando = true; $('go').disabled = true;
   const fermo = () => { avviando = false; $('go').disabled = false; };
   const richiesta = sim ? Promise.resolve('ok') : permesso();  // prima di tutto, ancora dentro il tocco
-  sblocca(); tieniAcceso(); interrotto = false;
+  sblocca(); tieniAcceso(); interrotto = false; ceduto = null;
   $('errore').hidden = true; campioni = []; timers.forEach(clearTimeout); timers = [];
   if (!sim) {
     const p = await richiesta; if (mio !== corsa) return; if (p !== 'ok') { stato(''); fermo(); errore(p); return; }
@@ -219,8 +229,8 @@ async function avvia() {
       fase = 'cambio'; $('vTest').className = 'cambio'; bip(520, 400); parla('Chiudi gli occhi.');
       $('fase').innerHTML = 'Chiudi gli occhi<small>resta fermo</small>';
       conta(CAMBIO, () => {
-        fase = 'chiusi'; $('vTest').className = 'chiusi'; $('fase').innerHTML = 'Occhi chiusi<small>ti avviso io quando finisce</small>';
-        conta(FASE, () => { fase = 'fine'; lascia(); bip(990, 250); T(() => bip(990, 250), 350); T(() => bip(1320, 500), 700); parla('Prova finita. Apri gli occhi.'); $('fase').innerHTML = 'Prova finita<small>apri gli occhi</small>'; $('vTest').className = 'aperti'; window.removeEventListener('devicemotion', onMotion); T(fine, 900); });
+        fase = 'chiusi'; tChiusi = performance.now(); $('vTest').className = 'chiusi'; $('fase').innerHTML = 'Occhi chiusi<small>ti avviso io quando finisce</small>';
+        conta(FASE, () => chiudiProva('Prova finita. Apri gli occhi.', 'Prova finita<small>apri gli occhi</small>'));
       });
     });
   });
@@ -245,37 +255,37 @@ function analizzaFase(nome) {
 }
 const lin = (x, buono, scarso) => Math.max(0, Math.min(100, (x - scarso) / (buono - scarso) * 100));
 function punteggi(A, C) {  // valori di riferimento provvisori, da tarare con i dati dello studio
-  const valuta = A.rms >= RUMORE && C.rms >= RUMORE;
-  const p = { aperti: lin(A.rms, 0.06, 0.35), chiusi: lin(C.rms, 0.08, 0.6), romberg: valuta ? lin(C.rms / A.rms, 1.2, 3) : null };  // provvisorie per il tandem
+  const valuta = C && A.rms >= RUMORE && C.rms >= RUMORE;
+  const p = { aperti: lin(A.rms, 0.06, 0.35), chiusi: C ? lin(C.rms, 0.08, 0.6) : null, romberg: valuta ? lin(C.rms / A.rms, 1.2, 3) : null };  // provvisorie per il tandem
   for (const k in p) if (p[k] != null) p[k] = Math.round(p[k]);
-  p.totale = Math.round(valuta ? p.aperti * 0.4 + p.chiusi * 0.5 + p.romberg * 0.1 : (p.aperti * 0.4 + p.chiusi * 0.5) / 0.9); return p;
+  p.totale = Math.round(!C ? p.aperti : valuta ? p.aperti * 0.4 + p.chiusi * 0.5 + p.romberg * 0.1 : (p.aperti * 0.4 + p.chiusi * 0.5) / 0.9); return p;
 }
-const NOMI = [['aperti', 'Occhi aperti', s => 'oscillazione ' + f(s.A.rms * 100) + ' cm/s²'], ['chiusi', 'Occhi chiusi', s => 'oscillazione ' + f(s.C.rms * 100) + ' cm/s²'], ['romberg', 'Senza la vista', s => s.A.rms >= RUMORE && s.C.rms >= RUMORE ? 'aumento ×' + f(s.C.rms / s.A.rms, 1) : 'non valutabile: oscillazione troppo bassa']];
+const NOMI = [['aperti', 'Occhi aperti', s => 'oscillazione ' + f(s.A.rms * 100) + ' cm/s²'], ['chiusi', 'Occhi chiusi', s => s.C ? 'oscillazione ' + f(s.C.rms * 100) + ' cm/s²' : 'equilibrio perso dopo ' + Math.floor(s.ceduto) + ' s: non conta'], ['romberg', 'Senza la vista', s => !s.C ? 'non valutabile' : s.A.rms >= RUMORE && s.C.rms >= RUMORE ? 'aumento ×' + f(s.C.rms / s.A.rms, 1) : 'non valutabile: oscillazione troppo bassa']];
 const fascia = x => x >= 75 ? 'ottimo' : x >= 55 ? 'buono' : x >= 40 ? 'nella media' : 'basso';
 function standard() {
   const st = (L('eq_sessioni') || []).filter(s => s.dev === DEV && s.posizione === 'tandem' && s.piede === piede); if (st.length < 5) return null;
-  const b = st.slice(2, 8), o = {}; for (const k of ['totale', 'aperti', 'chiusi', 'romberg']) { const v = b.map(s => s.punti[k]).filter(x => x != null); o[k] = v.length ? med(v) : null; } o._ch = med(b.map(s => s.sum.C.rms)); return o;
+  const b = st.slice(2, 8), o = {}; for (const k of ['totale', 'aperti', 'chiusi', 'romberg']) { const v = b.map(s => s.punti[k]).filter(x => x != null); o[k] = v.length ? med(v) : null; } const ch = b.filter(s => s.sum.C).map(s => s.sum.C.rms); o._ch = ch.length ? med(ch) : null; return o;
 }
 function grafico(A, C) {
-  const W = 340, H = 120, P = 10, all = A.perSec.concat(C.perSec), mx = Math.max(0.2, ...all) * 1.1, n = all.length, x = i => P + i / Math.max(1, n - 1) * (W - 2 * P), y = v => H - 18 - v / mx * (H - 30);
+  const W = 340, H = 120, P = 10, Cs = C ? C.perSec : [], all = A.perSec.concat(Cs), mx = Math.max(0.2, ...all) * 1.1, n = all.length, x = i => P + i / Math.max(1, n - 1) * (W - 2 * P), y = v => H - 18 - v / mx * (H - 30);
   const linea = (arr, off, col) => { const pts = arr.map((v, i) => x(i + off).toFixed(1) + ',' + y(v).toFixed(1)); return '<polygon fill="' + col + '" opacity=".14" points="' + x(off).toFixed(1) + ',' + (H - 18) + ' ' + pts.join(' ') + ' ' + x(off + arr.length - 1).toFixed(1) + ',' + (H - 18) + '"/><polyline fill="none" stroke="' + col + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="' + pts.join(' ') + '"/>'; };
   const mid = x(A.perSec.length - 0.5);
   return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Oscillazione secondo per secondo"><line x1="' + mid + '" x2="' + mid + '" y1="6" y2="' + (H - 18) + '" stroke="currentColor" stroke-dasharray="3 4" opacity=".4"/>' +
-    linea(A.perSec, 0, '#1d9e55') + linea(C.perSec, A.perSec.length, '#e0200b') +
-    '<text x="' + P + '" y="' + (H - 3) + '" font-size="11" fill="#1d9e55" font-weight="700">occhi aperti</text><text x="' + (W - P) + '" y="' + (H - 3) + '" font-size="11" fill="#e0200b" font-weight="700" text-anchor="end">occhi chiusi</text></svg>';
+    linea(A.perSec, 0, '#1d9e55') + (Cs.length ? linea(Cs, A.perSec.length, '#e0200b') : '') +
+    '<text x="' + P + '" y="' + (H - 3) + '" font-size="11" fill="#1d9e55" font-weight="700">occhi aperti</text><text x="' + (W - P) + '" y="' + (H - 3) + '" font-size="11" fill="#e0200b" font-weight="700" text-anchor="end">' + (C ? 'occhi chiusi' : 'occhi chiusi: equilibrio perso') + '</text></svg>';
 }
 let sess = null;
 function fine() {
-  const A = analizzaFase('aperti'), C = analizzaFase('chiusi');
+  const A = analizzaFase('aperti'), C = ceduto != null ? null : analizzaFase('chiusi');
   show('vRes'); $('simAvv').hidden = !sim;
   if (interrotto) { $('score').innerHTML = '<b>Lo schermo si è spento durante il test</b>, quindi il sensore si è fermato e il risultato non vale. Riprova. Se succede ancora: Impostazioni › Schermo e luminosità › Blocco automatico, metti almeno 2 minuti.'; sess = null; $('salva').disabled = true; return; }
-  if (!A || !C) { $('score').innerHTML = '<b>Dati insufficienti dal sensore.</b> Riprova tenendo lo schermo acceso per tutto il test.'; sess = null; return; }
-  if (!sim && A.rms < RUMORE && C.rms < RUMORE) {
-    $('score').innerHTML = '<b>Il telefono sembra fermo</b> (oscillazione ' + f(A.rms * 100, 1) + ' e ' + f(C.rms * 100, 1) + ' cm/s², come un telefono appoggiato sul tavolo). Una persona in piedi oscilla sempre di più. Era appoggiato al petto? Ripeti la prova.';
+  if (!A || (!C && ceduto == null)) { $('score').innerHTML = '<b>Dati insufficienti dal sensore.</b> Riprova tenendo lo schermo acceso per tutto il test.'; sess = null; return; }
+  if (!sim && A.rms < RUMORE && (!C || C.rms < RUMORE)) {
+    $('score').innerHTML = '<b>Il telefono sembra fermo</b> (oscillazione ' + f(A.rms * 100, 1) + (C ? ' e ' + f(C.rms * 100, 1) : '') + ' cm/s², come un telefono appoggiato sul tavolo). Una persona in piedi oscilla sempre di più. Era appoggiato al petto? Ripeti la prova.';
     $('graf').innerHTML = ''; $('lettura').innerHTML = ''; $('tab').innerHTML = ''; sess = null; $('salva').disabled = true; $('salva').textContent = 'Prova non valida, non si salva'; return;
   }
-  const sum = { A, C }, P = punteggi(A, C), B = standard();
-  sess = { quando: Date.now(), dev: DEV, sim, posizione: 'tandem', piede, sum: { hz: Math.round(A.hz), A: pulisci(A), C: pulisci(C), romberg: C.rms / A.rms }, punti: P };
+  const sum = { A, C, ceduto }, P = punteggi(A, C), B = standard();
+  sess = { quando: Date.now(), dev: DEV, sim, posizione: 'tandem', piede, sum: { hz: Math.round(A.hz), A: pulisci(A), C: C ? pulisci(C) : null, romberg: C ? C.rms / A.rms : null, ceduto }, punti: P };
   $('rData').textContent = new Date().toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' });
   const dd = k => { if (!B) return ''; const d = P[k] - B[k]; return '<em class="' + (Math.abs(d) < 5 ? '' : d > 0 ? 'dn' : 'up') + '">' + (Math.abs(d) < 5 ? 'come il solito' : (d > 0 ? '+' : '') + Math.round(d) + ' sul solito') + '</em>'; };
   $('score').innerHTML = '<div class="tot"><b>' + P.totale + '</b><div>Equilibrio: ' + fascia(P.totale) + '<small>' + (B ? 'rispetto al tuo standard' : 'il tuo standard è pronto dopo 5 test') + '</small></div></div>' +
@@ -283,15 +293,16 @@ function fine() {
     '<p class="note" style="margin:0">Scala da 0 a 100: più alto = più stabile' + (B ? ', la lineetta è il tuo solito' : '') + '. Valori di riferimento in fase di taratura.</p>';
   $('graf').innerHTML = grafico(A, C);
   let t;
-  if (A.mosso || C.mosso) t = '<b>Durante il test c\'è stato un movimento brusco</b> (un passo o il telefono spostato): il risultato è poco affidabile, conviene ripeterlo.';
+  if (!C) t = '<b>A occhi chiusi hai perso l\'equilibrio dopo ' + Math.floor(ceduto) + ' secondi</b>: il punteggio conta solo la parte a occhi aperti. I secondi tenuti restano salvati: sono anche loro un dato utile.';
+  else if (A.mosso || C.mosso) t = '<b>Durante il test c\'è stato un movimento brusco</b> (un passo o il telefono spostato): il risultato è poco affidabile, conviene ripeterlo.';
   else if (C.rms / A.rms > 2.5) t = '<b>Senza la vista oscilli molto di più</b>: l\'equilibrio si appoggia molto agli occhi. Può succedere con stanchezza o poco sonno.';
   else if (P.totale < 40) t = '<b>Oscillazione alta</b>: profilo compatibile con stanchezza o tensione.';
   else t = '<b>Equilibrio stabile, a occhi aperti e chiusi.</b>';
-  if (B && !(A.mosso || C.mosso)) { const d = (C.rms - B._ch) / B._ch; if (d > 0.3) t += ' A occhi chiusi oscilli più del tuo solito.'; if (d < -0.3) t += ' A occhi chiusi oscilli meno del tuo solito.'; }
+  if (B && C && B._ch && !(A.mosso || C.mosso)) { const d = (C.rms - B._ch) / B._ch; if (d > 0.3) t += ' A occhi chiusi oscilli più del tuo solito.'; if (d < -0.3) t += ' A occhi chiusi oscilli meno del tuo solito.'; }
   $('lettura').innerHTML = t + '<br><span class="note">Ipotesi di lavoro da verificare con la sperimentazione: non è ancora una valutazione.</span>';
   $('tab').innerHTML = '<tr><th>Misura</th><th>Occhi aperti</th><th>Occhi chiusi</th></tr>' + [['Oscillazione totale (RMS)', 'rms'], ['Destra-sinistra (RMS)', 'ml'], ['Avanti-indietro (RMS)', 'ap'], ['Scatti (jerk)', 'jerk'], ['Percorso al secondo', 'path'], ['Picco', 'picco']]
-    .map(r => '<tr><td>' + r[0] + '</td><td>' + f(A[r[1]] * 100) + '</td><td>' + f(C[r[1]] * 100) + '</td></tr>').join('') +
-    '<tr><td colspan="3" style="text-align:left;white-space:normal"><b>Rapporto chiusi/aperti (Romberg): ' + f(C.rms / A.rms, 2) + '</b><br>Campioni al secondo: ' + f(A.hz) + ' Hz<br><span class="note">Valori in cm/s² (accelerazione al petto). Scartati i primi 5 secondi a occhi aperti e i primi 2 a occhi chiusi.</span></td></tr>';
+    .map(r => '<tr><td>' + r[0] + '</td><td>' + f(A[r[1]] * 100) + '</td><td>' + (C ? f(C[r[1]] * 100) : '–') + '</td></tr>').join('') +
+    '<tr><td colspan="3" style="text-align:left;white-space:normal"><b>' + (C ? 'Rapporto chiusi/aperti (Romberg): ' + f(C.rms / A.rms, 2) : 'Occhi chiusi: equilibrio perso dopo ' + f(ceduto, 1) + ' s') + '</b><br>Campioni al secondo: ' + f(A.hz) + ' Hz<br><span class="note">Valori in cm/s² (accelerazione al petto). Scartati i primi 5 secondi a occhi aperti e i primi 2 a occhi chiusi.</span></td></tr>';
   $('salva').disabled = sim; $('salva').textContent = sim ? 'In simulazione non si salva' : 'Salva la sessione';
 }
 const pulisci = o => ({ rms: o.rms, ml: o.ml, ap: o.ap, jerk: o.jerk, path: o.path, picco: o.picco, mosso: o.mosso, perSec: o.perSec.map(v => Math.round(v * 1000) / 1000) });
@@ -304,29 +315,36 @@ function storico() {
   show('vSto'); const st = L('eq_sessioni') || [];
   $('nSess').textContent = st.length + (st.length === 1 ? ' sessione' : ' sessioni');
   $('tabSto').innerHTML = '<tr><th>Data</th><th>Posizione</th><th>Totale</th><th>Aperti</th><th>Chiusi</th><th>Rapporto</th><th>Energia</th><th>Tensione</th><th>Sonno</th></tr>' +
-    (st.slice().reverse().map(s => '<tr><td>' + new Date(s.quando).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + '</td><td>' + (s.posizione === 'tandem' ? 'tandem ' + (s.piede || '') : 'piedi uniti') + '</td><td><b>' + s.punti.totale + '</b></td><td>' + f(s.sum.A.rms * 100) + '</td><td>' + f(s.sum.C.rms * 100) + '</td><td>' + f(s.sum.romberg, 2) + '</td><td>' + s.energia + '</td><td>' + s.tensione + '</td><td>' + s.kss + '</td></tr>').join('') || '<tr><td>Nessuna sessione salvata.</td></tr>');
+    (st.slice().reverse().map(s => '<tr><td>' + new Date(s.quando).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + '</td><td>' + (s.posizione === 'tandem' ? 'tandem ' + (s.piede || '') : 'piedi uniti') + '</td><td><b>' + s.punti.totale + '</b></td><td>' + f(s.sum.A.rms * 100) + '</td><td>' + (s.sum.C ? f(s.sum.C.rms * 100) : 'perso a ' + Math.floor(s.sum.ceduto) + ' s') + '</td><td>' + (s.sum.romberg == null ? '–' : f(s.sum.romberg, 2)) + '</td><td>' + s.energia + '</td><td>' + s.tensione + '</td><td>' + s.kss + '</td></tr>').join('') || '<tr><td>Nessuna sessione salvata.</td></tr>');
 }
 $('vediStorico').onclick = storico; $('vai').onclick = storico; $('torna').onclick = () => { show('vIntro'); requestAnimationFrame(demo); };
 $('ancora').onclick = () => { show('vIntro'); requestAnimationFrame(demo); };
 $('copia').onclick = async () => {
   const st = (L('eq_sessioni') || []).map(s => ({ quando: new Date(s.quando).toISOString(), dev: s.dev, posizione: s.posizione || 'piedi uniti', piede: s.piede || '', energia: s.energia, tensione: s.tensione, kss: s.kss, hz: s.sum.hz, romberg: s.sum.romberg,
-    aperti_rms: s.sum.A.rms, aperti_ml: s.sum.A.ml, aperti_ap: s.sum.A.ap, aperti_jerk: s.sum.A.jerk, chiusi_rms: s.sum.C.rms, chiusi_ml: s.sum.C.ml, chiusi_ap: s.sum.C.ap, chiusi_jerk: s.sum.C.jerk, mosso: s.sum.A.mosso || s.sum.C.mosso, ...s.punti }));
+    aperti_rms: s.sum.A.rms, aperti_ml: s.sum.A.ml, aperti_ap: s.sum.A.ap, aperti_jerk: s.sum.A.jerk, chiusi_rms: s.sum.C && s.sum.C.rms, chiusi_ml: s.sum.C && s.sum.C.ml, chiusi_ap: s.sum.C && s.sum.C.ap, chiusi_jerk: s.sum.C && s.sum.C.jerk, chiusi_ceduto_dopo_s: s.sum.ceduto == null ? null : s.sum.ceduto, mosso: s.sum.A.mosso || !!(s.sum.C && s.sum.C.mosso), ...s.punti }));
   const txt = JSON.stringify(st); $('out').hidden = false; $('out').textContent = txt;
   try { await navigator.clipboard.writeText(txt); $('copia').textContent = 'Copiato ✓'; } catch (e) { $('copia').textContent = 'Seleziona il testo qui sotto e copialo'; }
 };
 for (const b of $('piedeSel').children) b.onclick = () => { piede = b.dataset.p; S('eq_piede', piede); piedeUI(); };
 if (L('eq_piede')) piede = L('eq_piede'); piedeUI();
-window.__simula = () => { sim = true; avvia(); };  // per le prove automatiche
+window.__simula = () => { sim = true; avvia(); };
+window.__cedi = cedi;  // per le prove automatiche  // per le prove automatiche
 
 // ---------- figura di istruzione: oscilla poco a occhi aperti, di più a occhi chiusi ----------
 const PIEDI = (p) => {
-  const pianta = (x, y, flip) => '<g transform="translate(' + x + ' ' + y + ') scale(' + (flip ? -1.15 : 1.15) + ' 1)"><path d="M0 -38 C13 -38 17 -20 14 0 C12 22 9 37 0 39 C-9 37 -13 22 -13 0 C-15 -21 -12 -38 0 -38 Z" fill="#f2c3a0" stroke="#c98f6b" stroke-width="2"/>' +
-    '<circle cx="-6" cy="-42" r="4.2" fill="#f2c3a0" stroke="#c98f6b" stroke-width="1.5"/><circle cx="2" cy="-44.5" r="3.8" fill="#f2c3a0" stroke="#c98f6b" stroke-width="1.5"/><circle cx="9" cy="-42" r="3.3" fill="#f2c3a0" stroke="#c98f6b" stroke-width="1.5"/></g>';
+  // pianta del piede destro vista dall'alto (dita in su); il sinistro è lo specchio
+  const pianta = (x, y, destro) => '<g transform="translate(' + x + ' ' + y + ') scale(' + (destro ? 0.85 : -0.85) + ' 0.85)">' +
+    '<path d="M0 48 C-11 48 -15 38 -14 26 C-13 14 -8 6 -9 -6 C-10 -18 -15 -26 -14 -34 C-13 -42 -6 -46 2 -46 C10 -46 16 -40 16 -30 C16 -18 12 -8 12 4 C12 16 14 28 12 38 C10 46 6 48 0 48 Z" fill="#f2c3a0" stroke="#b97f5c" stroke-width="2.4"/>' +
+    '<ellipse cx="-7" cy="-55" rx="6.5" ry="8" fill="#f2c3a0" stroke="#b97f5c" stroke-width="2"/>' +
+    '<circle cx="2.5" cy="-56" r="4.4" fill="#f2c3a0" stroke="#b97f5c" stroke-width="2"/><circle cx="9" cy="-53" r="4" fill="#f2c3a0" stroke="#b97f5c" stroke-width="2"/>' +
+    '<circle cx="14.5" cy="-48.5" r="3.5" fill="#f2c3a0" stroke="#b97f5c" stroke-width="2"/><circle cx="18" cy="-42.5" r="3" fill="#f2c3a0" stroke="#b97f5c" stroke-width="2"/>' +
+    '<path d="M-6 -2 C-4 10 -5 20 -8 30" fill="none" stroke="#d9a07c" stroke-width="2" stroke-linecap="round"/></g>';
   const dav = p === 'destro';
-  return '<line x1="38" y1="22" x2="38" y2="206" stroke="#151515" stroke-width="2.5" stroke-dasharray="6 5" opacity=".45"/>' +
-    pianta(38, 72, !dav) + pianta(38, 158, dav) +
-    '<path d="M58 113 H66" stroke="#e0200b" stroke-width="2.5" stroke-linecap="round"/><text x="70" y="110" font-size="11" font-weight="700" fill="#e0200b">tallone</text><text x="70" y="123" font-size="11" font-weight="700" fill="#e0200b">contro punta</text>' +
-    '<text x="62" y="62" font-size="12" font-weight="700" fill="#151515">' + p + '</text><text x="62" y="76" font-size="12" font-weight="700" fill="#151515">davanti</text>';
+  return '<line x1="40" y1="2" x2="40" y2="208" stroke="#151515" stroke-width="2.5" stroke-dasharray="6 5" opacity=".4"/>' +
+    pianta(40, 58, dav) + pianta(40, 151, !dav) +
+    '<path d="M62 103 H70" stroke="#e0200b" stroke-width="2.5" stroke-linecap="round"/><text x="74" y="100" font-size="11" font-weight="700" fill="#e0200b">tallone</text><text x="74" y="113" font-size="11" font-weight="700" fill="#e0200b">contro punta</text>' +
+    '<text x="66" y="50" font-size="12" font-weight="700" fill="#151515">' + p + '</text><text x="66" y="64" font-size="12" font-weight="700" fill="#151515">davanti</text>' +
+    '<text x="66" y="160" font-size="11" fill="#6d6862">' + (dav ? 'sinistro' : 'destro') + '</text><text x="66" y="173" font-size="11" fill="#6d6862">dietro</text>';
 };
 const FIGURA = (ang, chiusi) => {
   const occhi = chiusi ? '<path d="M52 31q3 2.5 6 0M62 31q3 2.5 6 0" fill="none" stroke="#3a2a20" stroke-width="2" stroke-linecap="round"/>' : '<circle cx="55" cy="31" r="2.2" fill="#3a2a20"/><circle cx="65" cy="31" r="2.2" fill="#3a2a20"/>';
