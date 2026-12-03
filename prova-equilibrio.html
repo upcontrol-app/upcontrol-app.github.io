@@ -134,6 +134,7 @@ let voci = [];
 function parla(t) { try { const u = new SpeechSynthesisUtterance(t); u.lang = 'it-IT'; u.rate = 0.95; voci.push(u); if (voci.length > 6) voci.shift(); speechSynthesis.speak(u); } catch (e) {} }
 
 // ---------- sensore ----------
+let corsa = 0, avviando = false;
 let campioni = [], fase = 'idle', timers = [], tFase = 0, sim = false, simT = 0;
 const T = (fn, ms) => timers.push(setTimeout(fn, ms));
 function onMotion(e) {
@@ -180,27 +181,30 @@ function finto() {  // dati inventati per la simulazione: più oscillazione a oc
 
 // ---------- svolgimento ----------
 function conta(sec, poi) {
-  tFase = performance.now();
+  tFase = performance.now(); const mia = corsa;
   const giro = () => {
-    if (fase === 'idle') return; const rest = Math.max(0, sec - (performance.now() - tFase) / 1000);
+    if (fase === 'idle' || mia !== corsa) return; const rest = Math.max(0, sec - (performance.now() - tFase) / 1000);
     $('sec').textContent = Math.ceil(rest); $('arc').style.strokeDashoffset = (276.5 * rest / sec).toFixed(1);
     if (rest <= 0) { poi(); return; } T(giro, 100);
   };
   giro();
 }
 async function avvia() {
+  if (avviando || ['prep', 'aperti', 'cambio', 'chiusi'].includes(fase)) return;
+  const mio = ++corsa; avviando = true; $('go').disabled = true;
+  const fermo = () => { avviando = false; $('go').disabled = false; };
   const richiesta = sim ? Promise.resolve('ok') : permesso();  // prima di tutto, ancora dentro il tocco
   sblocca(); tieniAcceso(); interrotto = false;
   $('errore').hidden = true; campioni = []; timers.forEach(clearTimeout); timers = [];
   if (!sim) {
-    const p = await richiesta; if (p !== 'ok') { stato(''); errore(p); return; }
+    const p = await richiesta; if (mio !== corsa) return; if (p !== 'ok') { stato(''); fermo(); errore(p); return; }
     stato('Permesso ok, controllo il sensore…');
     window.addEventListener('devicemotion', onMotion);
-    await new Promise(r => setTimeout(r, 1500));
-    if (!campioni.length) { window.removeEventListener('devicemotion', onMotion); stato(''); errore('assente'); return; }
+    await new Promise(r => setTimeout(r, 1500)); if (mio !== corsa) return;
+    if (!campioni.length) { window.removeEventListener('devicemotion', onMotion); stato(''); fermo(); errore('assente'); return; }
     stato(''); campioni = [];
   }
-  bip(660, 120); show('vTest');
+  fermo(); bip(660, 120); show('vTest');
   fase = 'prep'; $('vTest').className = ''; if (sim) { simT = 0; finto(); }
   $('fase').innerHTML = 'Mettiti in posizione<small>piedi uniti, telefono sul petto</small>';
   parla('Mettiti in posizione.');
@@ -218,7 +222,7 @@ async function avvia() {
   });
 }
 $('go').onclick = () => { sim = false; avvia(); };
-$('stop').onclick = () => { fase = 'idle'; lascia(); timers.forEach(clearTimeout); timers = []; window.removeEventListener('devicemotion', onMotion); try { speechSynthesis.cancel(); } catch (e) {} show('vIntro'); requestAnimationFrame(demo); };
+$('stop').onclick = () => { corsa++; avviando = false; $('go').disabled = false; fase = 'idle'; lascia(); timers.forEach(clearTimeout); timers = []; window.removeEventListener('devicemotion', onMotion); try { speechSynthesis.cancel(); } catch (e) {} show('vIntro'); requestAnimationFrame(demo); };
 
 // ---------- analisi ----------
 // oscillazione orizzontale: con il telefono verticale sul petto, x = destra-sinistra, z = avanti-indietro
