@@ -4,8 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Test Equilibrio</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE clinico e calmo, stessa famiglia degli altri test
    IDEA il Romberg misurato: piedi uniti, occhi aperti poi chiusi, il telefono sul petto ascolta quanto oscilli
@@ -14,7 +12,7 @@
    TYPE Schibsted Grotesk; LAYOUT una colonna */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#151515,#f1efec);--soft:light-dark(#6d6862,#a9a39b);--line:light-dark(#e6e2dc,#2c2a27);--red:#e0200b;--go:#1d9e55;--panel:light-dark(#f6f4f1,#1c1b19);--ok:light-dark(#1d7a46,#5fd08f)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 h1{line-height:1.08;text-wrap:balance;margin:0}
 button{font:inherit;min-height:48px;border-radius:12px;border:0;padding:0 20px;font-weight:700;cursor:pointer}
 .b1{background:var(--red);color:#fff}.b2{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
@@ -24,8 +22,8 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}button:disa
 .hd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px}.hd h1{font-size:clamp(28px,6vw,40px)}.hd small{color:var(--soft)}
 .k{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .grid{display:grid;gap:16px}
-.demo{background:var(--panel);border:1px solid var(--line);border-radius:18px;height:260px;position:relative;overflow:hidden;display:grid;place-items:center}
-.demo svg{height:200px;width:auto}
+.demo{background:linear-gradient(#eef3f9,#f8f5f0);color:#151515;border:1px solid var(--line);border-radius:18px;height:290px;position:relative;overflow:hidden;display:grid;place-items:center}
+.demo svg{height:210px;width:auto;margin-bottom:44px}
 .demoTxt{position:absolute;left:12px;right:12px;bottom:10px;text-align:center;font-weight:700;font-size:15px;background:var(--bg);border-radius:10px;padding:6px 8px;border:1px solid var(--line)}
 .steps{margin:0;padding-left:20px}.steps li{margin:4px 0}
 .avviso{border-left:4px solid var(--red)}
@@ -54,14 +52,19 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}button:disa
 </div>
 
 <style>
-#vTest{position:fixed;inset:0;background:var(--bg);display:none;text-align:center;padding:max(24px,env(safe-area-inset-top)) 20px 24px}
-#fase{font-size:clamp(30px,9vw,46px);font-weight:700;line-height:1.1;margin-top:12vh}
-#fase small{display:block;font-size:18px;font-weight:600;color:var(--soft);margin-top:10px}
-#sec{font-size:clamp(90px,30vw,150px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1;margin-top:5vh}
-#ring{width:min(60vw,240px);height:6px;border-radius:99px;background:var(--line);margin:24px auto 0;overflow:hidden;position:relative}#ring i{position:absolute;inset:0 auto 0 0;background:var(--go)}
-#stop{position:absolute;left:20px;right:20px;bottom:max(24px,env(safe-area-inset-bottom))}
+#vTest{position:fixed;inset:0;display:none;text-align:center;padding:max(24px,env(safe-area-inset-top)) 20px 24px;transition:background .8s,color .8s;--fg:#151515;--sub:#5d6670;--trk:#0000001a;--acc:#1d9e55;background:#f4f1ec;color:var(--fg)}
+#vTest.aperti{background:#e3f4ea;--acc:#1d9e55;--sub:#3f6b52}
+#vTest.cambio{background:#2a3550;--fg:#fff;--sub:#c5cde0;--trk:#ffffff26;--acc:#c5cde0}
+#vTest.chiusi{background:#141d33;--fg:#fff;--sub:#a9b4cf;--trk:#ffffff1f;--acc:#ff6b57}
+#fase{font-size:clamp(28px,8.5vw,42px);font-weight:700;line-height:1.1;margin-top:9vh}
+#fase small{display:block;font-size:18px;font-weight:600;color:var(--sub);margin-top:10px}
+#anello{position:relative;width:min(70vw,290px);aspect-ratio:1;margin:6vh auto 0}
+#anello svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+#anello circle{fill:none;stroke-width:9}#anello .trk{stroke:var(--trk)}#anello .arc{stroke:var(--acc);stroke-linecap:round;transition:stroke-dashoffset .1s linear}
+#sec{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(80px,26vw,128px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+#stop{position:absolute;left:20px;right:20px;bottom:max(24px,env(safe-area-inset-bottom));background:transparent;color:var(--sub);border:1px solid var(--trk)}
 </style>
-<div id="vTest"><div id="fase"></div><div id="sec"></div><div id="ring"><i id="ringI"></i></div><button class="b2" id="stop">Interrompi</button></div>
+<div id="vTest"><div id="fase"></div><div id="anello"><svg viewBox="0 0 100 100"><circle class="trk" cx="50" cy="50" r="44"/><circle class="arc" id="arc" cx="50" cy="50" r="44" stroke-dasharray="276.5" stroke-dashoffset="276.5"/></svg><div id="sec"></div></div><button class="b2" id="stop">Interrompi</button></div>
 
 <style>
 .res{display:grid;gap:18px}
@@ -160,7 +163,7 @@ function conta(sec, poi) {
   tFase = performance.now();
   const giro = () => {
     if (fase === 'idle') return; const rest = Math.max(0, sec - (performance.now() - tFase) / 1000);
-    $('sec').textContent = Math.ceil(rest); $('ringI').style.width = (100 - rest / sec * 100) + '%';
+    $('sec').textContent = Math.ceil(rest); $('arc').style.strokeDashoffset = (276.5 * rest / sec).toFixed(1);
     if (rest <= 0) { poi(); return; } T(giro, 100);
   };
   giro();
@@ -175,17 +178,17 @@ async function avvia() {
     campioni = [];
   }
   bip(660, 120); show('vTest');
-  fase = 'prep'; if (sim) { simT = 0; finto(); }
-  $('fase').innerHTML = 'Mettiti in posizione<small>piedi uniti, telefono sul petto</small>'; $('ringI').style.background = 'var(--soft)';
+  fase = 'prep'; $('vTest').className = ''; if (sim) { simT = 0; finto(); }
+  $('fase').innerHTML = 'Mettiti in posizione<small>piedi uniti, telefono sul petto</small>';
   parla('Mettiti in posizione. Piedi uniti, telefono appoggiato al petto.');
   conta(PREP, () => {
-    fase = 'aperti'; bip(); parla('Occhi aperti. Guarda un punto fisso e resta fermo.');
-    $('fase').innerHTML = 'Occhi aperti<small>guarda un punto fisso, resta fermo</small>'; $('ringI').style.background = 'var(--go)';
+    fase = 'aperti'; $('vTest').className = 'aperti'; bip(); parla('Occhi aperti. Guarda un punto fisso e resta fermo.');
+    $('fase').innerHTML = 'Occhi aperti<small>guarda un punto fisso, resta fermo</small>';
     conta(FASE, () => {
-      fase = 'cambio'; bip(520, 400); parla('Chiudi gli occhi.');
-      $('fase').innerHTML = 'Chiudi gli occhi<small>resta fermo</small>'; $('ringI').style.background = 'var(--soft)';
+      fase = 'cambio'; $('vTest').className = 'cambio'; bip(520, 400); parla('Chiudi gli occhi.');
+      $('fase').innerHTML = 'Chiudi gli occhi<small>resta fermo</small>';
       conta(CAMBIO, () => {
-        fase = 'chiusi'; $('fase').innerHTML = 'Occhi chiusi<small>ti avviso io quando finisce</small>'; $('ringI').style.background = 'var(--red)';
+        fase = 'chiusi'; $('vTest').className = 'chiusi'; $('fase').innerHTML = 'Occhi chiusi<small>ti avviso io quando finisce</small>';
         conta(FASE, () => { fase = 'fine'; bip(990, 600); parla('Fine. Puoi aprire gli occhi.'); window.removeEventListener('devicemotion', onMotion); T(fine, 900); });
       });
     });
@@ -222,7 +225,7 @@ function standard() {
 }
 function grafico(A, C) {
   const W = 340, H = 120, P = 10, all = A.perSec.concat(C.perSec), mx = Math.max(0.2, ...all) * 1.1, n = all.length, x = i => P + i / Math.max(1, n - 1) * (W - 2 * P), y = v => H - 18 - v / mx * (H - 30);
-  const linea = (arr, off, col) => '<polyline fill="none" stroke="' + col + '" stroke-width="2.5" stroke-linejoin="round" points="' + arr.map((v, i) => x(i + off).toFixed(1) + ',' + y(v).toFixed(1)).join(' ') + '"/>';
+  const linea = (arr, off, col) => { const pts = arr.map((v, i) => x(i + off).toFixed(1) + ',' + y(v).toFixed(1)); return '<polygon fill="' + col + '" opacity=".14" points="' + x(off).toFixed(1) + ',' + (H - 18) + ' ' + pts.join(' ') + ' ' + x(off + arr.length - 1).toFixed(1) + ',' + (H - 18) + '"/><polyline fill="none" stroke="' + col + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="' + pts.join(' ') + '"/>'; };
   const mid = x(A.perSec.length - 0.5);
   return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Oscillazione secondo per secondo"><line x1="' + mid + '" x2="' + mid + '" y1="6" y2="' + (H - 18) + '" stroke="currentColor" stroke-dasharray="3 4" opacity=".4"/>' +
     linea(A.perSec, 0, '#1d9e55') + linea(C.perSec, A.perSec.length, '#e0200b') +
@@ -276,14 +279,26 @@ $('copia').onclick = async () => {
 window.__simula = () => { sim = true; avvia(); };  // per le prove automatiche
 
 // ---------- figura di istruzione: oscilla poco a occhi aperti, di più a occhi chiusi ----------
+const FIGURA = (ang, chiusi) => {
+  const occhi = chiusi ? '<path d="M52 31q3 2.5 6 0M62 31q3 2.5 6 0" fill="none" stroke="#3a2a20" stroke-width="2" stroke-linecap="round"/>' : '<circle cx="55" cy="31" r="2.2" fill="#3a2a20"/><circle cx="65" cy="31" r="2.2" fill="#3a2a20"/>';
+  return '<ellipse cx="60" cy="193" rx="' + (26 + Math.abs(ang) * 2).toFixed(1) + '" ry="4" fill="currentColor" opacity=".12"/>' +
+    '<g transform="rotate(' + ang.toFixed(2) + ' 60 190)">' +
+    '<path d="M47 118 h26 l-3 70 h-8 l-2-58 l-2 58 h-8 Z" fill="#33415c"/>' +              // pantaloni, gambe unite
+    '<rect x="47" y="184" width="12" height="6" rx="3" fill="#f2c3a0"/><rect x="61" y="184" width="12" height="6" rx="3" fill="#f2c3a0"/>' + // piedi scalzi
+    '<path d="M42 66 q18-10 36 0 l3 54 h-42 Z" fill="#5b8bd0"/>' +                         // maglia
+    '<rect x="54" y="48" width="12" height="12" fill="#e9b48f"/>' +                          // collo
+    '<circle cx="60" cy="32" r="17" fill="#f2c3a0"/>' + occhi +
+    '<path d="M54 40 q6 4 12 0" fill="none" stroke="#c4704f" stroke-width="2" stroke-linecap="round"/>' +
+    '<path d="M43 30 q1-18 17-18 q16 0 17 16 q-8-8-20-8 q-8 0-14 10 Z" fill="#4a3426"/>' +  // capelli
+    '<path d="M44 70 q-8 14 6 22 M76 70 q8 14 -6 22" fill="none" stroke="#5b8bd0" stroke-width="9" stroke-linecap="round"/>' + // braccia
+    '<rect x="50" y="72" width="20" height="34" rx="4" fill="#e0200b"/><rect x="53" y="76" width="14" height="24" rx="2" fill="#ff8a78" opacity=".55"/>' + // telefono
+    '<circle cx="51" cy="91" r="5" fill="#f2c3a0"/><circle cx="69" cy="91" r="5" fill="#f2c3a0"/>' + // mani
+    '</g>';
+};
 function demo(t) {
   if ($('vIntro').style.display === 'none') return;
   const c = (t / 1000) % 8, chiusi = c >= 4, amp = chiusi ? 3.2 : 1.2, ang = Math.sin(t / 420) * amp;
-  const occhi = chiusi ? '<path d="M52 33h6M62 33h6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>' : '<circle cx="55" cy="33" r="2.6" fill="currentColor"/><circle cx="65" cy="33" r="2.6" fill="currentColor"/>';
-  $('omino').innerHTML = '<g transform="rotate(' + ang.toFixed(2) + ' 60 192)" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">' +
-    '<circle cx="60" cy="34" r="16" fill="var(--bg)"/>' + occhi.replace(/stroke-width="2.5"/g, 'stroke-width="2.5" fill="none"') +
-    '<path d="M60 50 V124"/><path d="M60 124 L55 188 M60 124 L65 188"/><path d="M60 64 L42 84 L56 92 M60 64 L78 84 L64 92"/>' +
-    '<rect x="50" y="74" width="20" height="34" rx="4" fill="#e0200b" stroke="#e0200b" stroke-width="2"/></g>';
+  $('omino').innerHTML = FIGURA(ang, chiusi);
   const msg = chiusi ? 'Poi 30 secondi a occhi chiusi' : 'Piedi uniti, telefono sul petto: 30 secondi a occhi aperti';
   if ($('demoTxt').textContent !== msg) $('demoTxt').textContent = msg;
   requestAnimationFrame(demo);
