@@ -41,7 +41,7 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
       <li><b>Appoggia il telefono in verticale</b> davanti a te, all'altezza degli occhi, a circa <b>40 cm</b> (contro un bicchiere o dei libri). Seduto, comodo.</li>
       <li><b>Luce davanti al viso</b>, non alle spalle. Niente occhiali da sole; gli occhiali normali vanno bene se non fanno riflessi.</li>
       <li>Ti vedi sullo schermo dentro una <b>sagoma</b>: segui le indicazioni finché il riquadro diventa <b>verde</b>. A destra c'è una <b>livella</b>: porta il pallino nella zona verde inclinando la testa. La prima volta salviamo la tua posizione, le volte dopo il test ti chiede di rimetterti uguale.</li>
-      <li>Poi per <b>60 secondi</b> guarda il <b>punto al centro</b> dello schermo. <b>Sbatti le palpebre normalmente</b>, come sempre: non trattenerle.</li>
+      <li>Poi per <b>75 secondi</b> guarda il <b>punto al centro</b> dello schermo. <b>Sbatti le palpebre normalmente</b>, come sempre: non trattenerle.</li>
       <li>Resta fermo, non parlare e non toccare il telefono fino al suono finale.</li>
     </ol>
     <p class="k" style="margin:0"><b>Privacy:</b> la fotocamera serve solo a riconoscere le palpebre. Le immagini non vengono salvate né inviate: restano sul telefono e si conservano solo i numeri.</p>
@@ -93,7 +93,7 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padd
   <div class="res">
     <div id="simAvv" class="k avviso" hidden><b>Simulazione:</b> questi numeri sono inventati, servono solo per vedere come appare il risultato.</div>
     <div class="score" id="score"></div>
-    <div class="k" style="display:grid;gap:8px" id="grafBox"><b>Le tue palpebre nel minuto</b><div id="graf"></div>
+    <div class="k" style="display:grid;gap:8px" id="grafBox"><b>Le tue palpebre durante la prova</b><div id="graf"></div>
       <div class="note">Ogni barretta rossa è un momento con le palpebre chiuse. Le barrette lunghe sono chiusure prolungate.</div></div>
     <div class="lettura" id="lettura"></div>
     <details><summary>Dati dettagliati (per il professionista)</summary><div class="scroll"><table id="tab"></table></div></details>
@@ -114,7 +114,7 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padd
 <script>
 {
 const $ = id => document.getElementById(id);
-const PREP = 10, DUR = 60;            // secondi: posizionamento, misura
+const PREP = 10, DUR = 75;            // secondi: posizionamento, misura
 const LUNGA = 500, QUOTA = 0.55, ISTERESI = 0.05;  // chiusura lunga in ms; soglia personale: 55% della strada tra occhio aperto e chiuso
 // il riconoscimento non dà 0 a occhi aperti (sull'iPhone di prova circa 0,42): la soglia si calcola ogni volta sulla persona
 const MP = 'https:' + '//cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
@@ -293,9 +293,9 @@ function standard() {
 }
 function grafico(s) {
   const W = 340, H = 64, P = 6, x = ms => P + ms / (DUR * 1000) * (W - 2 * P);
-  let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Chiusure delle palpebre nel minuto"><rect x="' + P + '" y="22" width="' + (W - 2 * P) + '" height="18" rx="4" fill="currentColor" opacity=".08"/>';
+  let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Chiusure delle palpebre durante la prova"><rect x="' + P + '" y="22" width="' + (W - 2 * P) + '" height="18" rx="4" fill="currentColor" opacity=".08"/>';
   for (const [a, d] of s.eventi) g += '<rect x="' + x(a).toFixed(1) + '" y="' + (d >= LUNGA ? 12 : 22) + '" width="' + Math.max(2, x(a + d) - x(a)).toFixed(1) + '" height="' + (d >= LUNGA ? 38 : 18) + '" rx="1.5" fill="#e0200b"/>';
-  return g + '<text x="' + P + '" y="62" font-size="11" fill="currentColor" opacity=".6">inizio</text><text x="' + (W - P) + '" y="62" font-size="11" text-anchor="end" fill="currentColor" opacity=".6">60 s</text></svg>';
+  return g + '<text x="' + P + '" y="62" font-size="11" fill="currentColor" opacity=".6">inizio</text><text x="' + (W - P) + '" y="62" font-size="11" text-anchor="end" fill="currentColor" opacity=".6">' + DUR + ' s</text></svg>';
 }
 let sess = null;
 function fine() {
@@ -303,7 +303,7 @@ function fine() {
   const s = analizza(frames);
   const nonValida = msg => { $('score').innerHTML = msg; $('grafBox').hidden = true; $('lettura').innerHTML = ''; $('tab').innerHTML = ''; sess = null; $('salva').disabled = true; $('salva').textContent = 'Prova non valida, non si salva'; };
   if (interrotto) return nonValida('<b>Lo schermo si è spento o hai cambiato app durante il test</b>, quindi la misura si è fermata. Ripeti la prova.');
-  if (s.copertura < 70) return nonValida(s.fuoriPos > 15 ? '<b>Sei uscito dalla posizione per il ' + f(s.fuoriPos) + '% del tempo.</b> Durante il minuto resta fermo come all\'inizio. Ripeti la prova.' : '<b>Il viso è stato riconosciuto solo nel ' + f(s.copertura) + '% del tempo.</b> Servono più luce davanti al viso, il telefono all\'altezza degli occhi e il viso dentro la sagoma. Ripeti la prova.');
+  if (s.copertura < 70) return nonValida(s.fuoriPos > 15 ? '<b>Sei uscito dalla posizione per il ' + f(s.fuoriPos) + '% del tempo.</b> Durante la prova resta fermo come all\'inizio. Ripeti la prova.' : '<b>Il viso è stato riconosciuto solo nel ' + f(s.copertura) + '% del tempo.</b> Servono più luce davanti al viso, il telefono all\'altezza degli occhi e il viso dentro la sagoma. Ripeti la prova.');
   if (s.fps < 8) return nonValida('<b>Il telefono ha analizzato troppo poche immagini (' + f(s.fps, 1) + ' al secondo)</b>: la misura non è affidabile. Chiudi le altre app e riprova.');
   const P = punteggi(s), B = standard();
   const pv = posePrep.filter(Boolean), mp = k => { const v = pv.map(x => x[k]).filter(x => x != null); return v.length ? med(v) : null; };
@@ -350,7 +350,7 @@ function demo(t) {
     '<path d="M90 82 q10 6 20 0" fill="none" stroke="#c4704f" stroke-width="2.5" stroke-linecap="round"/><path d="M62 104 q38 26 76 0 v66 h-76 Z" fill="#5b8bd0"/>' +
     '<g transform="translate(168 20)"><rect width="38" height="70" rx="7" fill="#151515"/><rect x="3" y="6" width="32" height="58" rx="3" fill="#141d33"/><circle cx="19" cy="35" r="4" fill="#ff6b57"/><circle cx="19" cy="3" r="1.5" fill="#666"/></g>' +
     '<path d="M126 58 L166 52" stroke="#e0200b" stroke-width="1.5" stroke-dasharray="3 3"/><rect x="150" y="90" width="74" height="12" rx="3" fill="#c9b9a6"/>';
-  const msg = battito ? 'Sbatti le palpebre normalmente' : 'Guarda il punto per 60 secondi';
+  const msg = battito ? 'Sbatti le palpebre normalmente' : 'Guarda il punto per 75 secondi';
   if ($('demoTxt').textContent !== msg) $('demoTxt').textContent = msg;
   requestAnimationFrame(demo);
 }
