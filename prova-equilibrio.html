@@ -120,7 +120,7 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padd
 {
 const $ = id => document.getElementById(id);
 const PREP = 10, FASE = 30, CAMBIO = 3, SCARTO = { aperti: 5, chiusi: 2 };  // secondi: preparazione, ogni fase, pausa per chiudere gli occhi, inizio fase scartato
-const MOSSO = 3, RUMORE = 0.02;  // m/s²: sotto RUMORE il telefono non è su una persona in piedi  // m/s²: sopra questo picco la persona ha fatto un passo o mosso il telefono
+const MOSSO = 3, PIEDE = 1.5, RUMORE = 0.02;  // PIEDE: scossone di un piede appoggiato a occhi chiusi (prova reale: 2,6 m/s²)  // m/s²: sotto RUMORE il telefono non è su una persona in piedi  // m/s²: sopra questo picco la persona ha fatto un passo o mosso il telefono
 const L = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 const S = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const show = id => { for (const v of ['vIntro', 'vTest', 'vRes', 'vSto']) $(v).style.display = v === id ? (id === 'vTest' ? 'block' : '') : 'none'; scrollTo(0, 0); };
@@ -146,7 +146,7 @@ function onMotion(e) {
   const a = e.acceleration && e.acceleration.x != null ? e.acceleration : null, g = e.accelerationIncludingGravity;
   const v = a || g; if (!v || v.x == null) return;
   const t = performance.now(); campioni.push({ t, x: v.x, y: v.y, z: v.z, fase, conG: !a });
-  if (fase === 'chiusi' && a && t - tChiusi > 1000 && Math.hypot(a.x, a.z) > MOSSO) cedi();
+  if (fase === 'chiusi' && a && t - tChiusi > 1000 && Math.hypot(a.x, a.z) > PIEDE) cedi();
 }
 $('vTest').addEventListener('pointerdown', e => { if (e.target.id !== 'stop' && fase === 'chiusi') cedi(); });
 function cedi() {  // movimento brusco o tocco sullo schermo a occhi chiusi: ha perso l'equilibrio
