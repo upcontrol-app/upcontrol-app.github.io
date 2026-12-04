@@ -37,7 +37,18 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padd
   <ol class="steps">
     <li>Appoggia leggero il <b>polpastrello dell'indice</b> sulla <b>fotocamera principale</b> (il flash si accende da solo). Non premere.</li>
     <li><b>Telefono appoggiato sul tavolo</b> con la fotocamera in su e il dito appena posato sopra, la mano appoggiata: così niente si muove. Respira normalmente (tranne in "Respiro lento": segui il cerchio, 5 secondi dentro e 5 fuori).</li>
-    <li>Prima sistema il dito finché il pallino diventa <b>verde</b> (onda pulita): la misura di <b>60 secondi</b> parte da sola dopo 3 secondi di verde.</li>
+    <li>Prima sistema il dito finché il pallino diventa <b>verde</b>: la misura parte dopo 3 secondi di verde, o comunque dopo 15 secondi. Non serve il verde fisso: il test userà il tratto più pulito.</li>
+  </ol>
+  <div class="k" style="margin:0"><b>Per trovare il verde più facilmente</b>
+    <ul class="steps" style="margin-top:6px">
+      <li><b>Mani calde:</b> se sono fredde, strofinale 10 secondi. Con il dito freddo il sangue passa poco e l'onda è debole.</li>
+      <li><b>Telefono sul tavolo</b>, fotocamera in su, e la <b>mano più in basso del cuore</b>, rilassata.</li>
+      <li><b>Peso del dito "leggerissimo":</b> come se appoggiassi il dito su una bolla di sapone. Se premi, il pallino diventa rosso.</li>
+      <li>Usa il <b>polpastrello</b>, non la punta, centrato sull'obiettivo.</li>
+      <li>Respira tranquillo e non parlare.</li>
+    </ul>
+  </div>
+  <ol class="steps" style="display:none">
   </ol>
   <div class="row"><button class="b1" id="go">Inizia</button><button class="b2" id="sto">Storico</button><span class="note" id="stato"></span></div>
   <div class="k" style="display:grid;gap:10px">
@@ -151,10 +162,10 @@ function fotogramma(now, meta) {
     if (fase === 'prep') {
       if (q && q.livello === 2) { if (!okDa) okDa = performance.now(); } else okDa = 0;
       const pulitoDa = okDa ? (performance.now() - okDa) / 1000 : 0;
-      if (sec >= PREP && pulitoDa >= PULITO) { fase = 'misura'; t0 = performance.now(); campioni = []; qStoria = []; $('fase').textContent = 'Misura in corso'; }
+      if ((sec >= PREP && pulitoDa >= PULITO) || sec >= 15) { fase = 'misura'; t0 = performance.now(); campioni = []; qStoria = []; $('fase').textContent = 'Misura in corso'; }
     }
     if (fase === 'misura') { campioni.push({ t: ts, tn: now, r, g, b }); if ((performance.now() - t0) / 1000 >= DUR) { fine(); return; } }
-    $('sec').textContent = fase === 'prep' ? (okDa ? 'onda pulita, parto tra ' + Math.max(0, Math.ceil(PULITO - (performance.now() - okDa) / 1000)) + ' s' : 'aspetto un\'onda pulita…') : Math.ceil(DUR - (performance.now() - t0) / 1000) + ' s';
+    $('sec').textContent = fase === 'prep' ? (okDa ? 'onda pulita, parto tra ' + Math.max(0, Math.ceil(PULITO - (performance.now() - okDa) / 1000)) + ' s' : 'parto comunque tra ' + Math.max(0, Math.ceil(15 - sec)) + ' s') : Math.ceil(DUR - (performance.now() - t0) / 1000) + ' s';
     if (fase === 'prep') $('fase').textContent = 'Sistema il dito';
     const col = !q ? '#9a948c' : q.livello === 2 ? '#1d9e55' : q.livello === 1 ? '#d9a400' : '#e0200b';
     $('qual').innerHTML = '<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:' + col + ';vertical-align:-1px;margin-right:6px"></span>' + (q ? q.msg + '<br><span style="font-size:11px">' + q.dettaglio + '</span>' : 'Appoggia il dito sulla fotocamera…');
