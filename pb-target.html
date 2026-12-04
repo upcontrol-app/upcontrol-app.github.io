@@ -260,8 +260,8 @@ function baseline() { const st = (L('tt_sessioni') || []).filter(s => !s.dev || 
 // ---------- scala di prontezza (0-100): valori di riferimento provvisori, da tarare con i dati dello studio ----------
 const lin = (x, buono, scarso) => Math.max(0, Math.min(100, (x - scarso) / (buono - scarso) * 100));
 function punteggi(s) {
-  const p = { prontezza: 0.7 * lin(s.avvio, 250, 600) + 0.3 * lin(s.avvioCV, 0.1, 0.5), velocita: lin(s.mt, 350, 1100),
-    precisione: 0.3 * s.centri + 0.7 * lin(s.err, 0.05, 0.5), controllo: 0.5 * lin(s.overPct, 0, 50) + 0.25 * lin(s.corr, 0, 1.5) + 0.25 * lin(s.esit, 0, 400) };
+  const p = { prontezza: 0.7 * lin(s.avvio, 200, 550) + 0.3 * lin(s.avvioCV, 0.08, 0.45), velocita: lin(s.mt, 300, 800),
+    precisione: 0.3 * s.centri + 0.7 * lin(s.err, 0.03, 0.4), controllo: 0.5 * lin(s.overPct, 0, 35) + 0.25 * lin(s.corr, 0, 1) + 0.25 * lin(s.esit, 0, 250) };
   for (const k in p) p[k] = Math.round(p[k]); p.totale = Math.round((p.prontezza + p.velocita + p.precisione + p.controllo) / 4); return p;
 }
 const NOMI_P = [['prontezza', 'Prontezza', 'quanto parti in fretta e con regolarità', s => 'parti in ' + f(s.avvio) + ' ms'], ['velocita', 'Velocità', 'quanto è rapido il gesto', s => 'gesto in ' + f(s.mt) + ' ms'], ['precisione', 'Precisione', 'quanto arrivi al centro', s => f(s.centri) + '% centrati'], ['controllo', 'Controllo', 'gesto fluido, senza superare il bersaglio né correggere', s => f(s.overPct) + '% oltre il bersaglio']];
@@ -347,6 +347,6 @@ const ridemo = () => requestAnimationFrame(demoFrame);
 $('go').onclick = () => { trials = []; warm = 0; annullate = 0; ripeti = 0; plan = makePlan().concat(makePlan()).slice(0, N + WARM + 6); show('vTest'); resize(); annuncia('Inizio: 3 prove di riscaldamento<small>Servono per prendere la mano, non contano</small>', 2200, newTrial); };
 }
 </script>
-<script src="pb-flusso.js?v=13" data-key="tt_sessioni" data-passo="target" data-mostra="1"></script>
+<script src="pb-flusso.js?v=14" data-key="tt_sessioni" data-passo="target" data-mostra="1"></script>
 </body>
 </html>
