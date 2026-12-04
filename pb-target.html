@@ -202,25 +202,38 @@ function analizza(c) {
   const P = c.pts, t0 = c.shown, ux = (c.tx - c.hx) / c.D, uy = (c.ty - c.hy) / c.D;
   const proj = P.map(p => (p.x - c.hx) * ux + (p.y - c.hy) * uy); // avanzamento lungo la direzione del bersaglio
   const v = []; for (let i = 1; i < P.length; i++) { const dt = Math.max(1, P[i].t - P[i - 1].t); v.push({ t: P[i].t, s: Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y) / dt * 1000 }); }
-  // velocità smussata (media mobile su 3 campioni)
-  const vs = v.map((x, i) => ({ t: x.t, s: mean(v.slice(Math.max(0, i - 1), i + 2).map(y => y.s)) }));
+  // velocità smussata su una finestra di circa 80 ms (toglie il tremolio del tocco)
+  const vs = v.map(x => { const w = v.filter(y => Math.abs(y.t - x.t) <= 40); return { t: x.t, s: mean(w.map(y => y.s)) }; });
   const onI = P.findIndex(p => Math.hypot(p.x - P[0].x, p.y - P[0].y) > 8);
   const onset = onI > 0 ? P[onI].t : P[P.length - 1].t, tEnd = P[P.length - 1].t;
   const peak = vs.reduce((m, x) => x.s > m.s ? x : m, { s: 0, t: onset });
+  // arrivo: il mirino entra nel bersaglio e resta dentro, quasi fermo, per almeno 100 ms (la sosta finale non conta)
+  const dentro = p => Math.hypot(p.x - c.tx, p.y - c.ty) <= c.r, lentoV = Math.max(40, peak.s * 0.1);
+  let tArr = tEnd;
+  for (let i = Math.max(1, onI); i < P.length; i++) {
+    if (P[i].t < peak.t || !dentro(P[i])) continue;
+    const vi = vs[i - 1]; if (vi && vi.s > lentoV) continue;
+    let ok = true; for (let j = i; j < P.length && P[j].t - P[i].t < 100; j++) if (!dentro(P[j])) { ok = false; break; }
+    if (ok) { tArr = P[i].t; break; }
+  }
   // fine del movimento principale: prima volta che la velocità scende sotto il 20% del picco dopo il picco
   let pI = vs.findIndex(x => x.t >= peak.t && x.s < peak.s * 0.2); if (pI < 0) pI = vs.length - 1;
   const primEndT = vs[pI] ? vs[pI].t : tEnd, primIdx = P.findIndex(p => p.t >= primEndT), primProj = proj[primIdx >= 0 ? primIdx : proj.length - 1];
-  // correzioni: altri picchi di velocità dopo il movimento principale
-  let corr = 0; for (let i = Math.max(1, pI); i < vs.length - 1; i++) if (vs[i].s > vs[i - 1].s && vs[i].s >= vs[i + 1].s && vs[i].s > peak.s * 0.15) corr++;
-  // esitazioni: tempo con il dito quasi fermo tra avvio e rilascio
-  let hes = 0; for (let i = 0; i < vs.length; i++) if (vs[i].t > onset && vs[i].s < Math.max(30, peak.s * 0.05)) hes += (i ? vs[i].t - vs[i - 1].t : 0);
+  // correzioni: veri secondi movimenti tra la fine del gesto principale e l'arrivo (picco netto, con una valle prima, distanziati almeno 100 ms)
+  let corr = 0, ultimo = -1e9, valle = Infinity;
+  for (let i = Math.max(1, pI); i < vs.length - 1 && vs[i].t <= tArr; i++) {
+    valle = Math.min(valle, vs[i].s);
+    if (vs[i].s > vs[i - 1].s && vs[i].s >= vs[i + 1].s && vs[i].s > peak.s * 0.25 && valle < vs[i].s * 0.5 && vs[i].t - ultimo >= 100) { corr++; ultimo = vs[i].t; valle = Infinity; }
+  }
+  // esitazioni: tempo con il dito quasi fermo durante il tragitto (prima dell'arrivo)
+  let hes = 0; for (let i = 1; i < vs.length; i++) if (vs[i].t > onset && vs[i].t <= tArr && vs[i].s < Math.max(30, peak.s * 0.05)) hes += vs[i].t - vs[i - 1].t;
   const maxProj = Math.max(...proj), last = P[P.length - 1];
   const err = Math.hypot(last.x - c.tx, last.y - c.ty), hit = err <= c.r;
   let path = 0; for (let i = 1; i < P.length; i++) path += Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y);
-  const ID = Math.log2(c.D / (2 * c.r) + 1), MT = (tEnd - onset) / 1000;
+  const ID = Math.log2(c.D / (2 * c.r) + 1), MT = (tArr - onset) / 1000;
   return {
-    r: c.r, D: Math.round(c.D), avvio: Math.round(onset - t0), mt: Math.round(tEnd - onset), vPicco: Math.round(peak.s),
-    tPicco: tEnd > onset ? +((peak.t - onset) / (tEnd - onset)).toFixed(2) : NaN,
+    r: c.r, D: Math.round(c.D), avvio: Math.round(onset - t0), mt: Math.round(tArr - onset), sosta: Math.round(tEnd - tArr), vPicco: Math.round(peak.s),
+    tPicco: tArr > onset ? +((peak.t - onset) / (tArr - onset)).toFixed(2) : NaN,
     over: Math.max(0, maxProj - c.D - c.r * 0.3), under: Math.max(0, (c.D - c.r) - primProj), corr, esit: Math.round(hes),
     arrivo: +(maxProj / c.D).toFixed(2), err: Math.round(err), centro: +(err / c.r).toFixed(2), hit, eff: path ? +(c.D / path).toFixed(2) : NaN,
     tp: MT > 0 ? +(ID / MT).toFixed(2) : NaN, partenze: c.false || 0,
