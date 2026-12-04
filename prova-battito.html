@@ -66,6 +66,7 @@ $('modo').children[0].setAttribute('aria-pressed', true);
 // ---- algoritmo nuovo: canale migliore, filtro, ricampionamento a 1 kHz, punto di salita più ripida ----
 // ---- algoritmo nuovo: canale migliore, filtro, ricampionamento a 1 kHz, punto di salita più ripida ----
 // ---- algoritmo nuovo: canale migliore, filtro, ricampionamento a 1 kHz, punto di salita più ripida ----
+// ---- algoritmo nuovo: canale migliore, filtro, ricampionamento a 1 kHz, punto di salita più ripida ----
 function analizzaHRV(c) {
   if (c.length < 60) return null;
   const t = c.map(s => s.t), dur = (t[t.length - 1] - t[0]) / 1000, fps = c.length / dur;
@@ -102,13 +103,20 @@ function analizzaHRV(c) {
     for (const b of B) { let best = -Infinity, bo = 0;
       for (let o = -40; o <= 40; o++) { const st = b.i - PRE + o; if (st < 0 || st + L >= N) continue; let sm = 0, mm = 0; for (let j = 0; j < L; j++) mm += u[st + j]; mm /= L; for (let j = 0; j < L; j++) sm += (u[st + j] - mm) * tpl[j]; if (sm > best) { best = sm; bo = o; } }
       b.i += bo; } }
-  const ibi = []; for (let i = 1; i < B.length; i++) ibi.push(B[i].i - B[i - 1].i);
-  // correzione artefatti: un intervallo vale se è entro il 20% della mediana locale (5 intorno)
-  const ok = ibi.map((v, i) => { const loc = ibi.slice(Math.max(0, i - 2), i + 3).sort((a, b) => a - b), m = loc[Math.floor(loc.length / 2)]; return Math.abs(v - m) <= 0.2 * m; });
-  const val = ibi.filter((v, i) => ok[i]); let sq = 0, n = 0; for (let i = 1; i < ibi.length; i++) if (ok[i] && ok[i - 1]) { sq += (ibi[i] - ibi[i - 1]) ** 2; n++; }
-  const mean = val.reduce((a, v) => a + v, 0) / (val.length || 1), sdnn = Math.sqrt(val.reduce((a, v) => a + (v - mean) ** 2, 0) / (val.length || 1));
-  const medI = [...val].sort((a, b) => a - b)[Math.floor(val.length / 2)];
-  return { fps, dur, canale, periodo: P, battiti: B.length, bpm: 60000 / medI, rmssd: n ? Math.sqrt(sq / n) : NaN, sdnn, buoni: ibi.length ? val.length / ibi.length * 100 : 0, ibi: ibi.map((v, i) => ok[i] ? v : -v) };
+  const stat = ibi => {
+    const ok = ibi.map((v, i) => { const loc = ibi.slice(Math.max(0, i - 2), i + 3).sort((a, b) => a - b), m = loc[Math.floor(loc.length / 2)]; return Math.abs(v - m) <= 0.2 * m; });
+    const val = ibi.filter((v, i) => ok[i]); let sq = 0, n = 0; for (let i = 1; i < ibi.length; i++) if (ok[i] && ok[i - 1]) { sq += (ibi[i] - ibi[i - 1]) ** 2; n++; }
+    const mean = val.reduce((a, v) => a + v, 0) / (val.length || 1), sdnn = Math.sqrt(val.reduce((a, v) => a + (v - mean) ** 2, 0) / (val.length || 1));
+    return { ibi, ok, rmssd: n ? Math.sqrt(sq / n) : NaN, sdnn, buoni: ibi.length ? val.length / ibi.length * 100 : 0, medI: [...val].sort((a, b) => a - b)[Math.floor(val.length / 2)] };
+  };
+  // A) intervalli rifiniti al millisecondo
+  const A = stat(B.slice(1).map((b, i) => b.i - B[i].i));
+  // B) intervalli dai picchi semplici, con la posizione del picco stimata tra due immagini (metodo della prima versione)
+  const pk = []; for (let i = 1; i < s.length - 1; i++) if (s[i] > s[i - 1] && s[i] >= s[i + 1] && s[i] > 0.3 * sdS) { const a0 = s[i - 1], b0 = s[i], c0 = s[i + 1], den = a0 - 2 * b0 + c0, off = den ? 0.5 * (a0 - c0) / den : 0, tp = t[i] + off * (t[i + 1] - t[i - 1]) / 2; if (pk.length && tp - pk[pk.length - 1].t < 333) { if (b0 > pk[pk.length - 1].v) pk[pk.length - 1] = { t: tp, v: b0 }; } else pk.push({ t: tp, v: b0 }); }
+  const Bs = stat(pk.slice(1).map((p, i) => p.t - pk[i].t));
+  // usa la serie più regolare (a parità, quella rifinita)
+  const R2 = A.buoni + 5 >= Bs.buoni ? A : Bs, metodo = R2 === A ? 'rifinito' : 'picchi';
+  return { fps, dur, canale, periodo: P, metodo, battiti: B.length, bpm: 60000 / R2.medI, rmssd: R2.rmssd, sdnn: R2.sdnn, buoni: R2.buoni, buoniA: A.buoni, buoniB: Bs.buoni, ibi: R2.ibi.map((v, i) => R2.ok[i] ? Math.round(v) : -Math.round(v)) };
 }
 
 // sceglie l'orologio più regolare tra quello della fotocamera e quello della pagina
@@ -169,9 +177,9 @@ function fine() {
   if (!a) { e.innerHTML = '<b>Segnale insufficiente.</b> Riprova coprendo bene la fotocamera.'; return; }
   $('bpm').textContent = isFinite(a.bpm) ? Math.round(a.bpm) : '–';
   const valida = a.buoni >= 80;
-  ultima = { quando: new Date().toISOString(), modo, bpm: Math.round(a.bpm), rmssd: valida ? +a.rmssd.toFixed(1) : null, sdnn: valida ? +a.sdnn.toFixed(1) : null, buoni: Math.round(a.buoni), fps: +a.fps.toFixed(1), canale: a.canale, flash: torcia, orologio: a.orologio, jitter: +a.jitter.toFixed(2), periodo: a.periodo, ibi: a.ibi };
+  ultima = { quando: new Date().toISOString(), modo, bpm: Math.round(a.bpm), rmssd: valida ? +a.rmssd.toFixed(1) : null, sdnn: valida ? +a.sdnn.toFixed(1) : null, buoni: Math.round(a.buoni), fps: +a.fps.toFixed(1), canale: a.canale, flash: torcia, orologio: a.orologio, jitter: +a.jitter.toFixed(2), periodo: a.periodo, metodo: a.metodo, buoniA: Math.round(a.buoniA), buoniB: Math.round(a.buoniB), ibi: a.ibi };
   e.innerHTML = (valida ? '' : '<p style="margin:0 0 8px"><b>Segnale disturbato</b> (solo ' + Math.round(a.buoni) + '% di battiti regolari): il battito è affidabile, l\'HRV no. Riprova tenendo il dito più fermo e leggero.</p>') +
-    '<table><tr><td>Modalità</td><td>' + modo + '</td></tr><tr><td>Battiti al minuto</td><td><b>' + Math.round(a.bpm) + '</b></td></tr><tr><td>HRV (RMSSD)</td><td><b>' + (valida ? f(a.rmssd, 1) + ' ms' : '–') + '</b></td></tr><tr><td>SDNN</td><td>' + (valida ? f(a.sdnn, 1) + ' ms' : '–') + '</td></tr><tr><td>Battiti regolari</td><td>' + Math.round(a.buoni) + '%</td></tr><tr><td>Battiti trovati</td><td>' + a.battiti + '</td></tr><tr><td>Immagini al secondo</td><td>' + f(a.fps, 1) + '</td></tr><tr><td>Canale usato</td><td>' + a.canale + '</td></tr><tr><td>Orologio / irregolarità immagini</td><td>' + a.orologio + ' / ' + f(a.jitter, 1) + ' ms</td></tr><tr><td>Flash</td><td>' + torcia + '</td></tr></table>' +
+    '<table><tr><td>Modalità</td><td>' + modo + '</td></tr><tr><td>Battiti al minuto</td><td><b>' + Math.round(a.bpm) + '</b></td></tr><tr><td>HRV (RMSSD)</td><td><b>' + (valida ? f(a.rmssd, 1) + ' ms' : '–') + '</b></td></tr><tr><td>SDNN</td><td>' + (valida ? f(a.sdnn, 1) + ' ms' : '–') + '</td></tr><tr><td>Battiti regolari</td><td>' + Math.round(a.buoni) + '%</td></tr><tr><td>Battiti trovati</td><td>' + a.battiti + '</td></tr><tr><td>Immagini al secondo</td><td>' + f(a.fps, 1) + '</td></tr><tr><td>Canale usato</td><td>' + a.canale + '</td></tr><tr><td>Metodo usato (regolari: rifinito / picchi)</td><td>' + a.metodo + ' (' + Math.round(a.buoniA) + '% / ' + Math.round(a.buoniB) + '%)</td></tr><tr><td>Orologio / irregolarità immagini</td><td>' + a.orologio + ' / ' + f(a.jitter, 1) + ' ms</td></tr><tr><td>Flash</td><td>' + torcia + '</td></tr></table>' +
     '<p class="note" style="margin:8px 0">Facoltativo: battiti contati a mano in 60 secondi <input type="number" id="mano" inputmode="numeric"></p>' +
     '<div class="row"><button class="b1" id="salva">Salva</button></div>';
   $('salva').onclick = () => { ultima.mano = +$('mano').value || null; const st = L('hrv_sessioni') || []; st.push(ultima); S('hrv_sessioni', st); $('salva').disabled = true; $('salva').textContent = 'Salvata ✓'; };
