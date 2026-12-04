@@ -114,14 +114,14 @@ function analizzaHRV(c) {
     return T0 + q + bo; });
   const ibi = fin.slice(1).map((v, i) => v - fin[i]);
   // un intervallo vale se è entro il 20% della mediana dei 5 intorno
-  const ok = ibi.map((v, i) => { const loc = ibi.slice(Math.max(0, i - 2), i + 3).sort((a, b) => a - b), m = loc[Math.floor(loc.length / 2)]; return Math.abs(v - m) <= 0.2 * m; });
+  const ok = ibi.map((v, i) => { const loc = ibi.slice(Math.max(0, i - 2), i + 3).sort((a, b) => a - b), m = loc[Math.floor(loc.length / 2)]; return Math.abs(v - m) <= 0.25 * m; });
   const valAll = ibi.filter((v, i) => ok[i]), medI = [...valAll].sort((a, b) => a - b)[Math.floor(valAll.length / 2)];
   // l'HRV si calcola sul tratto pulito più lungo (servono almeno 25 secondi senza disturbi)
   let best = [0, -1], st = 0; for (let i = 0; i <= ok.length; i++) { if (i === ok.length || !ok[i]) { if (i - st > best[1] - best[0] + 1) best = [st, i - 1]; st = i + 1; } }
   const run = ibi.slice(best[0], best[1] + 1), runMs = run.reduce((a, v) => a + v, 0);
   let sq = 0, nq = 0; for (let i = 1; i < run.length; i++) { const dd = run[i] - run[i - 1]; if (Math.abs(dd) <= 0.2 * medI) { sq += dd * dd; nq++; } }  // differenze enormi tra battiti vicini = artefatti
   const mean = run.reduce((a, v) => a + v, 0) / (run.length || 1), sdnn = Math.sqrt(run.reduce((a, v) => a + (v - mean) ** 2, 0) / (run.length || 1));
-  return { fps, dur, canale: canaleScelto === 'g' ? 'verde' : 'rosso', periodo: per, battiti: pk.length, bpm: 60000 / medI, rmssd: nq > 1 ? Math.sqrt(sq / nq) : NaN, sdnn, buoni: ibi.length ? valAll.length / ibi.length * 100 : 0, tratto: runMs / 1000, valido: runMs >= 25000, ibi: ibi.map((v, i) => ok[i] ? Math.round(v) : -Math.round(v)) };
+  return { fps, dur, canale: canaleScelto === 'g' ? 'verde' : 'rosso', periodo: per, battiti: pk.length, bpm: 60000 / medI, rmssd: nq > 1 ? Math.sqrt(sq / nq) : NaN, sdnn, buoni: ibi.length ? valAll.length / ibi.length * 100 : 0, tratto: runMs / 1000, valido: runMs >= 20000, ibi: ibi.map((v, i) => ok[i] ? Math.round(v) : -Math.round(v)) };
 }
 
 // sceglie l'orologio più regolare tra quello della fotocamera e quello della pagina
@@ -130,7 +130,7 @@ function orologio(c) {
   const a = sdDiff('t'), b = sdDiff('tn'), usa = a <= b ? 't' : 'tn';
   return { c: c.map(x => ({ t: x[usa], r: x.r, g: x.g, b: x.b })), quale: usa === 't' ? 'fotocamera' : 'pagina', jitter: Math.min(a, b) };
 }
-function analizzaTutto(c) { const o = orologio(c), a = analizzaHRV(o.c); if (a) { a.orologio = o.quale; a.jitter = o.jitter; } return a; }
+function analizzaTutto(c) { if (c.length > 200) { const tt = c.map(z => z.tn || z.t), R = qualitaCanale(c.map(z => z.r), tt), G = qualitaCanale(c.map(z => z.g), tt); canaleScelto = (G.saturo < 0.7 && G.q > (R.saturo < 0.7 ? R.q : 0)) ? 'g' : 'r'; } const o = orologio(c), a = analizzaHRV(o.c); if (a) { a.orologio = o.quale; a.jitter = o.jitter; } return a; }
 
 async function avvia() {
   $('go').disabled = true; $('esito').hidden = true; $('storico').hidden = true; campioni = []; buf = []; okDa = 0; qUltima = null; qStoria = []; qMemo = []; $('bpm').textContent = '–';
@@ -190,16 +190,16 @@ function qualita() {
   const tt = buf.map(x => x.t); if ((tt[tt.length - 1] - tt[0]) / 1000 < 4) return null;
   const R = qualitaCanale(buf.map(z => z.r), tt), G = qualitaCanale(buf.map(z => z.g), tt), adesso = tt[tt.length - 1];
   // il rosso col flash spesso è "saturo" (al massimo): in quel caso il verde vede meglio il battito
-  const okR = R.saturo < 0.5 ? R.q : 0, okG = G.saturo < 0.5 && G.media > 8 ? G.q : 0, C = okG > okR ? G : R; canaleScelto = okG > okR ? 'g' : 'r';
+  const okR = R.saturo < 0.7 ? R.q : 0, okG = G.saturo < 0.7 && G.media > 5 ? G.q : 0, C = okG > okR ? G : R; canaleScelto = okG > okR ? 'g' : 'r';
   // media degli ultimi 3 secondi
   qMemo.push({ t: adesso, q: C.q }); while (qMemo.length && adesso - qMemo[0].t > 3000) qMemo.shift();
   const qm = qMemo.reduce((a, v) => a + v.q, 0) / qMemo.length; C.q = qm;
   let livello, msg;
   if (R.media < 60) { livello = 0; msg = 'Troppo buio: copri bene la fotocamera con il polpastrello'; }
-  else if (C.saturo >= 0.5) { livello = 0; msg = 'Troppa luce: copri tutta la fotocamera con il dito'; }
-  else if (C.sd < 0.04) { livello = 0; msg = 'Onda troppo debole: premi meno, il dito deve solo appoggiarsi'; }
-  else if (C.q >= 0.4) { livello = 2; msg = 'Onda pulita ✓'; }
-  else if (C.q >= 0.25) { livello = 1; msg = 'Onda incerta: tieni il dito e la mano fermi'; }
+  else if (C.saturo >= 0.7) { livello = 0; msg = 'Troppa luce: copri tutta la fotocamera con il dito'; }
+  else if (C.sd < 0.02) { livello = 0; msg = 'Onda troppo debole: premi meno, il dito deve solo appoggiarsi'; }
+  else if (C.q >= 0.3) { livello = 2; msg = 'Onda pulita ✓'; }
+  else if (C.q >= 0.18) { livello = 1; msg = 'Onda incerta: tieni il dito e la mano fermi'; }
   else { livello = 0; msg = 'Onda disturbata: tieni fermo il dito, senza premere'; }
   return { livello, msg, q: C.q, per: C.per, sd: C.sd, canale: canaleScelto === 'g' ? 'verde' : 'rosso', dettaglio: 'rosso ' + R.q.toFixed(2) + (R.saturo > 0.2 ? ' (saturo)' : '') + ' · verde ' + G.q.toFixed(2) + ' · ampiezza ' + C.sd.toFixed(2) };
 }
@@ -219,7 +219,7 @@ function fine() {
   $('bpm').textContent = isFinite(a.bpm) ? Math.round(a.bpm) : '–';
   const valida = a.valido;
   ultima = { quando: new Date().toISOString(), modo, bpm: Math.round(a.bpm), rmssd: valida ? +a.rmssd.toFixed(1) : null, sdnn: valida ? +a.sdnn.toFixed(1) : null, buoni: Math.round(a.buoni), fps: +a.fps.toFixed(1), canale: a.canale, flash: torcia, orologio: a.orologio, jitter: +a.jitter.toFixed(2), periodo: a.periodo, tratto: Math.round(a.tratto), qualitaOnda: qStoria.length ? +(qStoria.reduce((x, y) => x + y, 0) / qStoria.length).toFixed(2) : null, ibi: a.ibi };
-  e.innerHTML = (valida ? '' : '<p style="margin:0 0 8px"><b>Segnale disturbato:</b> il tratto pulito più lungo è di soli ' + Math.round(a.tratto) + ' secondi (ne servono 25). Il battito è affidabile, l\'HRV no. Riprova con il telefono appoggiato sul tavolo e il dito appena posato.</p>') +
+  e.innerHTML = (valida ? '' : '<p style="margin:0 0 8px"><b>Segnale disturbato:</b> il tratto pulito più lungo è di soli ' + Math.round(a.tratto) + ' secondi (ne servono 20). Il battito è affidabile, l\'HRV no. Riprova con il telefono appoggiato sul tavolo e il dito appena posato.</p>') +
     '<table><tr><td>Modalità</td><td>' + modo + '</td></tr><tr><td>Battiti al minuto</td><td><b>' + Math.round(a.bpm) + '</b></td></tr><tr><td>HRV (RMSSD)</td><td><b>' + (valida ? f(a.rmssd, 1) + ' ms' : '–') + '</b></td></tr><tr><td>SDNN</td><td>' + (valida ? f(a.sdnn, 1) + ' ms' : '–') + '</td></tr><tr><td>Battiti regolari</td><td>' + Math.round(a.buoni) + '%</td></tr><tr><td>Battiti trovati</td><td>' + a.battiti + '</td></tr><tr><td>Immagini al secondo</td><td>' + f(a.fps, 1) + '</td></tr><tr><td>Canale usato</td><td>' + a.canale + '</td></tr><tr><td>Qualità media dell\'onda (0-1)</td><td>' + (qStoria.length ? f(qStoria.reduce((x, y) => x + y, 0) / qStoria.length, 2) : '–') + '</td></tr><tr><td>Tratto pulito usato per l\'HRV</td><td>' + Math.round(a.tratto) + ' s</td></tr><tr><td>Orologio / irregolarità immagini</td><td>' + a.orologio + ' / ' + f(a.jitter, 1) + ' ms</td></tr><tr><td>Flash</td><td>' + torcia + '</td></tr></table>' +
     '<p class="note" style="margin:8px 0">Facoltativo: battiti contati a mano in 60 secondi <input type="number" id="mano" inputmode="numeric"></p>' +
     '<div class="row"><button class="b1" id="salva">Salva</button></div>';
