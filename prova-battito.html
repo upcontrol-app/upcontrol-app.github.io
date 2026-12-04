@@ -64,6 +64,7 @@ for (const b of $('modo').children) b.onclick = () => { modo = b.dataset.m; for 
 $('modo').children[0].setAttribute('aria-pressed', true);
 
 // ---- algoritmo nuovo: canale migliore, filtro, ricampionamento a 1 kHz, punto di salita più ripida ----
+// ---- algoritmo nuovo: canale migliore, filtro, ricampionamento a 1 kHz, punto di salita più ripida ----
 function analizzaHRV(c) {
   if (c.length < 60) return null;
   const t = c.map(s => s.t), dur = (t[t.length - 1] - t[0]) / 1000, fps = c.length / dur;
@@ -84,15 +85,20 @@ function analizzaHRV(c) {
   }
   // derivata: il punto di salita più ripida di ogni battito è il riferimento più preciso
   const d = new Float32Array(N); for (let i = 1; i < N - 1; i++) d[i] = u[i + 1] - u[i - 1];
+  // periodo del battito dall'autocorrelazione (tra 333 e 1500 ms): serve a non contare due volte lo stesso battito (onda dicrota)
+  let P = 800, bestAc = -Infinity; for (let lag = 333; lag <= 1500; lag += 3) { let ac = 0; for (let i = 0; i + lag < N; i += 4) ac += u[i] * u[i + lag]; if (ac > bestAc) { bestAc = ac; P = lag; } }
+  // se c'è un picco anche a metà periodo, il vero periodo potrebbe essere la metà: controlla
+  { let ac2 = 0, h = Math.round(P / 2); for (let i = 0; i + h < N; i += 4) ac2 += u[i] * u[i + h]; if (h >= 333 && ac2 > 0.8 * bestAc) P = h; }
+  const GAP = Math.round(0.6 * P);
   const sdD = Math.sqrt(d.reduce((a, v) => a + v * v, 0) / N), batt = [];
   for (let i = 2; i < N - 2; i++) {
-    if (d[i] > d[i - 1] && d[i] >= d[i + 1] && d[i] > 1.0 * sdD) {
-      if (batt.length && i - batt[batt.length - 1].i < 300) { if (d[i] > batt[batt.length - 1].v) batt[batt.length - 1] = { i, v: d[i] }; }
+    if (d[i] > d[i - 1] && d[i] >= d[i + 1] && d[i] > 0.8 * sdD) {
+      if (batt.length && i - batt[batt.length - 1].i < GAP) { if (d[i] > batt[batt.length - 1].v) batt[batt.length - 1] = { i, v: d[i] }; }
       else batt.push({ i, v: d[i] });
     }
   }
   // tiene solo i battiti "forti" (almeno metà della mediana): toglie le piccole onde secondarie
-  const mv = [...batt.map(b => b.v)].sort((a, b) => a - b)[Math.floor(batt.length / 2)] || 0, B = batt.filter(b => b.v > 0.45 * mv);
+  const mv = [...batt.map(b => b.v)].sort((a, b) => a - b)[Math.floor(batt.length / 2)] || 0, B = batt.filter(b => b.v > 0.4 * mv);
   // rifinitura: forma media del battito, poi ogni battito si allinea alla forma media (meno sensibile al rumore)
   const PRE = 150, POST = 250, L = PRE + POST, tpl = new Float32Array(L); let nt = 0;
   for (const b of B) if (b.i - PRE >= 0 && b.i + POST < N) { for (let j = 0; j < L; j++) tpl[j] += u[b.i - PRE + j]; nt++; }
@@ -106,9 +112,16 @@ function analizzaHRV(c) {
   const val = ibi.filter((v, i) => ok[i]); let sq = 0, n = 0; for (let i = 1; i < ibi.length; i++) if (ok[i] && ok[i - 1]) { sq += (ibi[i] - ibi[i - 1]) ** 2; n++; }
   const mean = val.reduce((a, v) => a + v, 0) / (val.length || 1), sdnn = Math.sqrt(val.reduce((a, v) => a + (v - mean) ** 2, 0) / (val.length || 1));
   const medI = [...val].sort((a, b) => a - b)[Math.floor(val.length / 2)];
-  return { fps, dur, canale, battiti: B.length, bpm: 60000 / medI, rmssd: n ? Math.sqrt(sq / n) : NaN, sdnn, buoni: ibi.length ? val.length / ibi.length * 100 : 0, ibi: ibi.map((v, i) => ok[i] ? v : -v) };
+  return { fps, dur, canale, periodo: P, battiti: B.length, bpm: 60000 / medI, rmssd: n ? Math.sqrt(sq / n) : NaN, sdnn, buoni: ibi.length ? val.length / ibi.length * 100 : 0, ibi: ibi.map((v, i) => ok[i] ? v : -v) };
 }
 
+// sceglie l'orologio più regolare tra quello della fotocamera e quello della pagina
+function orologio(c) {
+  const sdDiff = k => { const d = []; for (let i = 1; i < c.length; i++) d.push(c[i][k] - c[i - 1][k]); if (d.some(x => !(x > 0))) return Infinity; const m = d.reduce((a, v) => a + v, 0) / d.length; return Math.sqrt(d.reduce((a, v) => a + (v - m) ** 2, 0) / d.length); };
+  const a = sdDiff('t'), b = sdDiff('tn'), usa = a <= b ? 't' : 'tn';
+  return { c: c.map(x => ({ t: x[usa], r: x.r, g: x.g, b: x.b })), quale: usa === 't' ? 'fotocamera' : 'pagina', jitter: Math.min(a, b) };
+}
+function analizzaTutto(c) { const o = orologio(c), a = analizzaHRV(o.c); if (a) { a.orologio = o.quale; a.jitter = o.jitter; } return a; }
 
 async function avvia() {
   $('go').disabled = true; $('esito').hidden = true; $('storico').hidden = true; campioni = []; $('bpm').textContent = '–';
@@ -135,11 +148,11 @@ function fotogramma(now, meta) {
     const n = d.length / 4; r /= n; g /= n; b /= n;
     const sec = (performance.now() - t0) / 1000;
     if (fase === 'prep' && sec >= PREP) { fase = 'misura'; t0 = performance.now(); campioni = []; $('fase').textContent = 'Misura in corso'; }
-    if (fase === 'misura') { campioni.push({ t: ts, r, g, b }); if ((performance.now() - t0) / 1000 >= DUR) { fine(); return; } }
+    if (fase === 'misura') { campioni.push({ t: ts, tn: now, r, g, b }); if ((performance.now() - t0) / 1000 >= DUR) { fine(); return; } }
     $('sec').textContent = fase === 'prep' ? 'inizio tra ' + Math.ceil(PREP - sec) + ' s' : Math.ceil(DUR - (performance.now() - t0) / 1000) + ' s';
     const dito = r > 60 && r > g * 1.6 && r > b * 1.6;
     $('qual').textContent = dito ? 'Dito appoggiato bene ✓' : (r < 60 ? 'Troppo buio: copri bene la fotocamera' : 'Copri bene la fotocamera con il polpastrello');
-    if (fase === 'misura' && campioni.length > 240 && campioni.length % 60 === 0) { const a = analizzaHRV(campioni); if (a && isFinite(a.bpm)) $('bpm').textContent = Math.round(a.bpm); }
+    if (fase === 'misura' && campioni.length > 240 && campioni.length % 60 === 0) { const a = analizzaTutto(campioni); if (a && isFinite(a.bpm)) $('bpm').textContent = Math.round(a.bpm); }
     if (modo === 'respiro lento') { const ph = (performance.now() / 1000) % 10, inn = ph < 5, sc = inn ? 0.45 + 0.55 * ph / 5 : 1 - 0.55 * (ph - 5) / 5; $('cerchio').style.transform = 'scale(' + sc.toFixed(3) + ')'; $('respTxt').textContent = inn ? 'Inspira…' : 'Espira…'; }
     disegna();
   }
@@ -156,13 +169,13 @@ let ultima = null;
 function fine() {
   fase = 'fine'; try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} try { wl && wl.release(); } catch (e) {}
   $('respiro').style.display = 'none'; $('fase').textContent = 'Finito'; $('sec').textContent = '';
-  const a = analizzaHRV(campioni); const e = $('esito'); e.hidden = false; $('go').disabled = false;
+  const a = analizzaTutto(campioni); const e = $('esito'); e.hidden = false; $('go').disabled = false;
   if (!a) { e.innerHTML = '<b>Segnale insufficiente.</b> Riprova coprendo bene la fotocamera.'; return; }
   $('bpm').textContent = isFinite(a.bpm) ? Math.round(a.bpm) : '–';
   const valida = a.buoni >= 80;
-  ultima = { quando: new Date().toISOString(), modo, bpm: Math.round(a.bpm), rmssd: valida ? +a.rmssd.toFixed(1) : null, sdnn: valida ? +a.sdnn.toFixed(1) : null, buoni: Math.round(a.buoni), fps: +a.fps.toFixed(1), canale: a.canale, flash: torcia, ibi: a.ibi };
+  ultima = { quando: new Date().toISOString(), modo, bpm: Math.round(a.bpm), rmssd: valida ? +a.rmssd.toFixed(1) : null, sdnn: valida ? +a.sdnn.toFixed(1) : null, buoni: Math.round(a.buoni), fps: +a.fps.toFixed(1), canale: a.canale, flash: torcia, orologio: a.orologio, jitter: +a.jitter.toFixed(2), periodo: a.periodo, ibi: a.ibi };
   e.innerHTML = (valida ? '' : '<p style="margin:0 0 8px"><b>Segnale disturbato</b> (solo ' + Math.round(a.buoni) + '% di battiti regolari): il battito è affidabile, l\'HRV no. Riprova tenendo il dito più fermo e leggero.</p>') +
-    '<table><tr><td>Modalità</td><td>' + modo + '</td></tr><tr><td>Battiti al minuto</td><td><b>' + Math.round(a.bpm) + '</b></td></tr><tr><td>HRV (RMSSD)</td><td><b>' + (valida ? f(a.rmssd, 1) + ' ms' : '–') + '</b></td></tr><tr><td>SDNN</td><td>' + (valida ? f(a.sdnn, 1) + ' ms' : '–') + '</td></tr><tr><td>Battiti regolari</td><td>' + Math.round(a.buoni) + '%</td></tr><tr><td>Battiti trovati</td><td>' + a.battiti + '</td></tr><tr><td>Immagini al secondo</td><td>' + f(a.fps, 1) + '</td></tr><tr><td>Canale usato</td><td>' + a.canale + '</td></tr><tr><td>Flash</td><td>' + torcia + '</td></tr></table>' +
+    '<table><tr><td>Modalità</td><td>' + modo + '</td></tr><tr><td>Battiti al minuto</td><td><b>' + Math.round(a.bpm) + '</b></td></tr><tr><td>HRV (RMSSD)</td><td><b>' + (valida ? f(a.rmssd, 1) + ' ms' : '–') + '</b></td></tr><tr><td>SDNN</td><td>' + (valida ? f(a.sdnn, 1) + ' ms' : '–') + '</td></tr><tr><td>Battiti regolari</td><td>' + Math.round(a.buoni) + '%</td></tr><tr><td>Battiti trovati</td><td>' + a.battiti + '</td></tr><tr><td>Immagini al secondo</td><td>' + f(a.fps, 1) + '</td></tr><tr><td>Canale usato</td><td>' + a.canale + '</td></tr><tr><td>Orologio / irregolarità immagini</td><td>' + a.orologio + ' / ' + f(a.jitter, 1) + ' ms</td></tr><tr><td>Flash</td><td>' + torcia + '</td></tr></table>' +
     '<p class="note" style="margin:8px 0">Facoltativo: battiti contati a mano in 60 secondi <input type="number" id="mano" inputmode="numeric"></p>' +
     '<div class="row"><button class="b1" id="salva">Salva</button></div>';
   $('salva').onclick = () => { ultima.mano = +$('mano').value || null; const st = L('hrv_sessioni') || []; st.push(ultima); S('hrv_sessioni', st); $('salva').disabled = true; $('salva').textContent = 'Salvata ✓'; };
