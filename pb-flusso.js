@@ -15,15 +15,15 @@
   css.textContent = `
   body.pb #vediStorico, body.pb #vSto { display:none !important }
   body.pb #vRes > :not(.pbfine) { display:none !important }
-  .pbbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:12px;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));background:#0d1117;color:#f1efec;font:600 14px/1.2 system-ui,sans-serif}
+  .pbbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:12px;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));background:#151515;color:#fff;font:600 14px/1.2 system-ui,sans-serif}
   .pbbar a{color:#9aa4b2;text-decoration:none;font-weight:500;margin-left:auto}
-  .pbdots{display:flex;gap:5px}.pbdots i{width:22px;height:6px;border-radius:3px;background:#2b333f}.pbdots i.ok{background:#34d399}.pbdots i.on{background:#fbbf24}
+  .pbdots{display:flex;gap:5px}.pbdots i{width:22px;height:6px;border-radius:3px;background:#2b333f}.pbdots i.ok{background:#fff}.pbdots i.on{background:#e0200b}
   .pbfine{max-width:560px;margin:8vh auto 0;padding:28px 22px;text-align:center;display:grid;gap:16px;font-family:system-ui,sans-serif}
   .pbfine .ck{width:76px;height:76px;margin:0 auto;border-radius:50%;display:grid;place-items:center;font-size:38px;background:#d1fae5;color:#047857}
   .pbfine .ck.ko{background:#fee2e2;color:#b91c1c}
   .pbfine h2{margin:0;font-size:26px}.pbfine p{margin:0;opacity:.8;line-height:1.5}
   .pbfine button{font:inherit;font-weight:700;min-height:54px;border-radius:14px;border:0;padding:0 22px;cursor:pointer}
-  .pbfine .go{background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-size:18px}
+  .pbfine .go{background:#e0200b;color:#fff;font-size:18px}
   .pbfine .alt{background:transparent;border:1px solid currentColor;opacity:.75}`;
   document.head.appendChild(css);
   document.body.classList.add('pb');

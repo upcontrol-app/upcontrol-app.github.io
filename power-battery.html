@@ -4,91 +4,100 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0b0f14">
+<meta name="theme-color" content="#ffffff">
 <title>Power Battery Test</title>
 <style>
-:root{--bg:#0b0f14;--bg2:#121821;--card:#151c26;--line:#232c39;--ink:#eef2f6;--soft:#93a0b1;--g:#34d399;--g2:#10b981;--y:#fbbf24;--o:#fb923c;--r:#f87171;--b:#60a5fa;--v:#a78bfa;color-scheme:dark}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--card:light-dark(#f6f4f1,#1c1b19);--card2:light-dark(#efece7,#252320);--line:light-dark(#e6e2dc,#2c2a27);--ink:light-dark(#151515,#f1efec);--soft:light-dark(#6d6862,#a9a39b);--red:#e0200b;--red2:#b81a08;--g:#1d9e55;--y:#d99a00;--o:#e8670c;--r:#e0200b;--b:#2f7fd1;--v:#7c5cd6;--trk:light-dark(#e4e0da,#33302c)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
-body{overflow-x:clip;background:radial-gradient(1200px 600px at 80% -10%,#10301f 0%,transparent 60%),radial-gradient(900px 500px at -10% 10%,#13233b 0%,transparent 55%),var(--bg);background-attachment:fixed;min-height:100vh}
-.wrap{max-width:760px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16px 60px}
+body{overflow-x:clip;min-height:100vh}
+.wrap{max-width:720px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 18px 60px}
 h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance}
-button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:50px;padding:0 20px;font-weight:700;color:inherit}
-.b1{background:linear-gradient(135deg,var(--g),var(--g2));color:#04140d;box-shadow:0 8px 30px -10px #10b98199}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:52px;padding:0 20px;font-weight:700;color:inherit}
+.b1{background:var(--red);color:#fff}
+.b1:active{background:var(--red2)}
 .b2{background:var(--card);border:1px solid var(--line)}
 .b3{background:transparent;color:var(--soft);min-height:40px;padding:0 8px;font-weight:600}
 button:disabled{opacity:.4;cursor:default}
-button:focus-visible,input:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 auto}
 .top{display:flex;align-items:center;gap:10px;margin-bottom:22px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.2px;font-size:18px}
-.logo i{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--g),#0ea5e9);color:#04140d;font-style:normal;font-size:17px}
+.logo i{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--red);color:#fff;font-style:normal;font-size:16px}
 .top .sp{margin-left:auto}
-.card{background:linear-gradient(180deg,#171f2b,#131a24);border:1px solid var(--line);border-radius:22px;padding:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
 .soft{color:var(--soft)}.small{font-size:13px}
 .hero{display:grid;gap:18px;text-align:center;padding:26px 20px}
-.big{width:84px;height:84px;margin:0 auto;border-radius:24px;display:grid;place-items:center;font-size:44px;background:linear-gradient(135deg,var(--g),#0ea5e9);box-shadow:0 12px 40px -12px #10b981aa}
-.hero h1{font-size:clamp(30px,8vw,44px);letter-spacing:-.5px}
+.big{width:84px;height:84px;margin:0 auto;border-radius:24px;display:grid;place-items:center;font-size:42px;background:var(--red);color:#fff}
+.hero h1{font-size:clamp(30px,8vw,42px);letter-spacing:-.5px}
 .hero p{margin:0 auto;max-width:520px;color:var(--soft)}
 .grid{display:grid;gap:14px}
-.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}
 .note{font-size:13px;color:var(--soft);line-height:1.45}
-.warn{border:1px solid #7f1d1d;background:#2a1414;border-radius:16px;padding:14px 16px;font-size:14px;line-height:1.5}
-.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700;background:#1e2733;color:var(--soft)}
+.warn{border:1px solid light-dark(#f3c7c0,#5a2a22);background:light-dark(#fdf1ef,#2a1714);border-radius:16px;padding:14px 16px;font-size:14px;line-height:1.5}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700;background:var(--card2);color:var(--soft)}
+/* copertina */
+.cover{display:grid;gap:22px;padding:8px 2px 0}
+.cover .claim{font-size:clamp(28px,7.5vw,40px);font-weight:850;letter-spacing:-.6px;line-height:1.08}
+.cover .claim em{font-style:normal;color:var(--red)}
+.cover p{margin:0;font-size:17px;line-height:1.55}
+.cover .chips{display:flex;flex-wrap:wrap;gap:8px}
+.cover .chips span{padding:6px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:600}
+.cover .chips span.x{border-color:var(--red);color:var(--red)}
+.cover .azioni{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.cover .azioni div{background:var(--card);border-radius:14px;padding:12px 6px;font-weight:700;font-size:14px}
+.cover .azioni small{display:block;font-size:22px;margin-bottom:2px}
 /* batteria */
-.bat{display:flex;align-items:center;justify-content:center;gap:0;margin:6px auto 0}
-.bat .body{position:relative;width:min(64vw,260px);height:min(30vw,120px);border:5px solid #d7dee8;border-radius:22px;padding:7px;background:#0b1118}
-.bat .cap{width:14px;height:44%;background:#d7dee8;border-radius:0 7px 7px 0}
-.bat .fill{height:100%;border-radius:12px;width:0;transition:width 1.4s cubic-bezier(.2,.9,.2,1);box-shadow:0 0 30px -4px currentColor}
-.bat .pct{position:absolute;inset:0;display:grid;place-items:center;font-size:min(10vw,42px);font-weight:900;color:#fff;text-shadow:0 2px 10px #0009;letter-spacing:-1px}
-.bat .bolt{position:absolute;right:-6px;top:-22px;font-size:38px;filter:drop-shadow(0 0 10px #fbbf24)}
+.bat{display:flex;align-items:center;justify-content:center;margin:6px auto 0}
+.bat .body{position:relative;width:min(62vw,250px);height:min(28vw,112px);border:5px solid var(--ink);border-radius:22px;padding:7px;background:var(--bg)}
+.bat .cap{width:13px;height:42%;background:var(--ink);border-radius:0 7px 7px 0}
+.bat .fill{height:100%;border-radius:12px;width:0;transition:width 1.4s cubic-bezier(.2,.9,.2,1)}
+.bat .pct{position:absolute;inset:0;display:grid;place-items:center;font-size:min(10vw,40px);font-weight:900;color:var(--ink);letter-spacing:-1px}
+.bat .bolt{position:absolute;right:-8px;top:-24px;font-size:36px}
 .zona{font-size:clamp(26px,7vw,36px);font-weight:900;letter-spacing:-.5px}
 .consiglio{font-size:17px;max-width:520px;margin:0 auto}
-/* indicatore attivazione */
-.gauge{position:relative;height:16px;border-radius:99px;background:linear-gradient(90deg,#3b82f6 0%,#60a5fa 25%,#34d399 40%,#34d399 60%,#fb923c 75%,#ef4444 100%)}
-.gauge u{position:absolute;top:-6px;width:6px;height:28px;margin-left:-3px;border-radius:4px;background:#fff;box-shadow:0 0 0 3px #0b0f14,0 0 14px #fff;transition:left 1.2s}
+.gauge{position:relative;height:14px;border-radius:99px;background:linear-gradient(90deg,#2f7fd1 0%,#7fb0e6 25%,#1d9e55 40%,#1d9e55 60%,#e8670c 78%,#e0200b 100%)}
+.gauge u{position:absolute;top:-6px;width:6px;height:26px;margin-left:-3px;border-radius:4px;background:var(--ink);box-shadow:0 0 0 3px var(--bg);transition:left 1.2s}
 .gscale{display:flex;justify-content:space-between;font-size:12px;color:var(--soft);margin-top:6px}
-/* indici */
 .ix{display:grid;gap:10px}
 .ixh{display:flex;align-items:baseline;gap:10px}
 .ixh h3{font-size:17px}.ixh .v{margin-left:auto;font-size:28px;font-weight:900;letter-spacing:-.5px}
 .ixh .w{font-size:13px;font-weight:700}
-.bar{height:10px;border-radius:99px;background:#222b37;overflow:hidden}
+.bar{height:10px;border-radius:99px;background:var(--trk);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:99px;width:0;transition:width 1.2s cubic-bezier(.2,.9,.2,1)}
 .sub{display:grid;grid-template-columns:auto 1fr auto;gap:8px 10px;align-items:center;font-size:14px}
 .sub .bar{height:8px}
 .freccia{font-weight:800}
 .split{display:flex;height:14px;border-radius:99px;overflow:hidden}
 .split i{display:block;height:100%}
-.costr{border-style:dashed;background:#121821}
-.prog{height:6px;border-radius:99px;background:#222b37;overflow:hidden}.prog i{display:block;height:100%;background:var(--v)}
+.costr{border-style:dashed;background:var(--bg)}
+.prog{height:6px;border-radius:99px;background:var(--trk);overflow:hidden}.prog i{display:block;height:100%;background:var(--red)}
 .spark{width:100%;height:60px}
-/* questionario */
 .q{display:grid;gap:10px;padding:16px 0;border-bottom:1px solid var(--line)}
 .q:last-child{border-bottom:0}
 .q label,.q .lab{font-weight:650;font-size:16px}
-.sl input{width:100%;accent-color:var(--g);height:30px}
+.sl input{width:100%;accent-color:var(--red);height:30px}
 .sl .ends{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--soft)}
 .sl .ends b{font-size:22px;color:var(--ink);min-width:2ch;text-align:center}
 .ch{display:flex;flex-wrap:wrap;gap:8px}
-.ch button{min-height:44px;padding:0 14px;font-weight:600;background:var(--card);border:1px solid var(--line);border-radius:12px}
-.ch button.on{background:#0f3b2c;border-color:var(--g);color:#d1fae5}
+.ch button{min-height:44px;padding:0 14px;font-weight:600;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+.ch button.on{background:var(--red);border-color:var(--red);color:#fff}
 .tm{display:flex;gap:12px}.tm>div{flex:1;display:grid;gap:4px}
-input[type=time]{font:inherit;font-size:20px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;width:100%}
-.passi{display:flex;gap:6px;margin:4px 0 14px}.passi i{flex:1;height:5px;border-radius:3px;background:#222b37}.passi i.on{background:var(--g)}
+input[type=time]{font:inherit;font-size:20px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;width:100%}
+.passi{display:flex;gap:6px;margin:4px 0 14px}.passi i{flex:1;height:5px;border-radius:3px;background:var(--trk)}.passi i.on{background:var(--red)}
 .tlist{display:grid;gap:10px;counter-reset:t}
-.tlist div{display:flex;gap:14px;align-items:center;padding:12px 14px;border-radius:14px;background:#121821;border:1px solid var(--line)}
-.tlist div::before{counter-increment:t;content:counter(t);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#1e2a38;font-weight:800;font-size:14px;flex:none}
+.tlist div{display:flex;gap:14px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+.tlist div::before{counter-increment:t;content:counter(t);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--red);color:#fff;font-weight:800;font-size:14px;flex:none}
 .tlist small{display:block;color:var(--soft)}
-details{border:1px solid var(--line);border-radius:16px;padding:12px 16px;background:#121821}
+details{border:1px solid var(--line);border-radius:16px;padding:12px 16px;background:var(--card)}
 summary{cursor:pointer;font-weight:700}
 table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
 td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
 .scroll{overflow-x:auto}
 .hist{display:grid;gap:8px}
-.hist div{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 14px;border-radius:14px;background:#121821;border:1px solid var(--line);font-size:14px}
+.hist div{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:14px}
 .dot{width:12px;height:12px;border-radius:50%}
-.fade{animation:fade .5s both}@keyframes fade{from{opacity:0;transform:translateY(8px)}}
+.fade{animation:fade .4s both}@keyframes fade{from{opacity:0;transform:translateY(6px)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -225,14 +234,14 @@ function zona(E, A) {
   return E >= 55 ? 'ottimale' : E < 45 ? 'scarica' : 'ottimale';
 }
 const ZONE = {
-  ottimale: { n: 'Carica ottimale', c: '#34d399', t: 'Energia piena e attivazione giusta. Puoi spingere.' },
-  sovra: { n: 'Sovraccarica', c: '#fbbf24', t: 'Tanta energia ma il sistema è troppo acceso. Scarica l\'eccesso con il movimento e alleggerisci il carico mentale.' },
-  spenta: { n: 'Carica ma spenta', c: '#60a5fa', t: 'L\'energia c\'è ma manca la spinta. Ti serve uno stimolo per partire.' },
-  inscarica: { n: 'In scarica', c: '#fb923c', t: 'Molto attivato ma con poca energia: stai consumando le riserve. È il momento di frenare.' },
-  scarica: { n: 'Scarica', c: '#f87171', t: 'Poca energia e poca attivazione. Serve un recupero vero: riposo e ricarica.' }
+  ottimale: { n: 'Carica ottimale', c: '#1d9e55', t: 'Energia piena e attivazione giusta. Puoi spingere.' },
+  sovra: { n: 'Sovraccarica', c: '#d99a00', t: 'Tanta energia ma il sistema è troppo acceso. Scarica l\'eccesso con il movimento e alleggerisci il carico mentale.' },
+  spenta: { n: 'Carica ma spenta', c: '#2f7fd1', t: 'L\'energia c\'è ma manca la spinta. Ti serve uno stimolo per partire.' },
+  inscarica: { n: 'In scarica', c: '#e8670c', t: 'Molto attivato ma con poca energia: stai consumando le riserve. È il momento di frenare.' },
+  scarica: { n: 'Scarica', c: '#e0200b', t: 'Poca energia e poca attivazione. Serve un recupero vero: riposo e ricarica.' }
 };
 const parola = v => !ok(v) ? '' : v >= 75 ? 'Ottimo' : v >= 60 ? 'Buono' : v >= 45 ? 'Nella norma' : v >= 30 ? 'Sotto' : 'Basso';
-const colore = v => !ok(v) ? '#475569' : v >= 75 ? '#34d399' : v >= 60 ? '#a3e635' : v >= 45 ? '#fbbf24' : v >= 30 ? '#fb923c' : '#f87171';
+const colore = v => !ok(v) ? '#9a958e' : v >= 75 ? '#1d9e55' : v >= 60 ? '#5aa832' : v >= 45 ? '#d99a00' : v >= 30 ? '#e8670c' : '#e0200b';
 
 // ====================== indici nel tempo ======================
 function nelTempo(H) {
@@ -264,6 +273,20 @@ function nelTempo(H) {
 // ====================== schermate ======================
 let Q = {}, SETT = null, STEP = 0;
 const sessioni = () => L('pb_sessioni') || [];
+function copertina() {
+  $('tHome').hidden = true;
+  app.innerHTML = `<div class="cover fade">
+    <div class="claim">Come ti senti non sempre corrisponde a <em>come stai davvero</em>.</div>
+    <p>Power Battery misura, con test semplici sul telefono basati su prove usate nella ricerca scientifica, come sta lavorando il tuo sistema nervoso:</p>
+    <div class="chips"><span>Energia</span><span>Attivazione</span><span>Attenzione</span><span>Prontezza</span><span>Equilibrio</span><span class="x">Resilienza</span><span class="x">Età funzionale</span></div>
+    <p>Ti dice in che stato è la tua batteria e cosa ti conviene fare:</p>
+    <div class="azioni"><div><small>🚀</small>Spingere</div><div><small>🐢</small>Rallentare</div><div><small>🔋</small>Ricaricarti</div></div>
+    <p class="soft">Con il tempo impara a conoscerti sempre meglio, per darti dati e indicazioni sempre più accurati.</p>
+    <button class="b1" id="cIn">Inizia</button>
+  </div>`;
+  $('cIn').onclick = () => { S('pb_cover', 1); home(); };
+  scrollTo(0, 0);
+}
 function home() {
   $('tHome').hidden = true;
   const H = sessioni(), last = H[H.length - 1], prof = L('pb_profilo');
@@ -274,7 +297,7 @@ function home() {
       <p>Un breve questionario e 5 test sul telefono. Circa 12-15 minuti.</p>
       <div class="tlist" style="text-align:left"><div><span><b>Questionario</b><small>come ti senti, com'è andata la notte</small></span></div><div><span><b>Target</b><small>porta il mirino sul bersaglio</small></span></div><div><span><b>Vai / Fermati</b><small>tocca la mela, non il peperoncino</small></span></div><div><span><b>Prontezza</b><small>reagisci il più in fretta possibile</small></span></div><div><span><b>Equilibrio</b><small>in piedi, piedi in fila, scalzi</small></span></div><div><span><b>Occhi</b><small>guarda lo schermo con il telefono appoggiato</small></span></div></div>
       <div class="row"><button class="b1" id="inizia">Inizia la sessione</button></div>
-      <div class="row">${last ? '<button class="b2" id="ultimo">Ultimo risultato</button><button class="b2" id="storico">Storico</button>' : ''}<button class="b3" id="demo">Guarda un esempio</button></div>
+      <div class="row">${last ? '<button class="b2" id="ultimo">Ultimo risultato</button><button class="b2" id="storico">Storico</button>' : ''}<button class="b3" id="demo">Guarda un esempio</button><button class="b3" id="come">Come funziona</button></div>
     </div>
     ${prof ? '' : `<div class="card grid"><h3>Prima di iniziare</h3><div class="q"><span class="lab">La tua fascia d'età</span><div class="ch" id="eta">${['18-29', '30-39', '40-49', '50-59', '60-69', '70+'].map(e => '<button data-v="' + e + '">' + e + '</button>').join('')}</div><div class="note">Serve solo a costruire nel tempo i valori di riferimento per età. Non chiediamo nome né data di nascita.</div></div></div>`}
     <div class="warn"><b>Benessere, non diagnosi.</b> Questi test danno indicazioni sul tuo stato di energia e recupero. Non sono esami medici e non sostituiscono il parere di un professionista della salute. Il test di equilibrio si fa scalzi, vicino a un appoggio sicuro.</div>
@@ -283,12 +306,12 @@ function home() {
   $('inizia').onclick = () => { if (!L('pb_profilo')) { alert('Scegli prima la fascia d\'età'); return; } startQuest(); };
   if ($('ultimo')) $('ultimo').onclick = () => risultati(H.length - 1);
   if ($('storico')) $('storico').onclick = storico;
-  $('demo').onclick = demo;
+  $('demo').onclick = demo; $('come').onclick = copertina;
   if ($('eta')) $('eta').querySelectorAll('button').forEach(b => b.onclick = () => { S('pb_profilo', { eta: b.dataset.v }); home(); });
   requestAnimationFrame(() => animaBatt());
 }
 function batteria(E, z, neutra) {
-  const c = neutra ? '#34d399' : (ZONE[z] || ZONE.ottimale).c, v = ok(E) ? Math.round(E) : 0;
+  const c = neutra ? '#1d9e55' : (ZONE[z] || ZONE.ottimale).c, v = ok(E) ? Math.round(E) : 0;
   return `<div class="bat"><div class="body"><div class="fill" data-w="${clamp(v, 4, 100)}" style="color:${c};background:linear-gradient(90deg,${c}cc,${c})"></div><div class="pct">${neutra ? '' : v + '%'}</div>${z === 'sovra' && !neutra ? '<div class="bolt">⚡</div>' : ''}</div><div class="cap"></div></div>`;
 }
 function animaBatt() { document.querySelectorAll('.fill[data-w],.bar i[data-w]').forEach(e => e.style.width = e.dataset.w + '%'); document.querySelectorAll('.gauge u[data-l]').forEach(e => e.style.left = e.dataset.l + '%'); }
@@ -382,8 +405,8 @@ function risultati(i, Hdemo) {
   const subBar = (n, v, c) => `<span>${n}</span><div class="bar"><i data-w="${ok(v) ? Math.round(v) : 0}" style="background:${c || colore(v)}"></i></div><b>${ok(v) ? Math.round(v) : '–'}</b>`;
   // stress
   const sq = I.stressQ, stressHtml = ok(I.stress) ? `<div class="card ix"><div class="ixh"><h3>Stress</h3><span class="v" style="color:${I.stress > 65 ? 'var(--o)' : I.stress > 45 ? 'var(--y)' : 'var(--g)'}">${Math.round(I.stress)}</span>${fr('stress')}</div>
-    <div class="note">Stress Level: quanto il sistema è sotto carico (più alto = più carico)</div><div class="bar"><i data-w="${Math.round(I.stress)}" style="background:linear-gradient(90deg,#34d399,#fbbf24,#f87171)"></i></div>
-    ${ok(sq) ? `<div class="ixh" style="margin-top:6px"><h3 style="font-size:15px">Stress Quality</h3></div><div class="split"><i style="width:${Math.round(sq)}%;background:#34d399"></i><i style="width:${100 - Math.round(sq)}%;background:#f87171"></i></div>
+    <div class="note">Stress Level: quanto il sistema è sotto carico (più alto = più carico)</div><div class="bar"><i data-w="${Math.round(I.stress)}" style="background:linear-gradient(90deg,#1d9e55,#d99a00,#e0200b)"></i></div>
+    ${ok(sq) ? `<div class="ixh" style="margin-top:6px"><h3 style="font-size:15px">Stress Quality</h3></div><div class="split"><i style="width:${Math.round(sq)}%;background:#1d9e55"></i><i style="width:${100 - Math.round(sq)}%;background:#e0200b"></i></div>
     <div class="ixh small"><span style="color:var(--g)"><b>${Math.round(sq)}%</b> ti sta aiutando</span><span style="margin-left:auto;color:var(--r)"><b>${100 - Math.round(sq)}%</b> ti sta costando</span></div>` : ''}</div>` : '';
   // apprendimento
   const apprLab = !ok(I.appr) ? '' : I.appr >= 60 ? 'Oggi è una buona giornata per imparare cose nuove' : I.appr >= 40 ? 'Giornata nella norma per imparare' : 'Oggi meglio ripetere che imparare cose nuove';
@@ -395,7 +418,7 @@ function risultati(i, Hdemo) {
     <div class="note">${ok(I.sonnoDur) ? 'Hai dormito circa ' + I.sonnoDur.toFixed(1).replace('.', ',') + ' ore. ' : ''}${ok(I.sonnoEff) ? (ok(I.fiss) ? 'Efficacia: ricarica al mattino e fissaggio di quello che hai fatto ieri sera.' : 'Efficacia: quanto ti ha ricaricato la notte.') : 'L\'efficacia si misura facendo il test entro 3 ore dal risveglio. Con un test anche la sera prima vediamo se il sonno fissa quello che hai imparato.'}</div></div>`;
   // prontezza
   const dP = ok(I.prM) && ok(I.prF) ? I.prM - I.prF : NaN;
-  const prHtml = `<div class="card ix"><div class="ixh"><h3>Prontezza</h3></div><div class="sub">${subBar('Mentale', I.prM, '#a78bfa')}${subBar('Fisica', I.prF, '#60a5fa')}</div><div class="note">${!ok(dP) ? '' : Math.abs(dP) < 10 ? 'Mente e corpo sono allineati.' : dP > 0 ? 'La testa è più pronta del corpo: possibile affaticamento fisico.' : 'Il corpo è più pronto della testa: possibile affaticamento mentale.'}</div></div>`;
+  const prHtml = `<div class="card ix"><div class="ixh"><h3>Prontezza</h3></div><div class="sub">${subBar('Mentale', I.prM, '#7c5cd6')}${subBar('Fisica', I.prF, '#2f7fd1')}</div><div class="note">${!ok(dP) ? '' : Math.abs(dP) < 10 ? 'Mente e corpo sono allineati.' : dP > 0 ? 'La testa è più pronta del corpo: possibile affaticamento fisico.' : 'Il corpo è più pronto della testa: possibile affaticamento mentale.'}</div></div>`;
   // autoregolazione
   const autoHtml = `<div class="card ix"><div class="ixh"><h3>Autoregolazione</h3><span class="v" style="color:${colore(I.auto)}">${ok(I.auto) ? Math.round(I.auto) : '–'}</span>${fr('auto')}</div><div class="sub">${subBar('Controllo', I.ctrl)}${subBar('Consapevolezza', I.cons)}</div><div class="note">${I.consDir === 'sovrastima' ? 'Ti senti meglio di come vanno i test: rischi di tirare troppo.' : I.consDir === 'sottostima' ? 'I test vanno meglio di come ti senti: hai più risorse di quanto pensi.' : I.consDir ? 'Come ti senti corrisponde a come vanno i test.' : ''}</div></div>`;
   // resilienza / età
@@ -430,7 +453,7 @@ function risultati(i, Hdemo) {
 }
 function sparkline(c) {
   const v = c.map(x => ok(x) ? x : null), pts = v.map((x, i) => x == null ? null : [i / Math.max(1, v.length - 1) * 300, 55 - (x - 0) / 100 * 50]).filter(Boolean);
-  return `<svg class="spark" viewBox="0 0 300 60" preserveAspectRatio="none"><polyline fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(p => p.join(',')).join(' ')}"/>${pts.length ? `<circle cx="${pts[pts.length - 1][0]}" cy="${pts[pts.length - 1][1]}" r="4" fill="#a78bfa"/>` : ''}</svg>`;
+  return `<svg class="spark" viewBox="0 0 300 60" preserveAspectRatio="none"><polyline fill="none" stroke="#7c5cd6" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(p => p.join(',')).join(' ')}"/>${pts.length ? `<circle cx="${pts[pts.length - 1][0]}" cy="${pts[pts.length - 1][1]}" r="4" fill="#7c5cd6"/>` : ''}</svg>`;
 }
 function dettagli(s, T) {
   const I = s.ind, m = s.m, f = (x, d = 0) => ok(x) ? (+x).toFixed(d).replace('.', ',') : '–';
@@ -451,7 +474,7 @@ function dettagli(s, T) {
 function storico() {
   $('tHome').hidden = false; $('tHome').onclick = home;
   const H = sessioni();
-  app.innerHTML = `<div class="grid fade"><h2>Storico</h2><div class="hist">${H.map((h, i) => ({ h, i })).reverse().map(({ h, i }) => { const z = ZONE[h.ind.zona]; return `<div data-i="${i}" style="cursor:pointer"><span class="dot" style="background:${z ? z.c : '#475569'}"></span><span><b>${z ? z.n : '–'}</b><br><span class="note">${new Date(h.quando).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></span><span>⚡ ${R(h.ind.E) ?? '–'}</span></div>`; }).join('') || '<p class="soft">Nessuna sessione.</p>'}</div>
+  app.innerHTML = `<div class="grid fade"><h2>Storico</h2><div class="hist">${H.map((h, i) => ({ h, i })).reverse().map(({ h, i }) => { const z = ZONE[h.ind.zona]; return `<div data-i="${i}" style="cursor:pointer"><span class="dot" style="background:${z ? z.c : '#9a958e'}"></span><span><b>${z ? z.n : '–'}</b><br><span class="note">${new Date(h.quando).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></span><span>⚡ ${R(h.ind.E) ?? '–'}</span></div>`; }).join('') || '<p class="soft">Nessuna sessione.</p>'}</div>
   ${H.length ? '<button class="b3" id="cancella">Cancella tutti i dati</button>' : ''}</div>`;
   app.querySelectorAll('.hist [data-i]').forEach(d => d.onclick = () => risultati(+d.dataset.i));
   if ($('cancella')) $('cancella').onclick = () => { if (confirm('Cancellare definitivamente tutte le sessioni Power Battery da questo telefono? Non si può annullare.')) { localStorage.removeItem('pb_sessioni'); home(); } };
@@ -478,7 +501,7 @@ function demo() {
 }
 
 // ====================== avvio ======================
-if (/[?&]fine=1/.test(location.search)) chiudi(); else home();
+if (/[?&]fine=1/.test(location.search)) chiudi(); else if (!L('pb_cover')) copertina(); else home();
 </script>
 </body>
 </html>
