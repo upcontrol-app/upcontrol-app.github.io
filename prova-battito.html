@@ -37,7 +37,7 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padd
   <ol class="steps">
     <li>Appoggia leggero il <b>polpastrello dell'indice</b> sulla <b>fotocamera principale</b> (il flash si accende da solo). Non premere.</li>
     <li><b>Telefono appoggiato sul tavolo</b> con la fotocamera in su e il dito appena posato sopra, la mano appoggiata: così niente si muove. Respira normalmente (tranne in "Respiro lento": segui il cerchio, 5 secondi dentro e 5 fuori).</li>
-    <li>Dopo 10 secondi di preparazione la misura dura <b>60 secondi</b>.</li>
+    <li>Prima sistema il dito finché il pallino diventa <b>verde</b> (onda pulita): la misura di <b>60 secondi</b> parte da sola dopo 5 secondi di verde.</li>
   </ol>
   <div class="row"><button class="b1" id="go">Inizia</button><button class="b2" id="sto">Storico</button><span class="note" id="stato"></span></div>
   <div class="k" style="display:grid;gap:10px">
@@ -54,7 +54,7 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padd
 <script>
 {
 const $ = id => document.getElementById(id);
-const PREP = 10, DUR = 60;
+const PREP = 5, DUR = 60, PULITO = 5;  // la misura parte solo dopo 5 secondi di onda pulita
 let modo = 'seduto', stream = null, track = null, torcia = '', campioni = [], t0 = 0, fase = 'idle', ultimoT = -1, wl = null;
 const ctx = $('cv').getContext('2d', { willReadFrequently: true });
 const L = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
@@ -121,7 +121,7 @@ function orologio(c) {
 function analizzaTutto(c) { const o = orologio(c), a = analizzaHRV(o.c); if (a) { a.orologio = o.quale; a.jitter = o.jitter; } return a; }
 
 async function avvia() {
-  $('go').disabled = true; $('esito').hidden = true; $('storico').hidden = true; campioni = []; $('bpm').textContent = '–';
+  $('go').disabled = true; $('esito').hidden = true; $('storico').hidden = true; campioni = []; buf = []; okDa = 0; qUltima = null; qStoria = []; $('bpm').textContent = '–';
   try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60 } }, audio: false }); }
   catch (e) { $('stato').textContent = 'Fotocamera non disponibile o permesso negato.'; $('go').disabled = false; return; }
   track = stream.getVideoTracks()[0];
@@ -144,20 +144,48 @@ function fotogramma(now, meta) {
     for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
     const n = d.length / 4; r /= n; g /= n; b /= n;
     const sec = (performance.now() - t0) / 1000;
-    if (fase === 'prep' && sec >= PREP) { fase = 'misura'; t0 = performance.now(); campioni = []; $('fase').textContent = 'Misura in corso'; }
+    buf.push({ t: ts, r }); while (buf.length && ts - buf[0].t > 8000) buf.shift();
+    if (buf.length % 15 === 0) { qUltima = qualita(); if (qUltima && fase === 'misura') qStoria.push(qUltima.q); }
+    const q = qUltima;
+    if (fase === 'prep') {
+      if (q && q.livello === 2) { if (!okDa) okDa = performance.now(); } else okDa = 0;
+      const pulitoDa = okDa ? (performance.now() - okDa) / 1000 : 0;
+      if (sec >= PREP && pulitoDa >= PULITO) { fase = 'misura'; t0 = performance.now(); campioni = []; qStoria = []; $('fase').textContent = 'Misura in corso'; }
+    }
     if (fase === 'misura') { campioni.push({ t: ts, tn: now, r, g, b }); if ((performance.now() - t0) / 1000 >= DUR) { fine(); return; } }
-    $('sec').textContent = fase === 'prep' ? 'inizio tra ' + Math.ceil(PREP - sec) + ' s' : Math.ceil(DUR - (performance.now() - t0) / 1000) + ' s';
-    const dito = r > 60 && r > g * 1.6 && r > b * 1.6;
-    $('qual').textContent = dito ? 'Dito appoggiato bene ✓' : (r < 60 ? 'Troppo buio: copri bene la fotocamera' : 'Copri bene la fotocamera con il polpastrello');
+    $('sec').textContent = fase === 'prep' ? (okDa ? 'onda pulita, parto tra ' + Math.max(0, Math.ceil(PULITO - (performance.now() - okDa) / 1000)) + ' s' : 'aspetto un\'onda pulita…') : Math.ceil(DUR - (performance.now() - t0) / 1000) + ' s';
+    if (fase === 'prep') $('fase').textContent = 'Sistema il dito';
+    const col = !q ? '#9a948c' : q.livello === 2 ? '#1d9e55' : q.livello === 1 ? '#d9a400' : '#e0200b';
+    $('qual').innerHTML = '<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:' + col + ';vertical-align:-1px;margin-right:6px"></span>' + (q ? q.msg : 'Appoggia il dito sulla fotocamera…');
     if (fase === 'misura' && campioni.length > 240 && campioni.length % 60 === 0) { const a = analizzaTutto(campioni); if (a && isFinite(a.bpm)) $('bpm').textContent = Math.round(a.bpm); }
     if (modo === 'respiro lento') { const ph = (performance.now() / 1000) % 10, inn = ph < 5, sc = inn ? 0.45 + 0.55 * ph / 5 : 1 - 0.55 * (ph - 5) / 5; $('cerchio').style.transform = 'scale(' + sc.toFixed(3) + ')'; $('respTxt').textContent = inn ? 'Inspira…' : 'Espira…'; }
     disegna();
   }
   requestAnimationFrame(() => fotogramma(performance.now(), null));
 }
+// qualità dell'onda negli ultimi secondi: quanto è regolare (autocorrelazione), se è satura o troppo debole
+let buf = [], okDa = 0, qUltima = null, qStoria = [];
+function qualita() {
+  if (buf.length < 120) return null;
+  const tt = buf.map(x => x.t), dur = (tt[tt.length - 1] - tt[0]) / 1000; if (dur < 4) return null;
+  const fps = buf.length / dur, x = buf.map(z => z.r), w = Math.max(3, Math.round(fps)), l = Math.max(1, Math.round(fps / 15));
+  const y = x.map((v, i) => { let m = 0, k = 0; for (let j = Math.max(0, i - w); j <= Math.min(x.length - 1, i + w); j++) { m += x[j]; k++; } return -(v - m / k); });
+  const sm = y.map((v, i) => { let m = 0, k = 0; for (let j = Math.max(0, i - l); j <= Math.min(y.length - 1, i + l); j++) { m += y[j]; k++; } return m / k; });
+  let a0 = 0; for (const v of sm) a0 += v * v; let best = 0, per = 0;
+  for (let ms = 400; ms <= 1500; ms += 10) { const lag = Math.round(ms / 1000 * fps); let a = 0; for (let i = 0; i + lag < sm.length; i++) a += sm[i] * sm[i + lag]; a /= (a0 * (sm.length - lag) / sm.length) || 1; if (a > best) { best = a; per = ms; } }
+  const sd = Math.sqrt(a0 / sm.length), saturo = x.filter(v => v >= 250).length / x.length > 0.2, mediaR = x.reduce((a, v) => a + v, 0) / x.length;
+  let livello, msg;
+  if (mediaR < 60) { livello = 0; msg = 'Troppo buio: copri bene la fotocamera con il polpastrello'; }
+  else if (saturo) { livello = 0; msg = 'Troppa luce: copri tutta la fotocamera, appoggia il dito un po\' meglio'; }
+  else if (sd < 0.12) { livello = 0; msg = 'Onda troppo debole: premi meno, il dito deve solo appoggiarsi'; }
+  else if (best >= 0.55) { livello = 2; msg = 'Onda pulita ✓'; }
+  else if (best >= 0.35) { livello = 1; msg = 'Onda incerta: tieni il dito e la mano fermi'; }
+  else { livello = 0; msg = 'Onda disturbata: tieni fermo il dito, senza premere'; }
+  return { livello, msg, q: best, per, sd, mediaR };
+}
 function disegna() {
   const cv = $('onda'), g = cv.getContext('2d'), W = cv.width, H = cv.height; g.clearRect(0, 0, W, H);
-  const c = campioni.slice(-240); if (c.length < 20) return;
+  const c = buf.slice(-240); if (c.length < 20) return;
   const x = c.map(s => s.r), w = 30, y = x.map((v, i) => { let m = 0, k = 0; for (let j = Math.max(0, i - w); j < Math.min(x.length, i + w); j++) { m += x[j]; k++; } return -(v - m / k); });
   const mx = Math.max(...y.map(Math.abs)) || 1; g.strokeStyle = '#e0200b'; g.lineWidth = 3; g.beginPath();
   y.forEach((v, i) => { const px = i / (y.length - 1) * W, py = H / 2 - v / mx * H * 0.42; i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke();
@@ -170,9 +198,9 @@ function fine() {
   if (!a) { e.innerHTML = '<b>Segnale insufficiente.</b> Riprova coprendo bene la fotocamera.'; return; }
   $('bpm').textContent = isFinite(a.bpm) ? Math.round(a.bpm) : '–';
   const valida = a.valido;
-  ultima = { quando: new Date().toISOString(), modo, bpm: Math.round(a.bpm), rmssd: valida ? +a.rmssd.toFixed(1) : null, sdnn: valida ? +a.sdnn.toFixed(1) : null, buoni: Math.round(a.buoni), fps: +a.fps.toFixed(1), canale: a.canale, flash: torcia, orologio: a.orologio, jitter: +a.jitter.toFixed(2), periodo: a.periodo, tratto: Math.round(a.tratto), ibi: a.ibi };
+  ultima = { quando: new Date().toISOString(), modo, bpm: Math.round(a.bpm), rmssd: valida ? +a.rmssd.toFixed(1) : null, sdnn: valida ? +a.sdnn.toFixed(1) : null, buoni: Math.round(a.buoni), fps: +a.fps.toFixed(1), canale: a.canale, flash: torcia, orologio: a.orologio, jitter: +a.jitter.toFixed(2), periodo: a.periodo, tratto: Math.round(a.tratto), qualitaOnda: qStoria.length ? +(qStoria.reduce((x, y) => x + y, 0) / qStoria.length).toFixed(2) : null, ibi: a.ibi };
   e.innerHTML = (valida ? '' : '<p style="margin:0 0 8px"><b>Segnale disturbato:</b> il tratto pulito più lungo è di soli ' + Math.round(a.tratto) + ' secondi (ne servono 25). Il battito è affidabile, l\'HRV no. Riprova con il telefono appoggiato sul tavolo e il dito appena posato.</p>') +
-    '<table><tr><td>Modalità</td><td>' + modo + '</td></tr><tr><td>Battiti al minuto</td><td><b>' + Math.round(a.bpm) + '</b></td></tr><tr><td>HRV (RMSSD)</td><td><b>' + (valida ? f(a.rmssd, 1) + ' ms' : '–') + '</b></td></tr><tr><td>SDNN</td><td>' + (valida ? f(a.sdnn, 1) + ' ms' : '–') + '</td></tr><tr><td>Battiti regolari</td><td>' + Math.round(a.buoni) + '%</td></tr><tr><td>Battiti trovati</td><td>' + a.battiti + '</td></tr><tr><td>Immagini al secondo</td><td>' + f(a.fps, 1) + '</td></tr><tr><td>Canale usato</td><td>' + a.canale + '</td></tr><tr><td>Tratto pulito usato per l\'HRV</td><td>' + Math.round(a.tratto) + ' s</td></tr><tr><td>Orologio / irregolarità immagini</td><td>' + a.orologio + ' / ' + f(a.jitter, 1) + ' ms</td></tr><tr><td>Flash</td><td>' + torcia + '</td></tr></table>' +
+    '<table><tr><td>Modalità</td><td>' + modo + '</td></tr><tr><td>Battiti al minuto</td><td><b>' + Math.round(a.bpm) + '</b></td></tr><tr><td>HRV (RMSSD)</td><td><b>' + (valida ? f(a.rmssd, 1) + ' ms' : '–') + '</b></td></tr><tr><td>SDNN</td><td>' + (valida ? f(a.sdnn, 1) + ' ms' : '–') + '</td></tr><tr><td>Battiti regolari</td><td>' + Math.round(a.buoni) + '%</td></tr><tr><td>Battiti trovati</td><td>' + a.battiti + '</td></tr><tr><td>Immagini al secondo</td><td>' + f(a.fps, 1) + '</td></tr><tr><td>Canale usato</td><td>' + a.canale + '</td></tr><tr><td>Qualità media dell\'onda (0-1)</td><td>' + (qStoria.length ? f(qStoria.reduce((x, y) => x + y, 0) / qStoria.length, 2) : '–') + '</td></tr><tr><td>Tratto pulito usato per l\'HRV</td><td>' + Math.round(a.tratto) + ' s</td></tr><tr><td>Orologio / irregolarità immagini</td><td>' + a.orologio + ' / ' + f(a.jitter, 1) + ' ms</td></tr><tr><td>Flash</td><td>' + torcia + '</td></tr></table>' +
     '<p class="note" style="margin:8px 0">Facoltativo: battiti contati a mano in 60 secondi <input type="number" id="mano" inputmode="numeric"></p>' +
     '<div class="row"><button class="b1" id="salva">Salva</button></div>';
   $('salva').onclick = () => { ultima.mano = +$('mano').value || null; const st = L('hrv_sessioni') || []; st.push(ultima); S('hrv_sessioni', st); $('salva').disabled = true; $('salva').textContent = 'Salvata ✓'; };
