@@ -288,7 +288,7 @@ function copertina() {
     <p class="soft">Con il tempo impara a conoscerti sempre meglio, per darti dati e indicazioni sempre più accurati.</p>
     <button class="b1" id="cIn">Inizia</button>
   </div>`;
-  $('cIn').onclick = () => { S('pb_cover', 1); L('pb_profilo') ? home() : prima(); };
+  $('cIn').onclick = () => { S('pb_cover', 1); (L('pb_profilo') && !NUOVO) ? home() : prima(); };
   scrollTo(0, 0);
 }
 function prima() {
@@ -518,7 +518,8 @@ function demo() {
 }
 
 // ====================== avvio ======================
-if (/[?&]fine=1/.test(location.search)) chiudi(); else if (!L('pb_cover')) copertina(); else home();
+const NUOVO = /[?&]nuovo=1/.test(location.search);
+if (/[?&]fine=1/.test(location.search)) chiudi(); else if (!L('pb_cover') || NUOVO) copertina(); else home();
 </script>
 </body>
 </html>
