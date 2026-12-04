@@ -67,17 +67,18 @@ $('modo').children[0].setAttribute('aria-pressed', true);
 // ---- algoritmo nuovo: canale migliore, filtro, ricampionamento a 1 kHz, punto di salita più ripida ----
 // ---- algoritmo nuovo: canale migliore, filtro, ricampionamento a 1 kHz, punto di salita più ripida ----
 // ---- algoritmo nuovo: canale migliore, filtro, ricampionamento a 1 kHz, punto di salita più ripida ----
+// ---- algoritmo nuovo: canale migliore, filtro, ricampionamento a 1 kHz, punto di salita più ripida ----
 function analizzaHRV(c) {
   if (c.length < 60) return null;
   const t = c.map(s => s.t), dur = (t[t.length - 1] - t[0]) / 1000, fps = c.length / dur;
   const filtra = x => {  // passa-banda semplice: toglie la deriva lenta (media 1,5 s) e il rumore veloce (media ~70 ms)
-    const w = Math.max(3, Math.round(fps * 0.75)), l = Math.max(1, Math.round(fps * 0.035));
+    const w = Math.max(3, Math.round(fps)), l = Math.max(1, Math.round(fps / 15));  // come la prima versione, che sul telefono vero dava 100% di battiti regolari
     const y = x.map((v, i) => { let m = 0, k = 0; for (let j = Math.max(0, i - w); j <= Math.min(x.length - 1, i + w); j++) { m += x[j]; k++; } return -(v - m / k); });
     return y.map((v, i) => { let m = 0, k = 0; for (let j = Math.max(0, i - l); j <= Math.min(y.length - 1, i + l); j++) { m += y[j]; k++; } return m / k; });
   };
   // sceglie il canale (rosso o verde) con il segnale più pulito
   const qual = y => { const sd = Math.sqrt(y.reduce((a, v) => a + v * v, 0) / y.length); let d = 0; for (let i = 1; i < y.length; i++) d += (y[i] - y[i - 1]) ** 2; return sd / Math.sqrt(d / (y.length - 1) + 1e-9); };
-  const R = filtra(c.map(s => s.r)), G = filtra(c.map(s => s.g)), s = qual(G) > qual(R) * 1.1 ? G : R, canale = s === G ? 'verde' : 'rosso';
+  const R = filtra(c.map(s => s.r)), s = R, canale = 'rosso';  // solo il rosso, come la prima versione
   // ricampionamento a 1 ms con interpolazione cubica (Catmull-Rom) sui tempi reali delle immagini
   const T0 = t[0], N = Math.floor(t[t.length - 1] - T0), u = new Float32Array(N); let k = 0;
   for (let ms = 0; ms < N; ms++) {
@@ -138,15 +139,15 @@ async function avvia() {
   $('stato').textContent = 'Flash: ' + torcia;
   fase = 'prep'; t0 = performance.now(); $('fase').textContent = 'Appoggia il dito…';
   if (modo === 'respiro lento') $('respiro').style.display = 'flex';
-  if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(fotogramma); else requestAnimationFrame(() => fotogramma(performance.now(), null));
+  requestAnimationFrame(() => fotogramma(performance.now(), null));
 }
 // ogni immagine della fotocamera, con il suo orario preciso quando il browser lo fornisce
 function fotogramma(now, meta) {
   if (fase !== 'prep' && fase !== 'misura') return;
   const v = $('video');
-  let ts = meta && meta.captureTime ? meta.captureTime : (meta && meta.mediaTime != null ? meta.mediaTime * 1000 : now);
-  if (ts !== ultimoT && v.readyState >= 2) {
-    ultimoT = ts;
+  const ts = performance.now();
+  if (v.readyState >= 2 && v.currentTime !== ultimoT) {
+    ultimoT = v.currentTime;
     ctx.drawImage(v, 0, 0, 40, 30); const d = ctx.getImageData(0, 0, 40, 30).data; let r = 0, g = 0, b = 0;
     for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
     const n = d.length / 4; r /= n; g /= n; b /= n;
@@ -160,7 +161,7 @@ function fotogramma(now, meta) {
     if (modo === 'respiro lento') { const ph = (performance.now() / 1000) % 10, inn = ph < 5, sc = inn ? 0.45 + 0.55 * ph / 5 : 1 - 0.55 * (ph - 5) / 5; $('cerchio').style.transform = 'scale(' + sc.toFixed(3) + ')'; $('respTxt').textContent = inn ? 'Inspira…' : 'Espira…'; }
     disegna();
   }
-  if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(fotogramma); else requestAnimationFrame(() => fotogramma(performance.now(), null));
+  requestAnimationFrame(() => fotogramma(performance.now(), null));
 }
 function disegna() {
   const cv = $('onda'), g = cv.getContext('2d'), W = cv.width, H = cv.height; g.clearRect(0, 0, W, H);
