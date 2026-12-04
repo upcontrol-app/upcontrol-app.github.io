@@ -37,7 +37,7 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padd
   <ol class="steps">
     <li>Appoggia leggero il <b>polpastrello dell'indice</b> sulla <b>fotocamera principale</b> (il flash si accende da solo). Non premere.</li>
     <li><b>Telefono appoggiato sul tavolo</b> con la fotocamera in su e il dito appena posato sopra, la mano appoggiata: così niente si muove. Respira normalmente (tranne in "Respiro lento": segui il cerchio, 5 secondi dentro e 5 fuori).</li>
-    <li>Prima sistema il dito finché il pallino diventa <b>verde</b> (onda pulita): la misura di <b>60 secondi</b> parte da sola dopo 5 secondi di verde.</li>
+    <li>Prima sistema il dito finché il pallino diventa <b>verde</b> (onda pulita): la misura di <b>60 secondi</b> parte da sola dopo 3 secondi di verde.</li>
   </ol>
   <div class="row"><button class="b1" id="go">Inizia</button><button class="b2" id="sto">Storico</button><span class="note" id="stato"></span></div>
   <div class="k" style="display:grid;gap:10px">
@@ -54,8 +54,8 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padd
 <script>
 {
 const $ = id => document.getElementById(id);
-const PREP = 5, DUR = 60, PULITO = 5;
-let canaleScelto = 'r';  // la misura parte solo dopo 5 secondi di onda pulita
+const PREP = 5, DUR = 60, PULITO = 3;
+let canaleScelto = 'r', qMemo = [];  // la misura parte solo dopo 5 secondi di onda pulita
 let modo = 'seduto', stream = null, track = null, torcia = '', campioni = [], t0 = 0, fase = 'idle', ultimoT = -1, wl = null;
 const ctx = $('cv').getContext('2d', { willReadFrequently: true });
 const L = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
@@ -122,7 +122,7 @@ function orologio(c) {
 function analizzaTutto(c) { const o = orologio(c), a = analizzaHRV(o.c); if (a) { a.orologio = o.quale; a.jitter = o.jitter; } return a; }
 
 async function avvia() {
-  $('go').disabled = true; $('esito').hidden = true; $('storico').hidden = true; campioni = []; buf = []; okDa = 0; qUltima = null; qStoria = []; $('bpm').textContent = '–';
+  $('go').disabled = true; $('esito').hidden = true; $('storico').hidden = true; campioni = []; buf = []; okDa = 0; qUltima = null; qStoria = []; qMemo = []; $('bpm').textContent = '–';
   try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60 } }, audio: false }); }
   catch (e) { $('stato').textContent = 'Fotocamera non disponibile o permesso negato.'; $('go').disabled = false; return; }
   track = stream.getVideoTracks()[0];
@@ -177,15 +177,18 @@ function qualitaCanale(x, tt) {
 function qualita() {
   if (buf.length < 120) return null;
   const tt = buf.map(x => x.t); if ((tt[tt.length - 1] - tt[0]) / 1000 < 4) return null;
-  const R = qualitaCanale(buf.map(z => z.r), tt), G = qualitaCanale(buf.map(z => z.g), tt);
+  const R = qualitaCanale(buf.map(z => z.r), tt), G = qualitaCanale(buf.map(z => z.g), tt), adesso = tt[tt.length - 1];
   // il rosso col flash spesso è "saturo" (al massimo): in quel caso il verde vede meglio il battito
   const okR = R.saturo < 0.5 ? R.q : 0, okG = G.saturo < 0.5 && G.media > 8 ? G.q : 0, C = okG > okR ? G : R; canaleScelto = okG > okR ? 'g' : 'r';
+  // media degli ultimi 3 secondi
+  qMemo.push({ t: adesso, q: C.q }); while (qMemo.length && adesso - qMemo[0].t > 3000) qMemo.shift();
+  const qm = qMemo.reduce((a, v) => a + v.q, 0) / qMemo.length; C.q = qm;
   let livello, msg;
   if (R.media < 60) { livello = 0; msg = 'Troppo buio: copri bene la fotocamera con il polpastrello'; }
   else if (C.saturo >= 0.5) { livello = 0; msg = 'Troppa luce: copri tutta la fotocamera con il dito'; }
   else if (C.sd < 0.04) { livello = 0; msg = 'Onda troppo debole: premi meno, il dito deve solo appoggiarsi'; }
-  else if (C.q >= 0.45) { livello = 2; msg = 'Onda pulita ✓'; }
-  else if (C.q >= 0.3) { livello = 1; msg = 'Onda incerta: tieni il dito e la mano fermi'; }
+  else if (C.q >= 0.4) { livello = 2; msg = 'Onda pulita ✓'; }
+  else if (C.q >= 0.25) { livello = 1; msg = 'Onda incerta: tieni il dito e la mano fermi'; }
   else { livello = 0; msg = 'Onda disturbata: tieni fermo il dito, senza premere'; }
   return { livello, msg, q: C.q, per: C.per, sd: C.sd, canale: canaleScelto === 'g' ? 'verde' : 'rosso', dettaglio: 'rosso ' + R.q.toFixed(2) + (R.saturo > 0.2 ? ' (saturo)' : '') + ' · verde ' + G.q.toFixed(2) + ' · ampiezza ' + C.sd.toFixed(2) };
 }
