@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Test Vai / Fermati</title>
+<style>
+/* VOICE clinico e calmo, stesso strumento del test dei target
+   IDEA il semaforo: cerchio verde = vai, triangolo rosso = fermati
+   PICTURE lo stimolo al centro dello schermo; dopo, la striscia delle 40 risposte
+   COLOUR bianco carta, inchiostro, verde #1d9e55 per il vai, rosso studio #e0200b per il fermati
+   TYPE Schibsted Grotesk; LAYOUT una colonna, il test a tutto schermo */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#151515,#f1efec);--soft:light-dark(#6d6862,#a9a39b);--line:light-dark(#e6e2dc,#2c2a27);--red:#e0200b;--go:#1d9e55;--panel:light-dark(#f6f4f1,#1c1b19);--ok:light-dark(#1d7a46,#5fd08f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0}
+button{font:inherit;min-height:48px;border-radius:12px;border:0;padding:0 20px;font-weight:700;cursor:pointer}
+.b1{background:var(--red);color:#fff}.b2{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 18px 40px}
+.note{font-size:13px;color:var(--soft)}.row{display:flex;gap:10px;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px}
+.hd h1{font-size:clamp(28px,6vw,40px)}.hd small{color:var(--soft)}
+.intro{display:grid;gap:16px}
+.demo{background:var(--panel);border:1px solid var(--line);border-radius:18px;height:250px;position:relative;overflow:hidden;display:grid;place-items:center}
+.demo svg{width:150px;height:150px;--bite:var(--panel)}#stim{--bite:var(--bg)}.legend svg{--bite:var(--panel)}
+.demoTxt{position:absolute;left:12px;right:12px;bottom:10px;text-align:center;font-weight:700;font-size:15px;background:var(--bg);border-radius:10px;padding:6px 8px;border:1px solid var(--line)}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.legend div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;gap:12px;align-items:center;font-weight:700}
+.legend svg{width:44px;height:44px;flex:none}.legend small{display:block;font-weight:600;color:var(--soft)}
+.steps{margin:0;padding-left:20px}.steps li{margin:4px 0}
+.seg{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px}.seg button{flex:1;min-height:48px;background:transparent;color:var(--soft);padding:4px 6px;font-size:14px;line-height:1.15}.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 4px #0002}
+.k{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+</style>
+<div class="wrap" id="vIntro">
+  <div class="hd"><h1>Vai / Fermati</h1><small>prototipo · 40 stimoli · circa 1 minuto e mezzo</small></div>
+  <div class="intro">
+    <div class="seg" id="seg" role="group" aria-label="Grafica del test"><button data-t="pallone">Palloncino e riccio</button><button data-t="frutta">Mela e peperoncino</button><button data-t="forme">Cerchio e triangolo</button></div>
+    <div class="demo" aria-hidden="true"><svg id="demo" viewBox="0 0 100 100"></svg><div class="demoTxt" id="demoTxt"></div></div>
+    <div class="legend" id="legend"></div>
+    <ol class="steps" id="steps"></ol>
+    <p class="k" style="margin:0"><b>Sempre nella stessa posizione:</b> seduto, telefono nella mano che non usi, indice dell'altra mano. Fai il test sempre con lo stesso telefono.</p>
+    <div class="row"><button class="b1" id="go">Inizia il test</button><button class="b2" id="vediStorico">Storico</button></div>
+    <p class="note">Prototipo per la sperimentazione in studio. I dati restano solo su questo telefono.</p>
+  </div>
+</div>
+
+<style>
+#vTest{position:fixed;inset:0;background:var(--bg);display:none;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#stim{position:absolute;left:50%;top:50%;width:min(46vw,46vh);height:min(46vw,46vh);transform:translate(-50%,-50%)}
+#tbar{position:absolute;left:0;right:0;top:max(10px,env(safe-area-inset-top));text-align:center;color:var(--soft);font-size:14px;pointer-events:none;padding:0 12px}
+#annuncio{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;background:var(--bg);font-size:clamp(28px,8vw,40px);font-weight:700;line-height:1.15;z-index:2}
+#annuncio small{display:block;font-size:17px;font-weight:600;color:var(--soft);margin-top:10px}
+</style>
+<div id="vTest"><svg id="stim" viewBox="0 0 100 100"></svg><div id="tbar"></div><div id="annuncio"></div></div>
+
+<style>
+.res{display:grid;gap:18px}
+.score{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:12px}
+.tot{display:flex;align-items:center;gap:16px}.tot b{font-size:clamp(48px,14vw,64px);line-height:1;font-variant-numeric:tabular-nums}.tot div{font-weight:700;font-size:18px;line-height:1.25}.tot small{display:block;font-weight:600;font-size:14px;color:var(--soft)}
+.sc{display:grid;grid-template-columns:8em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-weight:700}
+.sc em{font-style:normal;font-size:12px;display:block;color:var(--soft);font-weight:600}
+.bar{height:12px;border-radius:99px;background:var(--line);position:relative;overflow:hidden}.bar i{position:absolute;inset:0 auto 0 0;background:var(--red);border-radius:99px}
+.bar u{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);opacity:.6}
+.sc span{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.sc span em.dn{color:var(--ok)}.sc span em.up{color:var(--red)}
+.strip{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px}
+.strip i{aspect-ratio:1;border-radius:4px;display:block}
+.legenda{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--soft)}.legenda span{display:flex;gap:6px;align-items:center}.legenda i{width:12px;height:12px;border-radius:3px;display:block}
+.lettura{background:var(--panel);border-left:4px solid var(--red);border-radius:10px;padding:12px 14px}
+.sl{display:grid;gap:4px}.sl input{width:100%;accent-color:var(--red);height:32px}.sl div{display:flex;justify-content:space-between;font-size:13px;color:var(--soft)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+.scroll{overflow-x:auto}details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+</style>
+<div class="wrap" id="vRes" style="display:none">
+  <div class="hd"><h1>Risultato</h1><small id="rData"></small></div>
+  <div class="res">
+    <div class="score" id="score"></div>
+    <div class="k" style="display:grid;gap:10px"><b>Le tue 40 risposte</b><div class="strip" id="strip"></div>
+      <div class="legenda"><span><i style="background:#1d9e55"></i>verde toccato</span><span><i style="background:#b9e3c9"></i>verde mancato</span><span><i style="background:#d9d4cc"></i>rosso evitato</span><span><i style="background:#e0200b"></i>rosso toccato</span></div></div>
+    <div class="lettura" id="lettura"></div>
+    <div class="k" style="display:grid;gap:14px">
+      <div><b style="font-size:18px">Come ti senti adesso?</b><div class="note">Rispondi qui sotto: sposta ogni cursore sul numero giusto per te.</div></div>
+      <div class="sl"><label for="sE">Energia</label><input type="range" id="sE" min="0" max="10" value="5"><div><span>scarico</span><b id="sEv">5</b><span>pieno di energia</span></div></div>
+      <div class="sl"><label for="sT">Tensione</label><input type="range" id="sT" min="0" max="10" value="5"><div><span>calmo</span><b id="sTv">5</b><span>molto teso</span></div></div>
+      <div class="sl"><label for="sS">Quanto sei sveglio adesso</label><input type="range" id="sS" min="1" max="9" value="7"><div><span>molto assonnato</span><b id="sSv">7</b><span>molto sveglio</span></div></div>
+      <button class="b1" id="salva">Salva la sessione</button>
+    </div>
+    <details><summary>Dati dettagliati (per il professionista)</summary><div class="scroll"><table id="tab"></table></div></details>
+    <div class="row"><button class="b2" id="ancora">Rifai il test</button><button class="b2" id="vai">Storico</button></div>
+  </div>
+</div>
+
+<div class="wrap" id="vSto" style="display:none">
+  <div class="hd"><h1>Storico</h1><small id="nSess"></small></div>
+  <div class="res">
+    <p class="note" style="margin:0">Le prime 2 sessioni sono di prova. Lo standard personale è la mediana delle sessioni dalla 3ª all'8ª, fatte con questo telefono e con la stessa grafica.</p>
+    <div class="scroll"><table id="tabSto"></table></div>
+    <div class="row"><button class="b2" id="copia">Copia i dati (per Excel o per Claude)</button><button class="b2" id="torna">Indietro</button></div>
+    <pre id="out" hidden></pre>
+  </div>
+</div>
+
+<script>
+{
+window.PB = { get sess() { return sess; }, get sim() { try { return sim; } catch (e) { return false; } } };
+const $ = id => document.getElementById(id);
+const NGO = 30, NNO = 10, WARM = 3, SHOW = 600, WIN = 900, ANTIC = 150;  // stimolo visibile 600 ms, risposta valida entro 900 ms
+const CERCHIO = '<circle cx="50" cy="50" r="44" fill="#1d9e55"/>', TRIANG = '<path d="M50 6 L96 90 H4 Z" fill="#e0200b"/>';
+const PALLONE = '<path d="M50 72 Q44 80 51 86 Q58 92 50 99" fill="none" stroke="currentColor" stroke-width="2" opacity=".55"/><path d="M45 74 H55 L50 66 Z" fill="#17864a"/><ellipse cx="50" cy="37" rx="28" ry="34" fill="#1d9e55"/><ellipse cx="39" cy="24" rx="6" ry="11" fill="#fff" opacity=".35" transform="rotate(-25 39 24)"/>';
+const SCOPPIO = (() => { let h = ''; for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283, c = Math.cos(a), n = Math.sin(a); h += '<path d="M' + (50 + 14 * c).toFixed(1) + ' ' + (40 + 14 * n).toFixed(1) + 'L' + (50 + 34 * c).toFixed(1) + ' ' + (40 + 34 * n).toFixed(1) + '" stroke="#1d9e55" stroke-width="5" stroke-linecap="round"/>'; } return h + '<circle cx="50" cy="40" r="6" fill="#1d9e55"/>'; })();
+const RICCIO = (() => { const pt = []; for (let k = 0; k <= 18; k++) { const a = Math.PI * (1.02 - k / 18 * 0.86), r = k % 2 ? 46 : 31; pt.push((44 + r * Math.cos(a)).toFixed(1) + ',' + (66 - r * Math.sin(a) * 0.95).toFixed(1)); }
+  return '<g transform="translate(-3 -9) scale(1.06)"><polygon points="' + pt.join(' ') + '" fill="#b3170a"/><ellipse cx="44" cy="68" rx="33" ry="21" fill="#e0200b"/><ellipse cx="80" cy="72" rx="15" ry="11" fill="#f5b3a4"/><circle cx="94" cy="72" r="3.6" fill="#1a1a1a"/><circle cx="78" cy="66" r="2.8" fill="#1a1a1a"/><ellipse cx="30" cy="89" rx="6" ry="3.5" fill="#8f1307"/><ellipse cx="60" cy="89" rx="6" ry="3.5" fill="#8f1307"/></g>'; })();
+const MELA = '<path d="M50 30 Q49 18 55 9" fill="none" stroke="#6b4a2b" stroke-width="4" stroke-linecap="round"/><ellipse cx="64" cy="17" rx="11" ry="5" fill="#13703c" transform="rotate(-28 64 17)"/><path d="M50 30 C38 18 13 22 13 50 C13 77 32 95 50 88 C68 95 87 77 87 50 C87 22 62 18 50 30 Z" fill="#1d9e55"/><ellipse cx="31" cy="46" rx="5" ry="11" fill="#fff" opacity=".3" transform="rotate(12 31 46)"/>';
+const MORSO = MELA + '<circle cx="88" cy="44" r="11" fill="var(--bite)"/><circle cx="90" cy="58" r="10" fill="var(--bite)"/><circle cx="85" cy="70" r="9" fill="var(--bite)"/>';
+const PEPERONCINO = '<path d="M17 27 Q9 18 12 8" fill="none" stroke="#4f6b22" stroke-width="4" stroke-linecap="round"/><path d="M24 32 C42 22 60 30 72 48 C82 63 88 78 93 93 C78 83 60 72 45 61 C31 51 19 45 24 32 Z" fill="#e0200b"/><path d="M12 25 C19 21 27 24 29 33 C22 38 15 36 12 30 Z" fill="#4f6b22"/><path d="M34 34 C46 32 57 40 65 51" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".35"/>';
+const TEMI = {
+  forme: { go: CERCHIO, no: TRIANG, pop: null, nomeGo: 'Cerchio verde', nomeNo: 'Triangolo rosso', goPl: 'cerchi', goMan: 'cerchi mancati', noPl: 'triangoli', art: ['un', 'un'], sul: ['sul', 'sul'], fare: ['tocca subito', 'non toccare'] },
+  pallone: { go: PALLONE, no: RICCIO, pop: SCOPPIO, nomeGo: 'Palloncino verde', nomeNo: 'Riccio rosso', goPl: 'palloncini', goMan: 'palloncini mancati', noPl: 'ricci', art: ['un', 'un'], sul: ['sul', 'sul'], fare: ['scoppialo subito', 'non toccarlo: punge'] },
+  frutta: { go: MELA, no: PEPERONCINO, pop: MORSO, nomeGo: 'Mela verde', nomeNo: 'Peperoncino rosso', goPl: 'mele', goMan: 'mele mancate', noPl: 'peperoncini', art: ['una', 'un'], sul: ['sulla', 'sul'], fare: ['mordila subito', 'non toccarlo: brucia'] }
+};
+let tema = 'frutta';
+const G = () => TEMI[tema];
+function intro() {
+  const g = G(); for (const b of $('seg').children) b.setAttribute('aria-pressed', b.dataset.t === tema);
+  $('legend').innerHTML = '<div><svg viewBox="0 0 100 100">' + g.go + '</svg><span>' + g.nomeGo + '<small>' + g.fare[0] + '</small></span></div><div><svg viewBox="0 0 100 100">' + g.no + '</svg><span>' + g.nomeNo + '<small>' + g.fare[1] + '</small></span></div>';
+  $('steps').innerHTML = '<li>Prima ci sono <b>3 prove di riscaldamento</b>, che non contano.</li><li>Al centro compaiono, uno alla volta, ' + g.art[0] + ' <b>' + g.nomeGo.toLowerCase() + '</b> o ' + g.art[1] + ' <b>' + g.nomeNo.toLowerCase() + '</b>.</li><li>' + g.sul[0][0].toUpperCase() + g.sul[0].slice(1) + ' <b>' + g.nomeGo.toLowerCase() + '</b> tocca lo schermo, ovunque, <b>il più veloce possibile</b>.</li><li>' + g.sul[1][0].toUpperCase() + g.sul[1].slice(1) + ' <b>' + g.nomeNo.toLowerCase() + '</b> non toccare: fermati.</li><li>Conta la <b>velocità</b>, ma anche <b>non sbagliare</b>.</li>';
+}
+const CROCE = '<path d="M50 42v16M42 50h16" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".45"/>';
+const L = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+const S = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const show = id => { for (const v of ['vIntro', 'vTest', 'vRes', 'vSto']) $(v).style.display = v === id ? (id === 'vTest' ? 'block' : '') : 'none'; scrollTo(0, 0); };
+const med = a => { const s = [...a].sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : NaN; };
+const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN;
+const sd = a => { const m = mean(a); return Math.sqrt(mean(a.map(x => (x - m) ** 2))); };
+const f = (x, d = 0) => isFinite(x) ? x.toLocaleString('it-IT', { maximumFractionDigits: d, minimumFractionDigits: d }) : '–';
+const DEV = Math.round(screen.width) + 'x' + Math.round(screen.height) + '@' + (devicePixelRatio || 1) + ' ' + ((navigator.userAgent.match(/iPhone|iPad|Android[^;)]*|Mac|Windows/) || [''])[0]);
+
+// sequenza: niente più di 2 rossi di fila, i primi 3 dopo il riscaldamento sono verdi
+function sequenza() {
+  let s;
+  do { s = Array(NGO).fill(1).concat(Array(NNO).fill(0)); for (let i = s.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [s[i], s[j]] = [s[j], s[i]]; } }
+  while (s.slice(0, 3).includes(0) || s.some((x, i) => i > 1 && !x && !s[i - 1] && !s[i - 2]));
+  return s;
+}
+let seq = [], i = 0, warm = 0, cur = null, state = 'idle', timers = [], risp = [], extra = 0, sess = null;
+const T = (fn, ms) => timers.push(setTimeout(fn, ms));
+function annuncia(h, ms, poi) { const a = $('annuncio'); a.innerHTML = '<div>' + h + '</div>'; a.style.display = 'flex'; state = 'pausa'; T(() => { a.style.display = 'none'; poi(); }, ms); }
+function vuoto() { $('stim').innerHTML = CROCE; }
+function prossimo() {
+  const riscaldo = warm < WARM, go = riscaldo ? (warm !== 1 ? 1 : 0) : seq[i];
+  $('tbar').textContent = riscaldo ? 'Riscaldamento ' + (warm + 1) + ' di ' + WARM : 'Stimolo ' + (i + 1) + ' di ' + seq.length;
+  vuoto(); state = 'attesa';
+  T(() => {  // pausa casuale 700-1500 ms: non si può prevedere quando arriva
+    cur = { go, t0: performance.now(), rt: null, riscaldo };
+    $('stim').innerHTML = go ? G().go : G().no; state = 'stimolo';
+    T(() => { if (state === 'stimolo') vuoto(); }, SHOW);
+    T(chiudi, WIN);
+  }, 700 + Math.random() * 800);
+}
+function chiudi() {
+  if (!cur) return; const c = cur; cur = null; vuoto();
+  if (c.riscaldo) { warm++; if (warm === WARM) { T(() => annuncia('Inizio prova reale<small>40 stimoli: veloce ' + G().sul[0] + ' ' + G().nomeGo.toLowerCase().split(' ')[0] + ', fermo ' + G().sul[1] + ' ' + G().nomeNo.toLowerCase().split(' ')[0] + '</small>', 2400, prossimo), 300); return; } prossimo(); return; }
+  risp.push({ go: c.go, rt: c.rt == null ? null : Math.round(c.rt) }); i++;
+  if (i >= seq.length) { state = 'fine'; T(fine, 400); return; }
+  prossimo();
+}
+function tocco(e) {
+  if (e.cancelable) e.preventDefault();
+  if (state === 'stimolo' || (state === 'attesa' && cur)) {
+    if (cur && cur.rt == null) { cur.rt = performance.now() - cur.t0; state = 'attesa'; if (cur.go && G().pop) { $('stim').innerHTML = G().pop; T(() => { if (state === 'attesa') vuoto(); }, 220); } else vuoto(); }
+  } else if (state === 'attesa') extra++;  // tocco nel vuoto, prima dello stimolo
+}
+$('vTest').addEventListener('pointerdown', tocco);
+
+// ---------- analisi ----------
+function riassunto(R) {
+  const go = R.filter(r => r.go), no = R.filter(r => !r.go);
+  const hit = go.filter(r => r.rt != null && r.rt >= ANTIC), rts = hit.map(r => r.rt);
+  const antic = R.filter(r => r.rt != null && r.rt < ANTIC).length;
+  const omiss = go.filter(r => r.rt == null).length, comm = no.filter(r => r.rt != null).length;
+  return {
+    rt: med(rts), rtCV: sd(rts) / mean(rts), rtVeloci: med([...rts].sort((a, b) => a - b).slice(0, Math.max(1, Math.round(rts.length * 0.2)))),
+    omissPct: omiss / go.length * 100, commPct: comm / no.length * 100, antic, extra,
+    rtErr: med(no.filter(r => r.rt != null).map(r => r.rt))
+  };
+}
+const lin = (x, buono, scarso) => Math.max(0, Math.min(100, (x - scarso) / (buono - scarso) * 100));
+function punteggi(s) {  // valori di riferimento provvisori, da tarare con i dati dello studio
+  const p = { rapidita: lin(s.rt, 300, 600), costanza: lin(s.rtCV, 0.1, 0.4), attenzione: lin(s.omissPct, 0, 20), controllo: lin(s.commPct, 0, 60) };
+  for (const k in p) p[k] = Math.round(p[k]); p.totale = Math.round((p.rapidita + p.costanza + p.attenzione + p.controllo) / 4); return p;
+}
+const NOMI = [['rapidita', 'Rapidità', s => 'tocchi in ' + f(s.rt) + ' ms'], ['costanza', 'Costanza', s => 'variabilità ' + f(s.rtCV * 100) + '%'], ['attenzione', 'Attenzione', s => f(s.omissPct) + '% verdi mancati'], ['controllo', 'Controllo', s => f(s.commPct) + '% rossi toccati']];
+const fascia = x => x >= 75 ? 'ottima' : x >= 55 ? 'buona' : x >= 40 ? 'nella media' : 'bassa';
+function standard() {
+  const st = (L('gng_sessioni') || []).filter(s => s.dev === DEV && (s.tema || 'forme') === tema); if (st.length < 5) return null;
+  const b = st.slice(2, 8), o = {}; for (const k of ['totale', 'rapidita', 'costanza', 'attenzione', 'controllo', 'commPct', 'omissPct', 'rt']) o[k] = med(b.map(s => k in s.punti ? s.punti[k] : s.sum[k])); o.n = b.length; return o;
+}
+function fine() { setTimeout(() => window.pbFine && window.pbFine(), 0);
+  show('vRes');
+  const sum = riassunto(risp), P = punteggi(sum), B = standard();
+  sess = { quando: Date.now(), dev: DEV, tema, sum, punti: P, risposte: risp };
+  $('rData').textContent = new Date().toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' });
+  const dd = k => { if (!B) return ''; const d = P[k] - B[k]; return '<em class="' + (Math.abs(d) < 5 ? '' : d > 0 ? 'dn' : 'up') + '">' + (Math.abs(d) < 5 ? 'come il solito' : (d > 0 ? '+' : '') + Math.round(d) + ' sul solito') + '</em>'; };
+  $('score').innerHTML = '<div class="tot"><b>' + P.totale + '</b><div>Attenzione e controllo: ' + fascia(P.totale) + '<small>' + (B ? 'rispetto al tuo standard' : 'il tuo standard è pronto dopo 5 test') + '</small></div></div>' +
+    NOMI.map(n => '<div class="sc"><div>' + n[1] + '<em>' + n[2](sum) + '</em></div><div class="bar"><i style="width:' + P[n[0]] + '%"></i>' + (B ? '<u style="left:' + Math.round(B[n[0]]) + '%"></u>' : '') + '</div><span>' + P[n[0]] + dd(n[0]) + '</span></div>').join('') +
+    '<p class="note" style="margin:0">Scala da 0 a 100' + (B ? ', la lineetta è il tuo solito' : '') + '. Valori di riferimento in fase di taratura.' + (sum.antic ? ' Tocchi anticipati (sotto 150 ms): ' + sum.antic + '.' : '') + '</p>';
+  $('strip').innerHTML = risp.map(r => '<i title="' + (r.go ? 'verde' : 'rosso') + (r.rt != null ? ' · ' + r.rt + ' ms' : '') + '" style="background:' + (r.go ? (r.rt != null ? '#1d9e55' : '#b9e3c9') : (r.rt != null ? '#e0200b' : '#d9d4cc')) + '"></i>').join('');
+  $('lettura').innerHTML = lettura(sum, P, B);
+  $('tab').innerHTML = '<tr><th>Misura</th><th>Valore</th>' + (B ? '<th>Standard</th>' : '') + '</tr>' + [['Tempo di reazione (mediana)', sum.rt, 'ms', 'rt'], ['Reazioni più veloci (20%)', sum.rtVeloci, 'ms'], ['Variabilità del tempo', sum.rtCV * 100, '%'], ['Verdi mancati (omissioni)', sum.omissPct, '%', 'omissPct'], ['Rossi toccati (commissioni)', sum.commPct, '%', 'commPct'], ['Tempo sui rossi toccati', sum.rtErr, 'ms'], ['Tocchi anticipati', sum.antic, ''], ['Tocchi nel vuoto', sum.extra, '']]
+    .map(r => '<tr><td>' + r[0] + '</td><td>' + f(r[1]) + ' ' + r[2] + '</td>' + (B ? '<td>' + (r[3] ? f(B[r[3]]) + ' ' + r[2] : '') + '</td>' : '') + '</tr>').join('');
+  $('salva').disabled = false; $('salva').textContent = 'Salva la sessione';
+}
+function lettura(s, P, B) {
+  let t;
+  const impulsivo = s.commPct >= 40 && s.rt < 360, scarico = s.omissPct >= 10 || s.rt > 480;
+  if (impulsivo) t = '<b>Tanti ' + G().noPl + ' toccati e risposte molto rapide</b>: è il profilo che ipotizziamo per una persona carica e un po\' impulsiva.';
+  else if (scarico) t = '<b>Risposte lente o ' + G().goMan + '</b>: profilo compatibile con stanchezza, sonnolenza o calo di attenzione.';
+  else t = '<b>Buon equilibrio tra velocità e controllo.</b>';
+  if (B) { const dc = s.commPct - B.commPct, dr = s.rt - B.rt; if (dc > 15) t += ' Rispetto al tuo solito tocchi più ' + G().noPl + '.'; if (dr > 40) t += ' Rispetto al tuo solito sei più lento.'; if (dr < -40) t += ' Rispetto al tuo solito sei più rapido.'; }
+  return t + '<br><span class="note">Ipotesi di lavoro da verificare con la sperimentazione: non è ancora una valutazione.</span>';
+}
+for (const k of ['E', 'T', 'S']) $('s' + k).oninput = () => $('s' + k + 'v').textContent = $('s' + k).value;
+$('salva').onclick = () => {
+  if (!sess) return; sess.energia = +$('sE').value; sess.tensione = +$('sT').value; sess.kss = 10 - +$('sS').value;  // scala KSS: 1 molto sveglio, 9 molto assonnato
+  const st = L('gng_sessioni') || []; st.push(sess); S('gng_sessioni', st); $('salva').disabled = true; $('salva').textContent = 'Salvata ✓';
+};
+function storico() {
+  show('vSto'); const st = L('gng_sessioni') || [];
+  $('nSess').textContent = st.length + (st.length === 1 ? ' sessione' : ' sessioni');
+  $('tabSto').innerHTML = '<tr><th>Data</th><th>Grafica</th><th>Totale</th><th>Reazione</th><th>Mancati</th><th>Rossi toccati</th><th>Energia</th><th>Tensione</th><th>Sonno</th></tr>' +
+    (st.slice().reverse().map(s => '<tr><td>' + new Date(s.quando).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + '</td><td>' + ({ pallone: 'palloncino', frutta: 'mela', forme: 'forme' })[s.tema || 'forme'] + '</td><td><b>' + s.punti.totale + '</b></td><td>' + f(s.sum.rt) + ' ms</td><td>' + f(s.sum.omissPct) + '%</td><td>' + f(s.sum.commPct) + '%</td><td>' + s.energia + '</td><td>' + s.tensione + '</td><td>' + s.kss + '</td></tr>').join('') || '<tr><td>Nessuna sessione salvata.</td></tr>');
+}
+$('vediStorico').onclick = storico; $('vai').onclick = storico; $('torna').onclick = () => { show('vIntro'); requestAnimationFrame(demo); };
+$('ancora').onclick = () => $('go').click();
+$('copia').onclick = async () => {
+  const st = (L('gng_sessioni') || []).map(s => ({ quando: new Date(s.quando).toISOString(), dev: s.dev, tema: s.tema || 'forme', energia: s.energia, tensione: s.tensione, kss: s.kss, ...s.sum, ...s.punti, risposte: s.risposte }));
+  const txt = JSON.stringify(st); $('out').hidden = false; $('out').textContent = txt;
+  try { await navigator.clipboard.writeText(txt); $('copia').textContent = 'Copiato ✓'; } catch (e) { $('copia').textContent = 'Seleziona il testo qui sotto e copialo'; }
+};
+$('go').onclick = () => {
+  timers.forEach(clearTimeout); timers = []; seq = sequenza(); i = 0; warm = 0; risp = []; extra = 0; cur = null;
+  show('vTest'); annuncia('Inizio: 3 prove di riscaldamento<small>Servono per prendere la mano, non contano</small>', 2400, prossimo);
+};
+window.__stimolo = () => state === 'stimolo' && cur ? cur.go : null; // per le prove automatiche
+
+// ---------- animazione di istruzione ----------
+function demo(t) {
+  if ($('vIntro').style.display === 'none') return;
+  const c = (t / 1000) % 6, d = $('demo'); let msg, h;
+  const g = G();
+  if (c < 1) { h = CROCE; msg = 'Aspetta…'; }
+  else if (c < 2.1) { h = g.go + (c > 1.5 ? '<circle cx="62" cy="46" r="11" fill="none" stroke="#fff" stroke-width="4"/>' : ''); msg = g.nomeGo + ': tocca subito!'; }
+  else if (c < 2.6) { h = g.pop || CROCE; msg = g.nomeGo + ': tocca subito!'; }
+  else if (c < 3.4) { h = CROCE; msg = 'Aspetta…'; }
+  else { h = g.no; msg = g.nomeNo + ': NON toccare'; }
+  d.innerHTML = h; if ($('demoTxt').textContent !== msg) $('demoTxt').textContent = msg;
+  requestAnimationFrame(demo);
+}
+for (const b of $('seg').children) b.onclick = () => { tema = b.dataset.t; S('gng_tema', tema); intro(); };
+if (TEMI[L('gng_tema')]) tema = L('gng_tema');
+intro();
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) demo(1800); else requestAnimationFrame(demo);
+}
+</script>
+<script src="pb-flusso.js" data-key="gng_sessioni" data-passo="vaifermati"></script>
+</body>
+</html>

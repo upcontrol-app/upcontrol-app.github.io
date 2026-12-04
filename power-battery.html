@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0f14">
+<title>Power Battery Test</title>
+<style>
+:root{--bg:#0b0f14;--bg2:#121821;--card:#151c26;--line:#232c39;--ink:#eef2f6;--soft:#93a0b1;--g:#34d399;--g2:#10b981;--y:#fbbf24;--o:#fb923c;--r:#f87171;--b:#60a5fa;--v:#a78bfa;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+body{overflow-x:clip;background:radial-gradient(1200px 600px at 80% -10%,#10301f 0%,transparent 60%),radial-gradient(900px 500px at -10% 10%,#13233b 0%,transparent 55%),var(--bg);background-attachment:fixed;min-height:100vh}
+.wrap{max-width:760px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16px 60px}
+h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:50px;padding:0 20px;font-weight:700;color:inherit}
+.b1{background:linear-gradient(135deg,var(--g),var(--g2));color:#04140d;box-shadow:0 8px 30px -10px #10b98199}
+.b2{background:var(--card);border:1px solid var(--line)}
+.b3{background:transparent;color:var(--soft);min-height:40px;padding:0 8px;font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 auto}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:22px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.2px;font-size:18px}
+.logo i{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--g),#0ea5e9);color:#04140d;font-style:normal;font-size:17px}
+.top .sp{margin-left:auto}
+.card{background:linear-gradient(180deg,#171f2b,#131a24);border:1px solid var(--line);border-radius:22px;padding:20px}
+.soft{color:var(--soft)}.small{font-size:13px}
+.hero{display:grid;gap:18px;text-align:center;padding:26px 20px}
+.hero h1{font-size:clamp(30px,8vw,44px);letter-spacing:-.5px}
+.hero p{margin:0 auto;max-width:520px;color:var(--soft)}
+.grid{display:grid;gap:14px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}
+.note{font-size:13px;color:var(--soft);line-height:1.45}
+.warn{border:1px solid #7f1d1d;background:#2a1414;border-radius:16px;padding:14px 16px;font-size:14px;line-height:1.5}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700;background:#1e2733;color:var(--soft)}
+/* batteria */
+.bat{display:flex;align-items:center;justify-content:center;gap:0;margin:6px auto 0}
+.bat .body{position:relative;width:min(64vw,260px);height:min(30vw,120px);border:5px solid #d7dee8;border-radius:22px;padding:7px;background:#0b1118}
+.bat .cap{width:14px;height:44%;background:#d7dee8;border-radius:0 7px 7px 0}
+.bat .fill{height:100%;border-radius:12px;width:0;transition:width 1.4s cubic-bezier(.2,.9,.2,1);box-shadow:0 0 30px -4px currentColor}
+.bat .pct{position:absolute;inset:0;display:grid;place-items:center;font-size:min(10vw,42px);font-weight:900;color:#fff;text-shadow:0 2px 10px #0009;letter-spacing:-1px}
+.bat .bolt{position:absolute;right:-6px;top:-22px;font-size:38px;filter:drop-shadow(0 0 10px #fbbf24)}
+.zona{font-size:clamp(26px,7vw,36px);font-weight:900;letter-spacing:-.5px}
+.consiglio{font-size:17px;max-width:520px;margin:0 auto}
+/* indicatore attivazione */
+.gauge{position:relative;height:16px;border-radius:99px;background:linear-gradient(90deg,#3b82f6 0%,#60a5fa 25%,#34d399 40%,#34d399 60%,#fb923c 75%,#ef4444 100%)}
+.gauge u{position:absolute;top:-6px;width:6px;height:28px;margin-left:-3px;border-radius:4px;background:#fff;box-shadow:0 0 0 3px #0b0f14,0 0 14px #fff;transition:left 1.2s}
+.gscale{display:flex;justify-content:space-between;font-size:12px;color:var(--soft);margin-top:6px}
+/* indici */
+.ix{display:grid;gap:10px}
+.ixh{display:flex;align-items:baseline;gap:10px}
+.ixh h3{font-size:17px}.ixh .v{margin-left:auto;font-size:28px;font-weight:900;letter-spacing:-.5px}
+.ixh .w{font-size:13px;font-weight:700}
+.bar{height:10px;border-radius:99px;background:#222b37;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;width:0;transition:width 1.2s cubic-bezier(.2,.9,.2,1)}
+.sub{display:grid;grid-template-columns:auto 1fr auto;gap:8px 10px;align-items:center;font-size:14px}
+.sub .bar{height:8px}
+.freccia{font-weight:800}
+.split{display:flex;height:14px;border-radius:99px;overflow:hidden}
+.split i{display:block;height:100%}
+.costr{border-style:dashed;background:#121821}
+.prog{height:6px;border-radius:99px;background:#222b37;overflow:hidden}.prog i{display:block;height:100%;background:var(--v)}
+.spark{width:100%;height:60px}
+/* questionario */
+.q{display:grid;gap:10px;padding:16px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.q label,.q .lab{font-weight:650;font-size:16px}
+.sl input{width:100%;accent-color:var(--g);height:30px}
+.sl .ends{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--soft)}
+.sl .ends b{font-size:22px;color:var(--ink);min-width:2ch;text-align:center}
+.ch{display:flex;flex-wrap:wrap;gap:8px}
+.ch button{min-height:44px;padding:0 14px;font-weight:600;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.ch button.on{background:#0f3b2c;border-color:var(--g);color:#d1fae5}
+.tm{display:flex;gap:12px}.tm>div{flex:1;display:grid;gap:4px}
+input[type=time]{font:inherit;font-size:20px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;width:100%}
+.passi{display:flex;gap:6px;margin:4px 0 14px}.passi i{flex:1;height:5px;border-radius:3px;background:#222b37}.passi i.on{background:var(--g)}
+.tlist{display:grid;gap:10px;counter-reset:t}
+.tlist div{display:flex;gap:14px;align-items:center;padding:12px 14px;border-radius:14px;background:#121821;border:1px solid var(--line)}
+.tlist div::before{counter-increment:t;content:counter(t);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#1e2a38;font-weight:800;font-size:14px;flex:none}
+.tlist small{display:block;color:var(--soft)}
+details{border:1px solid var(--line);border-radius:16px;padding:12px 16px;background:#121821}
+summary{cursor:pointer;font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+.scroll{overflow-x:auto}
+.hist{display:grid;gap:8px}
+.hist div{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 14px;border-radius:14px;background:#121821;border:1px solid var(--line);font-size:14px}
+.dot{width:12px;height:12px;border-radius:50%}
+.fade{animation:fade .5s both}@keyframes fade{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div class="logo"><i>⚡</i>Power Battery</div><button class="b3 sp" id="tHome" hidden>Home</button></div>
+  <main id="app"></main>
+</div>
+<script>
+'use strict';
+// ====================== utilità ======================
+const $ = id => document.getElementById(id), app = $('app');
+const L = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+const S = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const ok = x => typeof x === 'number' && isFinite(x);
+const med = a => { a = a.filter(ok).sort((x, y) => x - y); if (!a.length) return NaN; const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
+const mean = a => { a = a.filter(ok); return a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN; };
+const sd = a => { a = a.filter(ok); if (a.length < 2) return NaN; const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)); };
+const clamp = (x, a = 0, b = 100) => Math.max(a, Math.min(b, x));
+const lin = (x, buono, scarso) => clamp((x - scarso) / (buono - scarso) * 100);
+const R = x => ok(x) ? Math.round(x) : null;
+const hhmm = s => { if (!s) return NaN; const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+const oggi = t => new Date(t).toDateString();
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+// ====================== metriche dai test ======================
+// scala di popolazione provvisoria [valore buono, valore scarso], da tarare con i dati
+const POP = {
+  pvt_rt: [260, 460], pvt_lapses: [0, 10], pvt_fs: [0, 6], pvt_lenti: [330, 650], pvt_tenuta: [1, 1.35],
+  gng_rt: [330, 600], gng_cv: [0.1, 0.4], gng_comm: [0, 60], gng_omiss: [0, 20],
+  tt_avvio: [300, 850], tt_mt: [450, 1700], tt_tp: [4, 1], tt_err: [0.2, 1.2], tt_over: [0, 90], tt_corr: [0, 3], tt_esit: [0, 700], tt_part: [0, 4],
+  eq_A: [0.05, 0.22], eq_C: [0.10, 0.45], eq_ten: [30, 0],
+  occ_perclos: [2, 12], occ_dur: [150, 320],
+  q_cam: [10, 0], q_lav: [10, 0], q_kss: [1, 9]
+};
+function metriche(t, q) {
+  const m = {};
+  const P = t.prontezza, G = t.vaifermati, T = t.target, E = t.equilibrio, O = t.occhi;
+  if (P) {
+    const s = P.sum; m.pvt_rt = s.rt; m.pvt_lapses = s.lapses; m.pvt_fs = s.fs; m.pvt_lenti = s.lenti10 ? 1000 / s.lenti10 : NaN;
+    const r = (P.risposte || []).filter(x => !x.fs && x.rt != null), n = r.length;
+    if (n >= 9) { const a = med(r.slice(0, n / 3 | 0).map(x => x.rt)), b = med(r.slice(-(n / 3 | 0)).map(x => x.rt)); m.pvt_tenuta = b / a; }
+  }
+  if (G) {
+    const s = G.sum; m.gng_rt = s.rt; m.gng_cv = s.rtCV; m.gng_comm = s.commPct; m.gng_omiss = s.omissPct;
+    const rr = G.risposte || [], h = rr.length >> 1, goRt = a => med(a.filter(x => x.go && x.rt != null && x.rt >= 150).map(x => x.rt));
+    m.gng_rt1 = goRt(rr.slice(0, h)); m.gng_rt2 = goRt(rr.slice(h));
+    const dopo = []; rr.forEach((x, i) => { if (!x.go && x.rt != null) { const n = rr.slice(i + 1).find(y => y.go && y.rt != null); if (n) dopo.push(n.rt); } });
+    m.gng_pes = dopo.length ? med(dopo) - s.rt : NaN;   // rallentamento dopo l'errore (ms)
+  }
+  if (T) {
+    const s = T.sum; m.tt_avvio = s.avvio; m.tt_mt = s.mt; m.tt_tp = s.tp; m.tt_err = s.err; m.tt_over = s.overPct; m.tt_corr = s.corr; m.tt_esit = s.esit; m.tt_part = s.partenze;
+    const pr = T.prove || [], h = pr.length >> 1;
+    m.tt_mt1 = med(pr.slice(0, h).map(x => x.mt)); m.tt_mt2 = med(pr.slice(h).map(x => x.mt));
+  }
+  if (E) { const s = E.sum; m.eq_A = s.A ? s.A.rms : NaN; m.eq_C = s.C ? s.C.rms : NaN; m.eq_ten = s.tenuta != null ? s.tenuta : 30; m.eq_rom = s.romberg; }
+  if (O) { const s = O.sum; m.occ_perclos = s.perclos; m.occ_dur = s.durata; m.occ_aperto = s.aperto; m.occ_ammicc = s.battiti; }
+  if (q) { m.q_cam = q.cam; m.q_lav = q.lav; m.q_ten = q.ten; m.q_kss = q.kss; }
+  return m;
+}
+
+// punteggio 0-100 (alto = meglio): rispetto allo standard personale se ci sono almeno 5 sessioni, altrimenti scala generale
+function sc(k, x, H) {
+  if (!ok(x) || !POP[k]) return null;
+  const [b, s] = POP[k], prev = H.map(h => h.m && h.m[k]).filter(ok).slice(-28);
+  if (prev.length >= 5) {
+    const m = med(prev), mad = med(prev.map(v => Math.abs(v - m))), d = Math.max(1.4826 * mad, Math.abs(b - s) * 0.06);
+    return clamp(60 + 15 * (x - m) / d * Math.sign(b - s));
+  }
+  return lin(x, b, s);
+}
+const zPers = (k, x, H) => { const prev = H.map(h => h.m && h.m[k]).filter(ok).slice(-28); if (prev.length < 5 || !ok(x)) return null; const m = med(prev), mad = med(prev.map(v => Math.abs(v - m))); return (x - m) / Math.max(1.4826 * mad, Math.abs(m) * 0.02 || 0.01); };
+function wavg(list) { let s = 0, w = 0; for (const [v, p] of list) if (ok(v)) { s += v * p; w += p; } return w ? s / w : null; }
+
+// ====================== indici della sessione ======================
+function indici(m, q, sonno, H, quando) {
+  const s = k => sc(k, m[k], H), I = {};
+  const eqC = ok(m.eq_C) ? s('eq_C') : null;
+  // ENERGIA reale
+  I.Eobj = wavg([[s('pvt_rt'), .2], [s('pvt_lapses'), .2], [s('occ_perclos'), .16], [s('occ_dur'), .06], [s('tt_mt'), .1], [s('tt_corr'), .07], [s('tt_esit'), .07], [wavg([[eqC, 1], [s('eq_ten'), 1]]), .14]]);
+  I.Esub = wavg([[s('q_cam'), 1], [s('q_lav'), 1], [s('q_kss'), 1]]);
+  I.E = wavg([[I.Eobj, .7], [I.Esub, .3]]);
+  // ATTIVAZIONE nervosa (50 = giusta)
+  const imp = v => v == null ? null : 40 + (100 - v) * 0.5;   // da punteggio "buono" a contributo di attivazione
+  const lento = s('gng_rt') != null && s('gng_rt') < 45;        // errori da lentezza = stanchezza, non attivazione
+  const zA = zPers('occ_aperto', m.occ_aperto, H);
+  const risv = sonno ? [45, 55, 65, 75][sonno.risvegli] : null;
+  I.A = wavg([[ok(m.q_ten) ? (H.filter(h => h.m && ok(h.m.q_ten)).length >= 5 ? clamp(50 + 15 * zPers('q_ten', m.q_ten, H)) : m.q_ten * 10) : null, .3],
+    [lento ? 50 : imp(s('gng_comm')), .2], [imp(s('pvt_fs')), .1], [imp(s('tt_over')), .1], [imp(s('tt_part')), .05],
+    [zA == null ? null : clamp(50 - 15 * zA), .1], [risv, .15]]);
+  I.zona = zona(I.E, I.A);
+  // STRESS
+  I.stress = ok(I.E) && ok(I.A) ? clamp(0.55 * I.A + 0.45 * (100 - I.E)) : null;
+  // apprendimento di oggi: miglioramento tra prima e seconda metà del test
+  const mg = ok(m.gng_rt1) && ok(m.gng_rt2) ? (m.gng_rt1 - m.gng_rt2) / m.gng_rt1 : NaN, mt = ok(m.tt_mt1) && ok(m.tt_mt2) ? (m.tt_mt1 - m.tt_mt2) / m.tt_mt1 : NaN;
+  m.appr = mean([mg, mt]);
+  const prevA = H.map(h => h.m && h.m.appr).filter(ok).slice(-28);
+  I.appr = ok(m.appr) ? (prevA.length >= 5 ? clamp(60 + 15 * (m.appr - med(prevA)) / Math.max(0.03, 1.4826 * med(prevA.map(v => Math.abs(v - med(prevA)))))) : clamp(50 + m.appr * 400)) : null;
+  const precis = wavg([[s('tt_err'), 1], [s('tt_corr'), 1]]);
+  I.stressQ = wavg([[s('gng_comm'), 1], [precis, 1], [I.appr, 1], [s('pvt_lapses'), 1]]);   // % di stress "buono"
+  // ATTENZIONE
+  I.att = wavg([[s('pvt_lapses'), .35], [s('pvt_tenuta'), .15], [s('gng_omiss'), .2], [s('gng_cv'), .15], [s('pvt_lenti'), .15]]);
+  // PRONTEZZA
+  I.prM = wavg([[s('pvt_rt'), .4], [s('gng_rt'), .3], [s('tt_avvio'), .3]]);
+  I.prF = wavg([[s('tt_mt'), .3], [s('tt_tp'), .3], [s('eq_A'), .2], [wavg([[eqC, 1], [s('eq_ten'), 1]]), .2]]);
+  // CONTROLLO e AUTOREGOLAZIONE
+  I.ctrl = wavg([[s('gng_comm'), .6], [s('pvt_fs'), .2], [s('tt_part'), .2]]);
+  if (ok(I.Esub) && ok(I.Eobj)) { const g = I.Esub - I.Eobj; I.cons = clamp(100 - Math.abs(g) * 1.6); I.consDir = g > 15 ? 'sovrastima' : g < -15 ? 'sottostima' : 'allineata'; }
+  I.auto = wavg([[I.ctrl, 1], [I.cons, 1]]);
+  // SONNO: qualità
+  if (sonno) {
+    const dur = ((hhmm(sonno.sveglia) - hhmm(sonno.letto)) + 1440) % 1440 / 60;
+    const sDur = dur >= 7 && dur <= 9 ? 100 : dur < 7 ? lin(dur, 7, 4.5) : lin(dur, 9, 11) * 0.3 + 70;
+    const sLat = [100, 75, 40, 10][sonno.latenza], sRis = [100, 75, 45, 15][sonno.risvegli];
+    const bedPrev = H.filter(h => h.sonno).map(h => ((hhmm(h.sonno.letto) + 720) % 1440)).slice(-14);
+    const sReg = bedPrev.length >= 3 ? lin(Math.abs((hhmm(sonno.letto) + 720) % 1440 - med(bedPrev)), 30, 150) : null;
+    I.sonnoQ = wavg([[sDur, .35], [sLat, .2], [sRis, .3], [sReg, .15]]); I.sonnoDur = dur;
+  }
+  // SONNO: efficacia (riparazione + fissaggio)
+  const oreSveglio = sonno ? ((new Date(quando).getHours() * 60 + new Date(quando).getMinutes() - hhmm(sonno.sveglia)) + 1440) % 1440 / 60 : NaN;
+  I.ripar = ok(oreSveglio) && oreSveglio <= 3 ? I.Eobj : null; I.oreSveglio = oreSveglio;
+  const sera = H.slice().reverse().find(h => quando - h.quando < 18 * 3600e3 && quando - h.quando > 5 * 3600e3 && new Date(h.quando).getHours() >= 17);
+  if (sera && ok(I.ripar)) {
+    const f1 = ok(sera.m.gng_rt2) && ok(m.gng_rt1) ? (sera.m.gng_rt2 - m.gng_rt1) / sera.m.gng_rt2 : NaN, f2 = ok(sera.m.tt_mt2) && ok(m.tt_mt1) ? (sera.m.tt_mt2 - m.tt_mt1) / sera.m.tt_mt2 : NaN;
+    const fx = mean([f1, f2]); if (ok(fx)) I.fiss = clamp(55 + fx * 450);
+  }
+  I.sonnoEff = wavg([[I.ripar, .6], [I.fiss, .4]]);
+  return I;
+}
+function zona(E, A) {
+  if (!ok(E) || !ok(A)) return null;
+  if (A > 60) return E >= 50 ? 'sovra' : 'inscarica';
+  if (A < 40) return E >= 50 ? 'spenta' : 'scarica';
+  return E >= 55 ? 'ottimale' : E < 45 ? 'scarica' : 'ottimale';
+}
+const ZONE = {
+  ottimale: { n: 'Carica ottimale', c: '#34d399', t: 'Energia piena e attivazione giusta. Puoi spingere.' },
+  sovra: { n: 'Sovraccarica', c: '#fbbf24', t: 'Tanta energia ma il sistema è troppo acceso. Scarica l\'eccesso con il movimento e alleggerisci il carico mentale.' },
+  spenta: { n: 'Carica ma spenta', c: '#60a5fa', t: 'L\'energia c\'è ma manca la spinta. Ti serve uno stimolo per partire.' },
+  inscarica: { n: 'In scarica', c: '#fb923c', t: 'Molto attivato ma con poca energia: stai consumando le riserve. È il momento di frenare.' },
+  scarica: { n: 'Scarica', c: '#f87171', t: 'Poca energia e poca attivazione. Serve un recupero vero: riposo e ricarica.' }
+};
+const parola = v => !ok(v) ? '' : v >= 75 ? 'Ottimo' : v >= 60 ? 'Buono' : v >= 45 ? 'Nella norma' : v >= 30 ? 'Sotto' : 'Basso';
+const colore = v => !ok(v) ? '#475569' : v >= 75 ? '#34d399' : v >= 60 ? '#a3e635' : v >= 45 ? '#fbbf24' : v >= 30 ? '#fb923c' : '#f87171';
+
+// ====================== indici nel tempo ======================
+function nelTempo(H) {
+  const T = {}, n = H.length, perf = h => mean([h.ind.prM, h.ind.prF, h.ind.att]);
+  // apprendimento nel tempo: andamento della prestazione grezza (scala generale)
+  T.curva = H.map(h => { const s = k => ok(h.m[k]) ? lin(h.m[k], ...POP[k]) : NaN; return mean([s('pvt_rt'), s('gng_rt'), s('tt_mt'), s('tt_tp'), s('eq_A')]); });
+  if (n >= 5) { const c = T.curva.filter(ok); const a = mean(c.slice(0, 2)), b = mean(c.slice(-3)); T.apprTempo = b - a; }
+  // resilienza: dopo un calo di energia, quante sessioni/giorni per tornare al solito
+  if (n >= 8) {
+    const E = H.map(h => h.ind.E), base = med(E), cali = [];
+    for (let i = 0; i < n; i++) if (E[i] < base - 12) { const j = E.findIndex((v, k) => k > i && v >= base - 4); if (j > 0) cali.push((H[j].quando - H[i].quando) / 86400e3); }
+    T.rimbalzo = cali.length ? med(cali) : null; T.nCali = cali.length;
+    // carico: energia ultimi 7 giorni rispetto al periodo migliore
+    const rec = H.filter(h => H[n - 1].quando - h.quando < 7 * 86400e3).map(h => h.ind.E), roll = [];
+    for (let i = 0; i + 5 <= n; i++) roll.push(med(E.slice(i, i + 5)));
+    T.carico = Math.max(...roll) - mean(rec);
+  }
+  // età funzionale: solo dopo 15 sessioni (finita la confidenza con i test)
+  if (n >= 20) {
+    const age = h => mean(['pvt_rt', 'gng_rt', 'tt_tp', 'eq_A', 'eq_C', 'tt_avvio'].map(k => ok(h.m[k]) ? lin(h.m[k], ...POP[k]) : NaN));
+    const ref = mean(H.slice(10, 15).map(age)), ora = mean(H.slice(-5).map(age));
+    const rtRef = mean(H.slice(10, 15).map(h => h.m.pvt_rt)), rtOra = mean(H.slice(-5).map(h => h.m.pvt_rt));
+    T.etaDelta = ok(rtRef) && ok(rtOra) ? (rtOra - rtRef) / 2.5 : null;   // ~2.5 ms all'anno (letteratura)
+    T.etaDir = ora - ref > 4 ? 'giu' : ora - ref < -4 ? 'su' : 'stabile';
+  }
+  return T;
+}
+
+// ====================== schermate ======================
+let Q = {}, SETT = null, STEP = 0;
+const sessioni = () => L('pb_sessioni') || [];
+function home() {
+  $('tHome').hidden = true;
+  const H = sessioni(), last = H[H.length - 1], prof = L('pb_profilo');
+  app.innerHTML = `<div class="grid fade">
+    <div class="card hero">
+      ${batteria(last ? last.ind.E : 72, last ? last.ind.zona : 'ottimale', !last)}
+      <h1>${last ? 'La tua batteria' : 'Quanta energia hai davvero?'}</h1>
+      <p>${last ? 'Ultimo test: ' + new Date(last.quando).toLocaleString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + ' · <b style="color:' + ZONE[last.ind.zona || 'ottimale'].c + '">' + (last.ind.zona ? ZONE[last.ind.zona].n : '') + '</b>' : 'Un breve questionario e 5 test sul telefono misurano energia, attivazione, sonno, attenzione e prontezza. Circa 12-15 minuti.'}</p>
+      <div class="row"><button class="b1" id="inizia">Inizia la sessione</button></div>
+      <div class="row">${last ? '<button class="b2" id="ultimo">Ultimo risultato</button><button class="b2" id="storico">Storico</button>' : ''}<button class="b3" id="demo">Guarda un esempio</button></div>
+    </div>
+    ${prof ? '' : `<div class="card grid"><h3>Prima di iniziare</h3><div class="q"><span class="lab">La tua fascia d'età</span><div class="ch" id="eta">${['18-29', '30-39', '40-49', '50-59', '60-69', '70+'].map(e => '<button data-v="' + e + '">' + e + '</button>').join('')}</div><div class="note">Serve solo a costruire nel tempo i valori di riferimento per età. Non chiediamo nome né data di nascita.</div></div></div>`}
+    <div class="warn"><b>Benessere, non diagnosi.</b> Questi test danno indicazioni sul tuo stato di energia e recupero. Non sono esami medici e non sostituiscono il parere di un professionista della salute. Il test di equilibrio si fa scalzi, vicino a un appoggio sicuro.</div>
+    <p class="note" style="text-align:center">I dati restano su questo telefono.</p>
+  </div>`;
+  $('inizia').onclick = () => { if (!L('pb_profilo')) { alert('Scegli prima la fascia d\'età'); return; } startQuest(); };
+  if ($('ultimo')) $('ultimo').onclick = () => risultati(H.length - 1);
+  if ($('storico')) $('storico').onclick = storico;
+  $('demo').onclick = demo;
+  if ($('eta')) $('eta').querySelectorAll('button').forEach(b => b.onclick = () => { S('pb_profilo', { eta: b.dataset.v }); home(); });
+  requestAnimationFrame(() => animaBatt());
+}
+function batteria(E, z, neutra) {
+  const c = neutra ? '#34d399' : (ZONE[z] || ZONE.ottimale).c, v = ok(E) ? Math.round(E) : 0;
+  return `<div class="bat"><div class="body"><div class="fill" data-w="${clamp(v, 4, 100)}" style="color:${c};background:linear-gradient(90deg,${c}cc,${c})"></div><div class="pct">${neutra ? '' : v + '%'}</div>${z === 'sovra' && !neutra ? '<div class="bolt">⚡</div>' : ''}</div><div class="cap"></div></div>`;
+}
+function animaBatt() { document.querySelectorAll('.fill[data-w],.bar i[data-w]').forEach(e => e.style.width = e.dataset.w + '%'); document.querySelectorAll('.gauge u[data-l]').forEach(e => e.style.left = e.dataset.l + '%'); }
+
+// ---------- questionario ----------
+function slider(id, testo, min, max, val, sx, dx) { return `<div class="q sl"><label for="${id}">${testo}</label><input type="range" id="${id}" min="${min}" max="${max}" value="${val}"><div class="ends"><span>${sx}</span><b id="${id}v">${val}</b><span>${dx}</span></div></div>`; }
+function scelta(id, testo, opz) { return `<div class="q"><span class="lab">${testo}</span><div class="ch" id="${id}">${opz.map((o, i) => '<button data-v="' + i + '">' + o + '</button>').join('')}</div></div>`; }
+function legaSlider() { app.querySelectorAll('input[type=range]').forEach(r => { const u = () => $(r.id + 'v').textContent = r.value; r.oninput = u; }); app.querySelectorAll('.ch').forEach(c => c.querySelectorAll('button').forEach(b => b.onclick = () => { c.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); c.dataset.v = b.dataset.v; })); }
+const chv = id => $(id) && $(id).dataset.v != null ? +$(id).dataset.v : null;
+
+function startQuest() {
+  const H = sessioni(), primaOggi = !H.some(h => oggi(h.quando) === oggi(Date.now()));
+  const ultimaSett = H.filter(h => h.sett).map(h => h.quando).pop() || 0;
+  Q = { passi: ['adesso'].concat(primaOggi ? ['notte'] : []).concat(['contesto']).concat(Date.now() - ultimaSett > 6.5 * 86400e3 ? ['settimana'] : []).concat(['via']), dati: {}, sonno: null, sett: null, contesto: {} };
+  STEP = 0; passo();
+}
+function passo() {
+  $('tHome').hidden = false; $('tHome').onclick = () => { if (confirm('Uscire dalla sessione?')) home(); };
+  const p = Q.passi[STEP], bar = '<div class="passi">' + Q.passi.map((x, i) => '<i class="' + (i <= STEP ? 'on' : '') + '"></i>').join('') + '</div>';
+  const prof = L('pb_abituale') || { letto: '23:00', sveglia: '07:00' };
+  let h = '';
+  if (p === 'adesso') h = `<h2>Come ti senti adesso</h2><p class="note">Rispondi d'istinto. Non ci sono risposte giuste.</p>
+    ${slider('cam', 'Se adesso dovessi fare una camminata veloce di 20 minuti, quanto te la sentiresti?', 0, 10, 5, 'per niente', 'benissimo')}
+    ${slider('lav', 'Se adesso dovessi affrontare un lavoro impegnativo, quanto te la sentiresti?', 0, 10, 5, 'per niente', 'benissimo')}
+    ${slider('ten', 'Quanta tensione senti nel corpo? (spalle, mascella, stomaco, respiro)', 0, 10, 3, 'nessuna', 'moltissima')}
+    ${slider('vig', 'Quanto ti senti vigile in questo momento?', 1, 9, 6, 'tanto sonno', 'piena lucidità')}`;
+  if (p === 'notte') h = `<h2>Stanotte</h2>
+    <div class="q"><span class="lab">Orari di stanotte</span><div class="tm"><div><span class="note">A letto</span><input type="time" id="letto" value="${prof.letto}"></div><div><span class="note">Sveglia</span><input type="time" id="sveglia" value="${prof.sveglia}"></div></div></div>
+    ${scelta('lat', 'Quanto ci hai messo ad addormentarti?', ['meno di 15 min', '15-30 min', '30-60 min', 'più di un\'ora'])}
+    ${scelta('ris', 'Quanti risvegli hai avuto?', ['nessuna', '1', '2', '3 o più'])}`;
+  if (p === 'contesto') h = `<h2>Prima dei test</h2>
+    ${scelta('caf', 'Caffè o energetici nelle ultime 3 ore?', ['no', 'sì'])}
+    ${scelta('all', 'Allenamento oggi, prima del test?', ['no', 'sì'])}`;
+  if (p === 'settimana') h = `<h2>La tua settimana</h2><p class="note">Una volta a settimana: pensa agli ultimi 7 giorni.</p>
+    ${slider('w1', 'Riesci a stare dietro a tutto quello che devi fare?', 0, 10, 5, 'per niente', 'completamente')}
+    ${slider('w2', 'Quanto piacere provi nelle cose che fai?', 0, 10, 5, 'nessuno', 'moltissimo')}
+    ${slider('w3', 'Ti capita di pensare al cibo o di cercarlo per consolarti?', 0, 10, 3, 'mai', 'spessissimo')}
+    ${slider('w4', 'Come ti senti dopo i pasti?', 0, 10, 5, 'pesantezza e sonno', 'tanta energia')}
+    ${slider('w5', 'Come recuperi dopo un\'attività fisica intensa?', 0, 10, 5, 'molto male', 'benissimo')}
+    ${scelta('w5n', 'Hai fatto attività fisica intensa questa settimana?', ['sì', 'no'])}
+    ${slider('w6', 'Ti capita di avere la pancia gonfia?', 0, 10, 3, 'mai', 'sempre')}
+    ${slider('w7', 'Come funziona l\'intestino?', 0, 10, 6, 'molto irregolare', 'regolare')}
+    ${scelta('w8', 'In genere ti ricordi i sogni?', ['mai', 'raramente', 'a volte', 'spesso', 'quasi sempre'])}
+    ${scelta('w9', 'Provi spesso un senso di connessione, amore, unione o appartenenza?', ['mai', 'raramente', 'a volte', 'spesso', 'quasi sempre'])}
+    <div class="q"><span class="lab">I tuoi orari abituali nei giorni di lavoro</span><div class="tm"><div><span class="note">A letto</span><input type="time" id="wl" value="${prof.letto}"></div><div><span class="note">Sveglia</span><input type="time" id="ws" value="${prof.sveglia}"></div></div></div>`;
+  if (p === 'via') h = `<h2>Ora i test</h2><p class="soft">5 test, uno dopo l'altro. Tieni il telefono carico e lo schermo acceso.</p>
+    <div class="tlist"><div><span><b>Target</b><small>porta il mirino sul bersaglio · 1 min</small></span></div><div><span><b>Vai / Fermati</b><small>tocca la mela, non il peperoncino · 2 min</small></span></div><div><span><b>Prontezza</b><small>reagisci al numero che compare · 3 min</small></span></div><div><span><b>Equilibrio</b><small>in piedi, piedi in fila, scalzi · 2 min</small></span></div><div><span><b>Occhi</b><small>guarda lo schermo, telefono appoggiato · 1,5 min</small></span></div></div>`;
+  app.innerHTML = `<div class="card grid fade">${bar}${h}<div class="row" style="margin-top:6px">${STEP ? '<button class="b2" id="ind">Indietro</button>' : ''}<button class="b1" id="avanti">${p === 'via' ? 'Inizia i test' : 'Avanti'}</button></div><p class="note" id="err" hidden style="color:var(--r)"></p></div>`;
+  legaSlider(); scrollTo(0, 0);
+  if ($('ind')) $('ind').onclick = () => { STEP--; passo(); };
+  $('avanti').onclick = () => {
+    const err = m => { $('err').hidden = false; $('err').textContent = m; };
+    if (p === 'adesso') Object.assign(Q.dati, { cam: +$('cam').value, lav: +$('lav').value, ten: +$('ten').value, kss: 10 - +$('vig').value });
+    if (p === 'notte') { if (chv('lat') == null || chv('ris') == null) return err('Rispondi a tutte le domande.'); Q.sonno = { letto: $('letto').value, sveglia: $('sveglia').value, latenza: chv('lat'), risvegli: chv('ris') }; }
+    if (p === 'contesto') { if (chv('caf') == null || chv('all') == null) return err('Rispondi a tutte le domande.'); Q.contesto = { caffe: chv('caf'), allenamento: chv('all') }; }
+    if (p === 'settimana') {
+      if (chv('w5n') == null || chv('w8') == null || chv('w9') == null) return err('Rispondi a tutte le domande.');
+      Q.sett = { tutto: +$('w1').value, piacere: +$('w2').value, ciboConforto: +$('w3').value, dopoPasti: +$('w4').value, recuperoSport: chv('w5n') === 1 ? null : +$('w5').value, gonfiore: +$('w6').value, intestino: +$('w7').value, sogni: chv('w8'), connessione: chv('w9'), letto: $('wl').value, sveglia: $('ws').value };
+      S('pb_abituale', { letto: $('wl').value, sveglia: $('ws').value });
+    }
+    if (p === 'via') {
+      S('pb_run', { id: 'pb' + Date.now(), inizio: Date.now(), quest: Q.dati, sonno: Q.sonno, contesto: Q.contesto, sett: Q.sett, test: {} });
+      location.href = 'pb-target.html?pb=1'; return;
+    }
+    STEP++; passo();
+  };
+}
+
+// ---------- chiusura della sessione ----------
+function chiudi() {
+  const run = L('pb_run'); if (!run) return home();
+  const KEYS = { target: 'tt_sessioni', vaifermati: 'gng_sessioni', prontezza: 'pvt_sessioni', equilibrio: 'eq_sessioni', occhi: 'occhi_sessioni' }, t = {};
+  for (const k in KEYS) { const q = run.test && run.test[k]; if (q) t[k] = (L(KEYS[k]) || []).find(s => s.quando === q) || null; }
+  const H = sessioni(), m = metriche(t, run.quest);
+  let sonno = run.sonno; if (!sonno) { const g = H.slice().reverse().find(h => h.sonno && oggi(h.quando) === oggi(Date.now())); if (g) sonno = g.sonno; }
+  const quando = Date.now(), sess = { id: run.id, quando, eta: (L('pb_profilo') || {}).eta, quest: run.quest, sonno: run.sonno, sonnoUsato: sonno, contesto: run.contesto, sett: run.sett, test: run.test, saltati: run.saltati || {}, m };
+  sess.ind = indici(m, run.quest, sonno, H, quando);
+  H.push(sess); S('pb_sessioni', H); localStorage.removeItem('pb_run');
+  history.replaceState(null, '', 'power-battery.html');
+  risultati(H.length - 1);
+}
+
+// ---------- risultati ----------
+function risultati(i, Hdemo) {
+  $('tHome').hidden = false; $('tHome').onclick = home;
+  const H = Hdemo || sessioni(), s = H[i], I = s.ind, Hp = H.slice(0, i + 1), T = nelTempo(Hp), prev = H[i - 1];
+  const z = ZONE[I.zona] || null, fr = k => { if (!prev || !ok(I[k]) || !ok(prev.ind[k])) return ''; const d = I[k] - prev.ind[k]; return '<span class="freccia" style="color:' + (Math.abs(d) < 5 ? 'var(--soft)' : d > 0 ? 'var(--g)' : 'var(--o)') + '">' + (Math.abs(d) < 5 ? '→' : d > 0 ? '↑' : '↓') + '</span>'; };
+  const nStd = Hp.length - 1, std = nStd >= 5 ? 'rispetto al tuo standard' : 'scala generale · il tuo standard è pronto tra ' + (5 - nStd) + ' sessioni';
+  const card = (titolo, k, desc, extra = '') => `<div class="card ix"><div class="ixh"><h3>${titolo}</h3><span class="v" style="color:${colore(I[k])}">${ok(I[k]) ? Math.round(I[k]) : '–'}</span>${fr(k)}</div><div class="bar"><i data-w="${ok(I[k]) ? Math.round(I[k]) : 0}" style="background:${colore(I[k])}"></i></div><div class="ixh"><span class="w" style="color:${colore(I[k])}">${ok(I[k]) ? parola(I[k]) : 'dato mancante'}</span><span class="note" style="margin-left:auto">${desc}</span></div>${extra}</div>`;
+  const costr = (titolo, testo, fatto, totale) => `<div class="card ix costr"><div class="ixh"><h3>${titolo}</h3><span class="pill" style="margin-left:auto">in costruzione</span></div><p class="note" style="margin:0">${testo}</p>${totale ? `<div class="prog"><i style="width:${clamp(fatto / totale * 100)}%"></i></div><span class="note">${fatto} di ${totale} sessioni</span>` : ''}</div>`;
+  const subBar = (n, v, c) => `<span>${n}</span><div class="bar"><i data-w="${ok(v) ? Math.round(v) : 0}" style="background:${c || colore(v)}"></i></div><b>${ok(v) ? Math.round(v) : '–'}</b>`;
+  // stress
+  const sq = I.stressQ, stressHtml = ok(I.stress) ? `<div class="card ix"><div class="ixh"><h3>Stress</h3><span class="v" style="color:${I.stress > 65 ? 'var(--o)' : I.stress > 45 ? 'var(--y)' : 'var(--g)'}">${Math.round(I.stress)}</span>${fr('stress')}</div>
+    <div class="note">Stress Level: quanto il sistema è sotto carico (più alto = più carico)</div><div class="bar"><i data-w="${Math.round(I.stress)}" style="background:linear-gradient(90deg,#34d399,#fbbf24,#f87171)"></i></div>
+    ${ok(sq) ? `<div class="ixh" style="margin-top:6px"><h3 style="font-size:15px">Stress Quality</h3></div><div class="split"><i style="width:${Math.round(sq)}%;background:#34d399"></i><i style="width:${100 - Math.round(sq)}%;background:#f87171"></i></div>
+    <div class="ixh small"><span style="color:var(--g)"><b>${Math.round(sq)}%</b> ti sta aiutando</span><span style="margin-left:auto;color:var(--r)"><b>${100 - Math.round(sq)}%</b> ti sta costando</span></div>` : ''}</div>` : '';
+  // apprendimento
+  const apprLab = !ok(I.appr) ? '' : I.appr >= 60 ? 'Oggi è una buona giornata per imparare cose nuove' : I.appr >= 40 ? 'Giornata nella norma per imparare' : 'Oggi meglio ripetere che imparare cose nuove';
+  const spark = T.curva && T.curva.filter(ok).length >= 3 ? sparkline(T.curva) : '';
+  const apprHtml = `<div class="card ix"><div class="ixh"><h3>Apprendimento</h3><span class="v" style="color:${colore(I.appr)}">${ok(I.appr) ? Math.round(I.appr) : '–'}</span>${fr('appr')}</div><div class="bar"><i data-w="${ok(I.appr) ? Math.round(I.appr) : 0}" style="background:${colore(I.appr)}"></i></div><p style="margin:0;font-weight:650">${apprLab}</p>
+    ${Hp.length >= 5 ? `<div class="note">Nel tempo: ${T.apprTempo > 3 ? 'stai migliorando sessione dopo sessione' : T.apprTempo < -3 ? 'le ultime sessioni sono sotto le prime' : 'andamento stabile'}</div>${spark}` : `<div class="note">La curva nel tempo compare dopo 5 sessioni (${Hp.length} di 5).</div>`}</div>`;
+  // sonno
+  const sonnoHtml = `<div class="card ix"><div class="ixh"><h3>Sonno</h3></div><div class="sub">${subBar('Qualità', I.sonnoQ)}${subBar('Efficacia', I.sonnoEff)}</div>
+    <div class="note">${ok(I.sonnoDur) ? 'Hai dormito circa ' + I.sonnoDur.toFixed(1).replace('.', ',') + ' ore. ' : ''}${ok(I.sonnoEff) ? (ok(I.fiss) ? 'Efficacia: ricarica al mattino e fissaggio di quello che hai fatto ieri sera.' : 'Efficacia: quanto ti ha ricaricato la notte.') : 'L\'efficacia si misura facendo il test entro 3 ore dal risveglio. Con un test anche la sera prima vediamo se il sonno fissa quello che hai imparato.'}</div></div>`;
+  // prontezza
+  const dP = ok(I.prM) && ok(I.prF) ? I.prM - I.prF : NaN;
+  const prHtml = `<div class="card ix"><div class="ixh"><h3>Prontezza</h3></div><div class="sub">${subBar('Mentale', I.prM, '#a78bfa')}${subBar('Fisica', I.prF, '#60a5fa')}</div><div class="note">${!ok(dP) ? '' : Math.abs(dP) < 10 ? 'Mente e corpo sono allineati.' : dP > 0 ? 'La testa è più pronta del corpo: possibile affaticamento fisico.' : 'Il corpo è più pronto della testa: possibile affaticamento mentale.'}</div></div>`;
+  // autoregolazione
+  const autoHtml = `<div class="card ix"><div class="ixh"><h3>Autoregolazione</h3><span class="v" style="color:${colore(I.auto)}">${ok(I.auto) ? Math.round(I.auto) : '–'}</span>${fr('auto')}</div><div class="sub">${subBar('Controllo', I.ctrl)}${subBar('Consapevolezza', I.cons)}</div><div class="note">${I.consDir === 'sovrastima' ? 'Ti senti meglio di come vanno i test: rischi di tirare troppo.' : I.consDir === 'sottostima' ? 'I test vanno meglio di come ti senti: hai più risorse di quanto pensi.' : I.consDir ? 'Come ti senti corrisponde a come vanno i test.' : ''}</div></div>`;
+  // resilienza / età
+  const resHtml = Hp.length >= 8 ? `<div class="card ix"><div class="ixh"><h3>Resilienza</h3></div><p style="margin:0;font-weight:650">${T.rimbalzo != null ? 'Dopo un calo torni al tuo standard in circa ' + Math.max(1, Math.round(T.rimbalzo)) + (Math.round(T.rimbalzo) <= 1 ? ' giorno' : ' giorni') : 'Nessun calo importante finora'}</p><div class="note">Carico che si accumula: <b style="color:${T.carico > 10 ? 'var(--o)' : 'var(--g)'}">${T.carico > 10 ? 'in aumento ↑' : T.carico > 5 ? 'leggero ↗' : 'sotto controllo →'}</b></div></div>` : costr('Resilienza', 'Quanto in fretta torni al tuo standard dopo una giornata pesante, e se il carico si sta accumulando.', Hp.length, 8);
+  const etaHtml = Hp.length >= 20 ? `<div class="card ix"><div class="ixh"><h3>Età funzionale</h3></div><p style="margin:0;font-size:20px;font-weight:800;color:${T.etaDir === 'giu' ? 'var(--g)' : T.etaDir === 'su' ? 'var(--o)' : 'var(--ink)'}">${T.etaDir === 'giu' ? 'Stai ringiovanendo ↓' : T.etaDir === 'su' ? 'Stai invecchiando ↑' : 'Stabile →'}</p><div class="note">${ok(T.etaDelta) && Math.abs(T.etaDelta) >= 1 ? 'Circa ' + Math.abs(Math.round(T.etaDelta)) + ' anni funzionali ' + (T.etaDelta < 0 ? 'in meno' : 'in più') + ' rispetto alle tue prime sessioni stabili. ' : ''}Il valore in anni arriverà quando avremo i dati di riferimento per età.</div></div>` : costr('Età funzionale', 'Quanto sai fare rispetto alla tua età: reazione, equilibrio, controllo, movimento. Si attiva dopo le prime sessioni, quando hai preso confidenza con i test.', Hp.length, 20);
+
+  const zonaKey = I.zona, A = I.A;
+  app.innerHTML = `<div class="grid fade">
+    <div class="card hero">
+      <span class="pill" style="margin:0 auto">${new Date(s.quando).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${Hdemo ? ' · esempio' : ''}</span>
+      ${batteria(I.E, zonaKey)}
+      <div class="zona" style="color:${z ? z.c : 'var(--ink)'}">${z ? z.n : 'Dati incompleti'}</div>
+      <p class="consiglio">${z ? z.t : 'Completa più test per calcolare la tua batteria.'}</p>
+      <div style="text-align:left;display:grid;gap:4px;margin-top:4px">
+        <div class="ixh"><b>Energia</b><span class="v" style="font-size:22px;color:${colore(I.E)}">${R(I.E) ?? '–'}</span></div>
+        <div class="bar"><i data-w="${R(I.E) || 0}" style="background:${colore(I.E)}"></i></div>
+        <div class="ixh" style="margin-top:10px"><b>Attivazione</b><span class="v" style="font-size:22px">${R(A) ?? '–'}</span></div>
+        <div class="gauge"><u data-l="${ok(A) ? clamp(A, 2, 98) : 50}" style="left:50%"></u></div>
+        <div class="gscale"><span>bassa</span><span>giusta</span><span>alta</span></div>
+      </div>
+      <p class="note" style="margin:0">${std}</p>
+    </div>
+    ${stressHtml}
+    <div class="g2">${sonnoHtml}${card('Attenzione', 'att', 'mantenere la concentrazione nel tempo')}${prHtml}${card('Controllo', 'ctrl', 'frenare gli impulsi')}${autoHtml}${apprHtml}${resHtml}${etaHtml}</div>
+    <details><summary>Dati per il professionista</summary>${dettagli(s, T)}</details>
+    <div class="row">${Hdemo ? '<button class="b1" id="esci">Torna alla home</button>' : '<button class="b2" id="sto">Storico</button><button class="b2" id="copia">Copia i dati</button>'}</div>
+  </div>`;
+  if ($('esci')) $('esci').onclick = home;
+  if ($('sto')) $('sto').onclick = storico;
+  if ($('copia')) $('copia').onclick = () => { const t = JSON.stringify({ profilo: L('pb_profilo'), sessioni: sessioni() }); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => $('copia').textContent = 'Copiati ✓').catch(() => prompt('Copia da qui:', t)); };
+  scrollTo(0, 0); requestAnimationFrame(() => requestAnimationFrame(animaBatt));
+}
+function sparkline(c) {
+  const v = c.map(x => ok(x) ? x : null), pts = v.map((x, i) => x == null ? null : [i / Math.max(1, v.length - 1) * 300, 55 - (x - 0) / 100 * 50]).filter(Boolean);
+  return `<svg class="spark" viewBox="0 0 300 60" preserveAspectRatio="none"><polyline fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(p => p.join(',')).join(' ')}"/>${pts.length ? `<circle cx="${pts[pts.length - 1][0]}" cy="${pts[pts.length - 1][1]}" r="4" fill="#a78bfa"/>` : ''}</svg>`;
+}
+function dettagli(s, T) {
+  const I = s.ind, m = s.m, f = (x, d = 0) => ok(x) ? (+x).toFixed(d).replace('.', ',') : '–';
+  const tipo = (() => { const c = I.ctrl, a = I.att; if (!ok(c) || !ok(a)) return '–'; return c < a - 12 ? 'cala più il controllo: tipico dello stress' : a < c - 12 ? 'cala più la vigilanza: tipico del debito di sonno' : 'nessuna prevalenza'; })();
+  const rows = [['Energia oggettiva / percepita', f(I.Eobj) + ' / ' + f(I.Esub)], ['Tipo di calo', tipo], ['Consapevolezza', (I.consDir || '–')],
+    ['Rallentamento dopo l\'errore (Vai/Fermati)', f(m.gng_pes) + ' ms'], ['Apertura occhio a riposo (più basso = più aperto)', f(m.occ_aperto, 2)], ['Ore dal risveglio', f(I.oreSveglio, 1)],
+    ['Riparazione / Fissaggio', f(I.ripar) + ' / ' + f(I.fiss)], ['Apprendimento in sessione (grezzo)', ok(m.appr) ? f(m.appr * 100, 1) + '%' : '–'],
+    ['PVT: tempo, cali, anticipi, tenuta', f(m.pvt_rt) + ' ms · ' + f(m.pvt_lapses) + ' · ' + f(m.pvt_fs) + ' · ' + f(m.pvt_tenuta, 2)],
+    ['Vai/Fermati: tempo, errori, omissioni', f(m.gng_rt) + ' ms · ' + f(m.gng_comm) + '% · ' + f(m.gng_omiss) + '%'],
+    ['Target: avvio, movimento, efficienza, superamenti, correzioni', f(m.tt_avvio) + ' · ' + f(m.tt_mt) + ' ms · ' + f(m.tt_tp, 2) + ' bit/s · ' + f(m.tt_over) + '% · ' + f(m.tt_corr, 1)],
+    ['Equilibrio: aperti, chiusi, tenuta', f(m.eq_A * 100, 1) + ' · ' + f(m.eq_C * 100, 1) + ' · ' + f(m.eq_ten) + ' s'],
+    ['Occhi: PERCLOS, durata ammiccamento', f(m.occ_perclos, 1) + '% · ' + f(m.occ_dur) + ' ms'],
+    ['Contesto', s.contesto ? (s.contesto.caffe ? 'caffè · ' : '') + (s.contesto.allenamento ? 'allenamento' : '') || 'nessuno' : '–'],
+    ['Test saltati', Object.keys(s.saltati || {}).join(', ') || 'nessuno'],
+    ['Carico cronico (energia: periodo migliore - ultima settimana)', T.carico != null ? f(T.carico) : 'servono 8 sessioni']];
+  return '<div class="scroll"><table>' + rows.map(r => '<tr><td>' + r[0] + '</td><td><b>' + esc(r[1]) + '</b></td></tr>').join('') + '</table></div><p class="note">Valori di riferimento provvisori, da tarare con i dati raccolti.</p>';
+}
+function storico() {
+  $('tHome').hidden = false; $('tHome').onclick = home;
+  const H = sessioni();
+  app.innerHTML = `<div class="grid fade"><h2>Storico</h2><div class="hist">${H.map((h, i) => ({ h, i })).reverse().map(({ h, i }) => { const z = ZONE[h.ind.zona]; return `<div data-i="${i}" style="cursor:pointer"><span class="dot" style="background:${z ? z.c : '#475569'}"></span><span><b>${z ? z.n : '–'}</b><br><span class="note">${new Date(h.quando).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></span><span>⚡ ${R(h.ind.E) ?? '–'}</span></div>`; }).join('') || '<p class="soft">Nessuna sessione.</p>'}</div>
+  ${H.length ? '<button class="b3" id="cancella">Cancella tutti i dati</button>' : ''}</div>`;
+  app.querySelectorAll('.hist [data-i]').forEach(d => d.onclick = () => risultati(+d.dataset.i));
+  if ($('cancella')) $('cancella').onclick = () => { if (confirm('Cancellare definitivamente tutte le sessioni Power Battery da questo telefono? Non si può annullare.')) { localStorage.removeItem('pb_sessioni'); home(); } };
+}
+
+// ---------- esempio con dati simulati (non salvati) ----------
+function demo() {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, g = (m, s) => m + s * ((rnd() + rnd() + rnd() - 1.5) * 1.15);
+  const H = [], g0 = new Date(); g0.setHours(0, 0, 0, 0);
+  for (let i = 0; i < 24; i++) {
+    const stanco = i > 11 && i < 16 ? 1 : 0, imp = Math.min(1, i / 20);
+    const quando = i === 23 ? +g0 + 8 * 3600e3 : i === 22 ? +g0 - 3 * 3600e3 : +g0 - (24 - i) * 1.2 * 86400e3 + 8 * 3600e3;
+    const m = { pvt_rt: g(300 - 25 * imp + 45 * stanco, 12), pvt_lapses: Math.max(0, Math.round(g(2 + 5 * stanco, 1))), pvt_fs: Math.max(0, Math.round(g(1 + stanco, .8))), pvt_lenti: g(420 + 80 * stanco, 25), pvt_tenuta: g(1.08 + .12 * stanco, .04),
+      gng_rt: g(420 - 40 * imp + 30 * stanco, 15), gng_cv: g(.2 + .05 * stanco, .02), gng_comm: Math.max(0, g(15 + 15 * stanco, 5)), gng_omiss: Math.max(0, g(3 + 4 * stanco, 2)), gng_pes: g(40, 15),
+      tt_avvio: g(420 - 40 * imp + 40 * stanco, 20), tt_mt: g(800 - 120 * imp + 120 * stanco, 50), tt_tp: g(2.6 + .5 * imp - .5 * stanco, .15), tt_err: g(.45, .06), tt_over: g(25 + 15 * stanco, 6), tt_corr: g(.9 + .5 * stanco, .15), tt_esit: g(120 + 80 * stanco, 30), tt_part: Math.max(0, Math.round(g(.5, .6))),
+      eq_A: g(.09 + .02 * stanco, .01), eq_C: g(.2 + .06 * stanco, .025), eq_ten: stanco && rnd() < .5 ? 18 : 30, occ_perclos: Math.max(.5, g(3.5 + 4 * stanco, 1)), occ_dur: g(190 + 50 * stanco, 15), occ_aperto: g(.3 + .05 * stanco, .02),
+      q_cam: Math.round(clamp(g(7 - 2 * stanco, 1), 0, 10)), q_lav: Math.round(clamp(g(6 - 2 * stanco, 1), 0, 10)), q_ten: Math.round(clamp(g(3 + 4 * stanco, 1), 0, 10)), q_kss: Math.round(clamp(g(3 + 3 * stanco, 1), 1, 9)) };
+    m.gng_rt1 = m.gng_rt * (1 + .04 - .03 * stanco); m.gng_rt2 = m.gng_rt * (1 - .04 + .03 * stanco); m.tt_mt1 = m.tt_mt * 1.05; m.tt_mt2 = m.tt_mt * (.95 + .08 * stanco); if (i === 23) { m.gng_rt1 = H[22].m.gng_rt2 * .96; m.tt_mt1 = H[22].m.tt_mt2 * .95; m.gng_rt2 = m.gng_rt1 * .95; m.tt_mt2 = m.tt_mt1 * .93; }
+    const sonno = { letto: stanco ? '00:40' : '23:10', sveglia: new Date(quando).getHours() < 12 ? '07:00' : '07:10', latenza: stanco ? 2 : 0, risvegli: stanco ? 2 : rnd() < .3 ? 1 : 0 };
+    const s = { quando, m, sonno, sonnoUsato: sonno, contesto: { caffe: 0, allenamento: 0 } };
+    s.ind = indici(m, null, sonno, H, quando); H.push(s);
+  }
+  risultati(H.length - 1, H);
+}
+
+// ====================== avvio ======================
+if (/[?&]fine=1/.test(location.search)) chiudi(); else home();
+</script>
+</body>
+</html>

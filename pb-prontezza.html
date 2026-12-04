@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Test Prontezza (PVT)</title>
+<style>
+/* VOICE clinico e calmo, stessa famiglia del Vai / Fermati
+   IDEA il cronometro che corre: lo fermi appena lo vedi
+   PICTURE schermo vuoto, poi un contatore di millisecondi al centro; dopo, il grafico delle reazioni nel tempo
+   COLOUR bianco carta, inchiostro, rosso studio #e0200b per il contatore
+   TYPE Schibsted Grotesk, cifre tabellari; LAYOUT una colonna, il test a tutto schermo */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#151515,#f1efec);--soft:light-dark(#6d6862,#a9a39b);--line:light-dark(#e6e2dc,#2c2a27);--red:#e0200b;--panel:light-dark(#f6f4f1,#1c1b19);--ok:light-dark(#1d7a46,#5fd08f)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1{line-height:1.08;text-wrap:balance;margin:0}
+button{font:inherit;min-height:48px;border-radius:12px;border:0;padding:0 20px;font-weight:700;cursor:pointer}
+.b1{background:var(--red);color:#fff}.b2{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 18px 40px}
+.note{font-size:13px;color:var(--soft)}.row{display:flex;gap:10px;flex-wrap:wrap}
+.hd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px}.hd h1{font-size:clamp(28px,6vw,40px)}.hd small{color:var(--soft)}
+.k{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.grid{display:grid;gap:16px}
+.demo{background:var(--panel);border:1px solid var(--line);border-radius:18px;height:220px;position:relative;overflow:hidden;display:grid;place-items:center}
+.cnt{font-size:64px;font-weight:700;color:var(--red);font-variant-numeric:tabular-nums;letter-spacing:.02em;line-height:1}
+.demoTxt{position:absolute;left:12px;right:12px;bottom:10px;text-align:center;font-weight:700;font-size:15px;background:var(--bg);border-radius:10px;padding:6px 8px;border:1px solid var(--line)}
+.dito{position:absolute;width:34px;height:34px;border-radius:50%;border:4px solid var(--ink);opacity:0;left:calc(50% + 50px);top:58px}
+.steps{margin:0;padding-left:20px}.steps li{margin:4px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="wrap" id="vIntro">
+  <div class="hd"><h1>Prontezza</h1><small>prototipo · PVT breve · 3 minuti</small></div>
+  <div class="grid">
+    <div class="demo" aria-hidden="true"><div class="cnt" id="dCnt"></div><div class="dito" id="dDito"></div><div class="demoTxt" id="demoTxt"></div></div>
+    <ol class="steps">
+      <li>Prima ci sono <b>3 prove di riscaldamento</b>, che non contano.</li>
+      <li>Lo schermo resta vuoto. Quando meno te lo aspetti, al centro parte un <b>contatore rosso</b>.</li>
+      <li>Appena lo vedi, <b>tocca lo schermo</b>, ovunque, il più veloce possibile: il contatore si ferma e ti mostra il tuo tempo.</li>
+      <li><b>Non toccare prima</b> che il contatore compaia.</li>
+      <li>Dura <b>3 minuti</b>: resta concentrato fino alla fine, conta la <b>velocità</b> di ogni risposta.</li>
+    </ol>
+    <p class="k" style="margin:0"><b>Sempre nella stessa posizione:</b> seduto, telefono nella mano che non usi, indice dell'altra mano. Fai il test sempre con lo stesso telefono, in un posto tranquillo.</p>
+    <div class="row"><button class="b1" id="go">Inizia il test</button><button class="b2" id="vediStorico">Storico</button></div>
+    <p class="note">Prototipo per la sperimentazione in studio, basato sul PVT breve (3 minuti). I dati restano solo su questo telefono.</p>
+  </div>
+</div>
+
+<style>
+#vTest{position:fixed;inset:0;background:var(--bg);display:none;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#big{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:clamp(64px,22vw,110px);font-weight:700;color:var(--red);font-variant-numeric:tabular-nums;line-height:1;pointer-events:none}
+#big.fermo{color:var(--ink)}#big.presto{font-size:clamp(30px,9vw,44px);color:var(--soft)}
+#tbar{position:absolute;left:0;right:0;top:max(10px,env(safe-area-inset-top));text-align:center;color:var(--soft);font-size:14px;pointer-events:none}
+#prog{position:absolute;left:18px;right:18px;bottom:max(18px,env(safe-area-inset-bottom));height:6px;border-radius:99px;background:var(--line);overflow:hidden;pointer-events:none}#prog i{position:absolute;inset:0 auto 0 0;background:var(--soft);width:0}
+#annuncio{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;background:var(--bg);font-size:clamp(28px,8vw,40px);font-weight:700;line-height:1.15;z-index:2}
+#annuncio small{display:block;font-size:17px;font-weight:600;color:var(--soft);margin-top:10px}
+</style>
+<div id="vTest"><div id="tbar"></div><div id="big"></div><div id="prog"><i id="progI"></i></div><div id="annuncio"></div></div>
+
+<style>
+.res{display:grid;gap:18px}
+.score{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:12px}
+.tot{display:flex;align-items:center;gap:16px}.tot b{font-size:clamp(48px,14vw,64px);line-height:1;font-variant-numeric:tabular-nums}.tot div{font-weight:700;font-size:18px;line-height:1.25}.tot small{display:block;font-weight:600;font-size:14px;color:var(--soft)}
+.sc{display:grid;grid-template-columns:8em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-weight:700}
+.sc em{font-style:normal;font-size:12px;display:block;color:var(--soft);font-weight:600}
+.bar{height:12px;border-radius:99px;background:var(--line);position:relative;overflow:hidden}.bar i{position:absolute;inset:0 auto 0 0;background:var(--red);border-radius:99px}
+.bar u{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);opacity:.6}
+.sc span{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.sc span em.dn{color:var(--ok)}.sc span em.up{color:var(--red)}
+.lettura{background:var(--panel);border-left:4px solid var(--red);border-radius:10px;padding:12px 14px}
+#graf svg{width:100%;height:auto;display:block}
+.sl{display:grid;gap:4px}.sl input{width:100%;accent-color:var(--red);height:32px}.sl div{display:flex;justify-content:space-between;font-size:13px;color:var(--soft)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+.scroll{overflow-x:auto}details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+</style>
+<div class="wrap" id="vRes" style="display:none">
+  <div class="hd"><h1>Risultato</h1><small id="rData"></small></div>
+  <div class="res">
+    <div class="score" id="score"></div>
+    <div class="k" style="display:grid;gap:8px"><b>Le tue reazioni, dall'inizio alla fine</b><div id="graf"></div>
+      <div class="note">Ogni barra è una risposta. Sopra la linea tratteggiata (355 ms) è un calo di attenzione.</div></div>
+    <div class="lettura" id="lettura"></div>
+    <div class="k" style="display:grid;gap:14px">
+      <div><b style="font-size:18px">Come ti senti adesso?</b><div class="note">Rispondi qui sotto: sposta ogni cursore sul numero giusto per te.</div></div>
+      <div class="sl"><label for="sE">Energia</label><input type="range" id="sE" min="0" max="10" value="5"><div><span>scarico</span><b id="sEv">5</b><span>pieno di energia</span></div></div>
+      <div class="sl"><label for="sT">Tensione</label><input type="range" id="sT" min="0" max="10" value="5"><div><span>calmo</span><b id="sTv">5</b><span>molto teso</span></div></div>
+      <div class="sl"><label for="sS">Quanto sei sveglio adesso</label><input type="range" id="sS" min="1" max="9" value="7"><div><span>molto assonnato</span><b id="sSv">7</b><span>molto sveglio</span></div></div>
+      <button class="b1" id="salva">Salva la sessione</button>
+    </div>
+    <details><summary>Dati dettagliati (per il professionista)</summary><div class="scroll"><table id="tab"></table></div></details>
+    <div class="row"><button class="b2" id="ancora">Rifai il test</button><button class="b2" id="vai">Storico</button></div>
+  </div>
+</div>
+
+<div class="wrap" id="vSto" style="display:none">
+  <div class="hd"><h1>Storico</h1><small id="nSess"></small></div>
+  <div class="res">
+    <p class="note" style="margin:0">Le prime 2 sessioni sono di prova. Lo standard personale è la mediana delle sessioni dalla 3ª all'8ª, fatte con questo telefono.</p>
+    <div class="scroll"><table id="tabSto"></table></div>
+    <div class="row"><button class="b2" id="copia">Copia i dati (per Excel o per Claude)</button><button class="b2" id="torna">Indietro</button></div>
+    <pre id="out" hidden></pre>
+  </div>
+</div>
+
+<script>
+{
+window.PB = { get sess() { return sess; }, get sim() { try { return sim; } catch (e) { return false; } } };
+const $ = id => document.getElementById(id);
+// PVT breve (Basner 2011): 3 minuti, pause 1-4 s, calo = risposta da 355 ms in su, partenza anticipata = tocco prima dello stimolo o sotto 100 ms
+const DUR = location.hash === '#prova' ? 20000 : 180000, WARM = 3, LAPSE = 355, FS = 100, TIMEOUT = 30000;
+const L = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+const S = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const show = id => { for (const v of ['vIntro', 'vTest', 'vRes', 'vSto']) $(v).style.display = v === id ? (id === 'vTest' ? 'block' : '') : 'none'; scrollTo(0, 0); };
+const med = a => { const s = [...a].sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : NaN; };
+const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN;
+const f = (x, d = 0) => isFinite(x) ? x.toLocaleString('it-IT', { maximumFractionDigits: d, minimumFractionDigits: d }) : '–';
+const DEV = Math.round(screen.width) + 'x' + Math.round(screen.height) + '@' + (devicePixelRatio || 1) + ' ' + ((navigator.userAgent.match(/iPhone|iPad|Android[^;)]*|Mac|Windows/) || [''])[0]);
+
+let state = 'idle', timers = [], raf = 0, t0 = 0, tStart = 0, warm = 0, risp = [], sess = null;
+const T = (fn, ms) => timers.push(setTimeout(fn, ms));
+function annuncia(h, ms, poi) { const a = $('annuncio'); a.innerHTML = '<div>' + h + '</div>'; a.style.display = 'flex'; state = 'pausa'; T(() => { a.style.display = 'none'; poi(); }, ms); }
+function attesa() {
+  if (warm >= WARM && performance.now() - tStart >= DUR) { state = 'fine'; $('big').textContent = ''; T(fine, 300); return; }
+  state = 'attesa'; $('big').textContent = ''; $('big').className = '';
+  T(stimolo, 1000 + Math.random() * 3000);  // pausa imprevedibile 1-4 s
+}
+function stimolo() {
+  state = 'stimolo'; t0 = performance.now(); $('big').className = '';
+  const corri = () => { if (state !== 'stimolo') return; const ms = performance.now() - t0; $('big').textContent = Math.round(ms); if (ms > TIMEOUT) { registra(null); return; } raf = requestAnimationFrame(corri); };
+  $('big').textContent = '0'; raf = requestAnimationFrame(corri);
+}
+function registra(rt) {
+  cancelAnimationFrame(raf);
+  if (warm < WARM) { warm++; $('tbar').textContent = 'Riscaldamento ' + Math.min(warm + 1, WARM) + ' di ' + WARM; }
+  else risp.push({ t: Math.round(t0 - tStart), rt: rt == null ? null : Math.round(rt) });
+  $('big').className = 'fermo'; $('big').textContent = rt == null ? '–' : Math.round(rt);
+  state = 'feedback';
+  T(() => {
+    if (warm === WARM && !tStart) { tStart = -1; T(() => annuncia('Inizio prova reale<small>3 minuti: tocca appena parte il contatore</small>', 2400, () => { tStart = performance.now(); $('tbar').textContent = ''; avanza(); attesa(); }), 200); return; }
+    attesa();
+  }, 1000);
+}
+function avanza() { if (state === 'fine' || state === 'idle') return; $('progI').style.width = Math.min(100, (performance.now() - tStart) / DUR * 100) + '%'; T(avanza, 500); }
+function tocco(e) {
+  if (e.cancelable) e.preventDefault();
+  if (state === 'stimolo') { const rt = performance.now() - t0; if (rt < FS) { falsa(); return; } registra(rt); }
+  else if (state === 'attesa') falsa();
+}
+function falsa() {  // partenza anticipata: si annota e si riparte con una nuova pausa
+  cancelAnimationFrame(raf); timers.forEach(clearTimeout); timers = [];
+  if (warm >= WARM && tStart > 0) { risp.push({ t: Math.round(performance.now() - tStart), rt: null, fs: 1 }); avanza(); }
+  state = 'feedback'; $('big').className = 'presto'; $('big').textContent = 'Troppo presto!';
+  T(attesa, 1000);
+}
+$('vTest').addEventListener('pointerdown', tocco);
+
+// ---------- analisi ----------
+function riassunto(R) {
+  const val = R.filter(r => !r.fs && r.rt != null), rts = val.map(r => r.rt), fs = R.filter(r => r.fs).length;
+  const lapses = R.filter(r => !r.fs && (r.rt == null || r.rt >= LAPSE)).length, prove = R.filter(r => !r.fs).length;
+  const speed = rts.map(x => 1000 / x).sort((a, b) => a - b), n10 = Math.max(1, Math.round(speed.length * 0.1));
+  return { prove, rt: med(rts), velocita: mean(speed), lenti10: mean(speed.slice(0, n10)), veloci10: mean(speed.slice(-n10)), lapses, fs,
+    prestazione: prove + fs ? (1 - (lapses + fs) / (prove + fs)) * 100 : NaN };
+}
+const lin = (x, buono, scarso) => Math.max(0, Math.min(100, (x - scarso) / (buono - scarso) * 100));
+function punteggi(s) {  // valori di riferimento provvisori, da tarare con i dati dello studio
+  const p = { prestazione: lin(s.prestazione, 100, 70), velocita: lin(s.velocita, 4, 2.2), costanza: lin(s.lenti10, 3, 1.5) };
+  for (const k in p) p[k] = Math.round(p[k]); p.totale = Math.round(p.prestazione * 0.5 + p.velocita * 0.3 + p.costanza * 0.2); return p;
+}
+const NOMI = [['prestazione', 'Attenzione', s => s.lapses + ' cali · ' + s.fs + ' anticipi'], ['velocita', 'Velocità', s => 'tocchi in ' + f(s.rt) + ' ms'], ['costanza', 'Tenuta', s => 'risposte più lente ' + f(1000 / s.lenti10) + ' ms']];
+const fascia = x => x >= 75 ? 'ottima' : x >= 55 ? 'buona' : x >= 40 ? 'nella media' : 'bassa';
+function standard() {
+  const st = (L('pvt_sessioni') || []).filter(s => s.dev === DEV); if (st.length < 5) return null;
+  const b = st.slice(2, 8), o = {}; for (const k of ['totale', 'prestazione', 'velocita', 'costanza']) o[k] = med(b.map(s => s.punti[k])); for (const k of ['rt', 'lapses']) o['_' + k] = med(b.map(s => s.sum[k])); return o;
+}
+function grafico(R) {
+  const W = 340, H = 130, P = 8, max = 700, x = t => P + t / DUR * (W - 2 * P), y = v => H - P - Math.min(v, max) / max * (H - 2 * P);
+  let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Tempi di reazione nel corso del test">';
+  g += '<line x1="' + P + '" x2="' + (W - P) + '" y1="' + y(LAPSE) + '" y2="' + y(LAPSE) + '" stroke="currentColor" stroke-dasharray="4 4" opacity=".45"/><text x="' + (W - P) + '" y="' + (y(LAPSE) - 4) + '" font-size="10" text-anchor="end" fill="currentColor" opacity=".6">355 ms</text>';
+  for (const r of R) { const v = r.fs ? max * 0.12 : (r.rt == null ? max : r.rt), c = r.fs ? '#9a948c' : v >= LAPSE ? '#e0200b' : '#1d9e55'; g += '<rect x="' + (x(r.t) - 2) + '" y="' + y(v) + '" width="4" height="' + (H - P - y(v)) + '" rx="1.5" fill="' + c + '"/>'; }
+  return g + '<text x="' + P + '" y="' + (H - 1) + '" font-size="10" fill="currentColor" opacity=".6">inizio</text><text x="' + (W - P) + '" y="' + (H - 1) + '" font-size="10" text-anchor="end" fill="currentColor" opacity=".6">fine</text></svg>';
+}
+function fine() { setTimeout(() => window.pbFine && window.pbFine(), 0);
+  show('vRes');
+  const sum = riassunto(risp), P = punteggi(sum), B = standard();
+  sess = { quando: Date.now(), dev: DEV, sum, punti: P, risposte: risp };
+  $('rData').textContent = new Date().toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' });
+  const dd = k => { if (!B) return ''; const d = P[k] - B[k]; return '<em class="' + (Math.abs(d) < 5 ? '' : d > 0 ? 'dn' : 'up') + '">' + (Math.abs(d) < 5 ? 'come il solito' : (d > 0 ? '+' : '') + Math.round(d) + ' sul solito') + '</em>'; };
+  $('score').innerHTML = '<div class="tot"><b>' + P.totale + '</b><div>Prontezza: ' + fascia(P.totale) + '<small>' + (B ? 'rispetto al tuo standard' : 'il tuo standard è pronto dopo 5 test') + '</small></div></div>' +
+    NOMI.map(n => '<div class="sc"><div>' + n[1] + '<em>' + n[2](sum) + '</em></div><div class="bar"><i style="width:' + P[n[0]] + '%"></i>' + (B ? '<u style="left:' + Math.round(B[n[0]]) + '%"></u>' : '') + '</div><span>' + P[n[0]] + dd(n[0]) + '</span></div>').join('') +
+    '<p class="note" style="margin:0">Scala da 0 a 100' + (B ? ', la lineetta è il tuo solito' : '') + '. Valori di riferimento in fase di taratura.</p>';
+  $('graf').innerHTML = grafico(risp);
+  $('lettura').innerHTML = lettura(sum, B);
+  $('tab').innerHTML = '<tr><th>Misura</th><th>Valore</th></tr>' + [['Risposte', sum.prove, ''], ['Tempo di reazione (mediana)', sum.rt, 'ms'], ['Velocità media (1/RT)', sum.velocita, '/s', 2], ['10% più lente (1/RT)', sum.lenti10, '/s', 2], ['10% più veloci (1/RT)', sum.veloci10, '/s', 2], ['Cali (≥355 ms)', sum.lapses, ''], ['Partenze anticipate', sum.fs, ''], ['Performance score', sum.prestazione, '%', 1]]
+    .map(r => '<tr><td>' + r[0] + '</td><td>' + f(r[1], r[3] || 0) + ' ' + r[2] + '</td></tr>').join('');
+  $('salva').disabled = false; $('salva').textContent = 'Salva la sessione';
+}
+function lettura(s, B) {
+  let t;
+  if (s.lapses >= 4 || s.rt > 340) t = '<b>Diversi cali di attenzione o risposte lente</b>: profilo compatibile con stanchezza o poco sonno.';
+  else if (s.fs >= 4) t = '<b>Molte partenze anticipate</b>: profilo compatibile con agitazione o fretta.';
+  else t = '<b>Attenzione stabile per tutti i 3 minuti.</b>';
+  if (B) { if (s.lapses - B._lapses >= 3) t += ' Rispetto al tuo solito hai più cali.'; if (s.rt - B._rt > 30) t += ' Rispetto al tuo solito sei più lento.'; if (s.rt - B._rt < -30) t += ' Rispetto al tuo solito sei più rapido.'; }
+  return t + '<br><span class="note">Ipotesi di lavoro da verificare con la sperimentazione: non è ancora una valutazione.</span>';
+}
+for (const k of ['E', 'T', 'S']) $('s' + k).oninput = () => $('s' + k + 'v').textContent = $('s' + k).value;
+$('salva').onclick = () => {
+  if (!sess) return; sess.energia = +$('sE').value; sess.tensione = +$('sT').value; sess.kss = 10 - +$('sS').value;  // scala KSS: 1 molto sveglio, 9 molto assonnato
+  const st = L('pvt_sessioni') || []; st.push(sess); S('pvt_sessioni', st); $('salva').disabled = true; $('salva').textContent = 'Salvata ✓';
+};
+function storico() {
+  show('vSto'); const st = L('pvt_sessioni') || [];
+  $('nSess').textContent = st.length + (st.length === 1 ? ' sessione' : ' sessioni');
+  $('tabSto').innerHTML = '<tr><th>Data</th><th>Totale</th><th>Reazione</th><th>Cali</th><th>Anticipi</th><th>Energia</th><th>Tensione</th><th>Sonno</th></tr>' +
+    (st.slice().reverse().map(s => '<tr><td>' + new Date(s.quando).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + '</td><td><b>' + s.punti.totale + '</b></td><td>' + f(s.sum.rt) + ' ms</td><td>' + s.sum.lapses + '</td><td>' + s.sum.fs + '</td><td>' + s.energia + '</td><td>' + s.tensione + '</td><td>' + s.kss + '</td></tr>').join('') || '<tr><td>Nessuna sessione salvata.</td></tr>');
+}
+$('vediStorico').onclick = storico; $('vai').onclick = storico; $('torna').onclick = () => { show('vIntro'); requestAnimationFrame(demo); };
+$('ancora').onclick = () => $('go').click();
+$('copia').onclick = async () => {
+  const st = (L('pvt_sessioni') || []).map(s => ({ quando: new Date(s.quando).toISOString(), dev: s.dev, energia: s.energia, tensione: s.tensione, kss: s.kss, ...s.sum, ...s.punti, risposte: s.risposte }));
+  const txt = JSON.stringify(st); $('out').hidden = false; $('out').textContent = txt;
+  try { await navigator.clipboard.writeText(txt); $('copia').textContent = 'Copiato ✓'; } catch (e) { $('copia').textContent = 'Seleziona il testo qui sotto e copialo'; }
+};
+$('go').onclick = () => {
+  timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf); warm = 0; risp = []; tStart = 0; $('progI').style.width = '0';
+  show('vTest'); $('tbar').textContent = 'Riscaldamento 1 di ' + WARM;
+  annuncia('Inizio: 3 prove di riscaldamento<small>Servono per prendere la mano, non contano</small>', 2400, attesa);
+};
+window.__stimolo = () => state === 'stimolo' ? 1 : 0; // per le prove automatiche
+
+// ---------- animazione di istruzione ----------
+function demo(t) {
+  if ($('vIntro').style.display === 'none') return;
+  const c = (t / 1000) % 5; let n = '', msg, dito = 0;
+  if (c < 1.6) msg = 'Aspetta… lo schermo è vuoto';
+  else if (c < 2.0) { n = Math.round((c - 1.6) * 1000); msg = 'Parte il contatore: tocca!'; }
+  else if (c < 3.4) { n = 400; dito = 1; msg = 'Si ferma e vedi il tuo tempo'; }
+  else msg = 'Aspetta il prossimo…';
+  $('dCnt').textContent = n; $('dCnt').style.color = c >= 2 && c < 3.4 ? 'var(--ink)' : ''; $('dDito').style.opacity = dito ? .7 : 0;
+  if ($('demoTxt').textContent !== msg) $('demoTxt').textContent = msg;
+  requestAnimationFrame(demo);
+}
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) demo(2500); else requestAnimationFrame(demo);
+}
+</script>
+<script src="pb-flusso.js" data-key="pvt_sessioni" data-passo="prontezza"></script>
+</body>
+</html>

@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Test Occhi (PERCLOS)</title>
+<style>
+/* VOICE clinico e calmo, stessa famiglia degli altri test
+   IDEA guardare un punto per un minuto: la fotocamera conta quanto restano chiuse le palpebre
+   PICTURE un punto al centro su fondo scuro e quieto; prima, l'anteprima del viso per mettersi in posizione
+   COLOUR bianco carta, inchiostro, rosso studio #e0200b, blu notte #141d33 durante la misura
+   TYPE carattere di sistema; LAYOUT una colonna */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#151515,#f1efec);--soft:light-dark(#6d6862,#a9a39b);--line:light-dark(#e6e2dc,#2c2a27);--red:#e0200b;--go:#1d9e55;--panel:light-dark(#f6f4f1,#1c1b19);--ok:light-dark(#1d7a46,#5fd08f)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1{line-height:1.08;text-wrap:balance;margin:0}
+button{font:inherit;min-height:48px;border-radius:12px;border:0;padding:0 20px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+.b1{background:var(--red);color:#fff}.b2{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 18px 40px}
+.note{font-size:13px;color:var(--soft)}.row{display:flex;gap:10px;flex-wrap:wrap}
+.hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;margin-bottom:14px}.hd h1{font-size:clamp(28px,6vw,40px)}.hd small{color:var(--soft)}
+.k{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.avviso{border-left:4px solid var(--red)}
+.grid{display:grid;gap:16px}
+.steps{margin:0;padding-left:20px}.steps li{margin:6px 0}
+.demo{background:linear-gradient(#eef3f9,#f8f5f0);color:#151515;border:1px solid var(--line);border-radius:18px;height:230px;position:relative;overflow:hidden;display:grid;place-items:center}
+.demo svg{height:170px;width:auto;margin-bottom:40px}
+.demoTxt{position:absolute;left:12px;right:12px;bottom:10px;text-align:center;font-weight:700;font-size:15px;background:#fff;border-radius:10px;padding:6px 8px;border:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="wrap" id="vIntro">
+  <div class="hd"><h1>Occhi</h1><small>prototipo · PERCLOS · circa 1 minuto e mezzo</small></div>
+  <div class="grid">
+    <div class="demo" aria-hidden="true"><svg viewBox="0 0 220 170" id="demoSvg"></svg><div class="demoTxt" id="demoTxt"></div></div>
+    <ol class="steps">
+      <li>Seduto, comodo. <b>Tieni il telefono in verticale davanti al viso, all'altezza degli occhi</b>, a circa 40 cm: <b>appoggialo contro qualcosa per tenerlo fermo (molto consigliato)</b>, per esempio un bicchiere o dei libri, oppure tienilo in mano con i gomiti appoggiati al tavolo o al corpo. Fai sempre allo stesso modo.</li>
+      <li><b>Luce davanti al viso</b>, non alle spalle. Niente occhiali da sole; gli occhiali normali vanno bene se non fanno riflessi.</li>
+      <li>Ti vedi sullo schermo dentro una <b>sagoma</b>: segui le indicazioni finché il riquadro diventa <b>verde</b>. A destra c'è una <b>livella</b>: porta il pallino nella zona verde inclinando la testa. La prima volta salviamo la tua posizione, le volte dopo il test ti chiede di rimetterti uguale.</li>
+      <li>Poi per <b>75 secondi</b> guarda il <b>punto al centro</b> dello schermo. <b>Sbatti le palpebre normalmente</b>, come sempre: non trattenerle.</li>
+      <li>Resta fermo, non parlare e non toccare il telefono fino al suono finale.</li>
+    </ol>
+    <p class="k" style="margin:0"><b>Privacy:</b> la fotocamera serve solo a riconoscere le palpebre. Le immagini non vengono salvate né inviate: restano sul telefono e si conservano solo i numeri.</p>
+    <p class="note" style="margin:0">La prima volta il telefono scarica il riconoscimento del viso (qualche MB): può volerci qualche secondo. Fai il test sempre nello stesso posto, con la stessa luce e lo stesso telefono.</p>
+    <div id="errore" class="k avviso" hidden></div>
+    <p class="note" id="stato" style="margin:0" aria-live="polite"></p>
+    <div class="row"><button class="b1" id="go">Inizia il test</button><button class="b2" id="vediStorico">Storico</button><button class="b2" id="resetPos">Reimposta la posizione</button></div>
+    <p class="note">Prototipo per la sperimentazione in studio, basato sul PERCLOS (percentuale di tempo con le palpebre chiuse), una misura della sonnolenza. È uno strumento per seguire il benessere, non una visita medica.</p>
+  </div>
+</div>
+
+<style>
+#vTest{position:fixed;inset:0;display:none;text-align:center;background:#141d33;color:#fff;padding:max(20px,env(safe-area-inset-top)) 20px 24px;touch-action:none;user-select:none;-webkit-user-select:none}
+#fase{font-size:clamp(24px,7vw,34px);font-weight:700;line-height:1.15;min-height:3.2em;display:flex;flex-direction:column;justify-content:flex-end}
+#fase small{display:block;font-size:16px;font-weight:600;color:#a9b4cf;margin-top:8px}
+#cam{position:relative;width:min(72vw,300px);aspect-ratio:3/4;margin:18px auto 0;border-radius:18px;overflow:hidden;background:#000;border:4px solid #e0200b;transition:border-color .3s}
+#cam.ok{border-color:#1d9e55}
+#video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#sagoma{position:absolute;inset:0;width:100%;height:100%}
+#livella{position:absolute;right:8px;top:18%;bottom:30%;width:14px;border-radius:99px;background:#ffffff33;overflow:hidden}#livella::before{content:'';position:absolute;left:0;right:0;top:40%;height:20%;background:#1d9e5599}
+#livPunto{position:absolute;left:1px;width:12px;height:12px;border-radius:50%;background:#fff;top:50%;margin-top:-6px;transition:top .1s}
+#camMsg{position:absolute;left:8px;right:8px;bottom:8px;background:#000a;border-radius:8px;padding:4px 6px;font-size:14px;font-weight:700}
+#punto{display:none;position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#ff6b57;box-shadow:0 0 0 8px #ff6b5733}
+#vTest.misura #cam{position:absolute;width:1px;height:1px;opacity:0;margin:0;pointer-events:none}
+#vTest.misura #punto{display:block}
+#sec{position:absolute;left:0;right:0;bottom:max(90px,calc(env(safe-area-inset-bottom) + 90px));font-size:20px;font-weight:700;color:#a9b4cf;font-variant-numeric:tabular-nums}
+#avvisoViso{position:absolute;left:20px;right:20px;top:62%;font-weight:700;color:#ffd2ca;display:none}
+#stop{position:absolute;left:20px;right:20px;bottom:max(24px,env(safe-area-inset-bottom));background:transparent;color:#a9b4cf;border:1px solid #ffffff26}
+</style>
+<div id="vTest"><div id="fase"></div><div id="cam"><video id="video" playsinline muted autoplay></video><svg id="sagoma" viewBox="0 0 300 400" aria-hidden="true"><ellipse cx="150" cy="185" rx="92" ry="122" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="8 7" opacity=".85"/><line x1="105" y1="165" x2="195" y2="165" stroke="#fff" stroke-width="2" opacity=".5"/></svg><div id="livella"><i id="livPunto"></i></div><div id="camMsg"></div></div><div id="punto"></div><div id="avvisoViso">Non vedo il viso: guarda il punto e resta davanti al telefono</div><div id="sec"></div><button class="b2" id="stop">Interrompi</button></div>
+
+<style>
+.res{display:grid;gap:18px}
+.score{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:12px}
+.tot{display:flex;align-items:center;gap:16px}.tot b{font-size:clamp(48px,14vw,64px);line-height:1;font-variant-numeric:tabular-nums}.tot div{font-weight:700;font-size:18px;line-height:1.25}.tot small{display:block;font-weight:600;font-size:14px;color:var(--soft)}
+.sc{display:grid;grid-template-columns:8.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-weight:700}
+.sc em{font-style:normal;font-size:12px;display:block;color:var(--soft);font-weight:600}
+.bar{height:12px;border-radius:99px;background:var(--line);position:relative;overflow:hidden}.bar i{position:absolute;inset:0 auto 0 0;background:var(--red);border-radius:99px}
+.bar u{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);opacity:.6}
+.sc span{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.sc span em.dn{color:var(--ok)}.sc span em.up{color:var(--red)}
+.lettura{background:var(--panel);border-left:4px solid var(--red);border-radius:10px;padding:12px 14px}
+#graf svg{width:100%;height:auto;display:block}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+.scroll{overflow-x:auto}details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+</style>
+<div class="wrap" id="vRes" style="display:none">
+  <div class="hd"><h1>Risultato</h1><small id="rData"></small></div>
+  <div class="res">
+    <div id="simAvv" class="k avviso" hidden><b>Simulazione:</b> questi numeri sono inventati, servono solo per vedere come appare il risultato.</div>
+    <div class="score" id="score"></div>
+    <div class="k" style="display:grid;gap:8px" id="grafBox"><b>Le tue palpebre durante la prova</b><div id="graf"></div>
+      <div class="note">Ogni barretta rossa è un momento con le palpebre chiuse. Le barrette lunghe sono chiusure prolungate.</div></div>
+    <div class="lettura" id="lettura"></div>
+    <details><summary>Dati dettagliati (per il professionista)</summary><div class="scroll"><table id="tab"></table></div></details>
+    <div class="row"><button class="b1" id="salva">Salva la sessione</button><button class="b2" id="ancora" hidden>Ripeti la prova</button><button class="b2" id="vai">Storico</button></div>
+  </div>
+</div>
+
+<div class="wrap" id="vSto" style="display:none">
+  <div class="hd"><h1>Storico</h1><small id="nSess"></small></div>
+  <div class="res">
+    <p class="note" style="margin:0">Le prime 2 sessioni sono di prova. Lo standard personale è la mediana delle sessioni dalla 3ª all'8ª, fatte con questo telefono.</p>
+    <div class="scroll"><table id="tabSto"></table></div>
+    <div class="row"><button class="b2" id="copia">Copia i dati (per Excel o per Claude)</button><button class="b2" id="torna">Indietro</button></div>
+    <pre id="out" hidden></pre>
+  </div>
+</div>
+
+<script>
+{
+window.PB = { get sess() { return sess; }, get sim() { try { return sim; } catch (e) { return false; } } };
+const $ = id => document.getElementById(id);
+const PREP = 10, DUR = 75;            // secondi: posizionamento, misura
+const LUNGA = 500, QUOTA = 0.55, ISTERESI = 0.05;  // chiusura lunga in ms; soglia personale: 55% della strada tra occhio aperto e chiuso
+// il riconoscimento non dà 0 a occhi aperti (sull'iPhone di prova circa 0,42): la soglia si calcola ogni volta sulla persona
+const MP = 'https:' + '//cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MODELLO = 'https:' + '//storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+const L = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+const S = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const show = id => { for (const v of ['vIntro', 'vTest', 'vRes', 'vSto']) $(v).style.display = v === id ? (id === 'vTest' ? 'block' : '') : 'none'; scrollTo(0, 0); };
+const med = a => { const s = [...a].sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : NaN; };
+const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN;
+const f = (x, d = 0) => isFinite(x) ? x.toLocaleString('it-IT', { maximumFractionDigits: d, minimumFractionDigits: d }) : '–';
+const DEV = Math.round(screen.width) + 'x' + Math.round(screen.height) + '@' + (devicePixelRatio || 1) + ' ' + ((navigator.userAgent.match(/iPhone|iPad|Android[^;)]*|Mac|Windows/) || [''])[0]);
+const stato = t => { $('stato').textContent = t; };
+
+// ---------- suoni e schermo acceso ----------
+let actx = null, wl = null;
+function bip(fr = 880, ms = 220) { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = fr; g.gain.value = 0.25; o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + ms / 1000); } catch (e) {} }
+function sblocca() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); } catch (e) {} }
+function tieniAcceso() { try { if ('wakeLock' in navigator) navigator.wakeLock.request('screen').then(l => { wl = l; }, () => {}); } catch (e) {} }
+function lascia() { try { wl && wl.release(); } catch (e) {} wl = null; }
+
+// ---------- riconoscimento del viso (MediaPipe, gira sul telefono) ----------
+let landmarker = null;
+async function caricaModello() {
+  if (landmarker) return landmarker;
+  const mod = await import(MP + '/vision_bundle.mjs');
+  const files = await mod.FilesetResolver.forVisionTasks(MP + '/wasm');
+  const opz = d => ({ baseOptions: { modelAssetPath: MODELLO, delegate: d }, runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true });
+  try { landmarker = await mod.FaceLandmarker.createFromOptions(files, opz('GPU')); }
+  catch (e) { landmarker = await mod.FaceLandmarker.createFromOptions(files, opz('CPU')); }
+  return landmarker;
+}
+// punteggio di chiusura delle palpebre da un risultato: media di occhio destro e sinistro (0 aperto, 1 chiuso)
+function chiusura(r) {
+  const bs = r && r.faceBlendshapes && r.faceBlendshapes[0]; if (!bs) return null;
+  let dx = null, sx = null; for (const c of bs.categories) { if (c.categoryName === 'eyeBlinkLeft') sx = c.score; if (c.categoryName === 'eyeBlinkRight') dx = c.score; }
+  return dx == null || sx == null ? null : (dx + sx) / 2;
+}
+
+// ---------- svolgimento ----------
+let fase = 'idle', stream = null, timers = [], frames = [], prepC = [], tMisura = 0, tPrep = 0, corsa = 0, avviando = false, sim = false, raf = 0, ultimoT = -1, interrotto = false;
+const T = (fn, ms) => timers.push(setTimeout(fn, ms));
+function ferma() {
+  cancelAnimationFrame(raf); timers.forEach(clearTimeout); timers = []; lascia();
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  $('video').srcObject = null;
+}
+function errore(html) { const e = $('errore'); e.hidden = false; e.innerHTML = html + '<div class="row" style="margin-top:10px"><button class="b2" id="simula">Guarda una simulazione</button></div>'; $('simula').onclick = () => { sim = true; avvia(); }; e.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+async function avvia() {
+  if (avviando || ['prep', 'misura'].includes(fase)) return;
+  const mio = ++corsa; avviando = true; $('go').disabled = true; $('errore').hidden = true; interrotto = false;
+  const fine0 = () => { avviando = false; $('go').disabled = false; };
+  sblocca(); tieniAcceso();
+  if (!sim) {
+    // la fotocamera va chiesta subito, dentro il tocco
+    stato('Chiedo il permesso per la fotocamera…');
+    try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false }); }
+    catch (e) { fine0(); stato(''); ferma(); errore('<b>La fotocamera non è disponibile o il permesso è stato negato.</b> Apri la pagina con Safari o Chrome, tocca Inizia e scegli <b>Consenti</b>. Se non te lo chiede più, consenti la fotocamera per questo sito nelle impostazioni del browser.'); return; }
+    if (mio !== corsa) return;
+    stato('Carico il riconoscimento del viso…');
+    try { await caricaModello(); }
+    catch (e) { fine0(); stato(''); ferma(); errore('<b>Non riesco a caricare il riconoscimento del viso.</b> Controlla la connessione a internet e riprova.'); return; }
+    if (mio !== corsa) return;
+    stato('');
+    const v = $('video'); v.srcObject = stream; try { await v.play(); } catch (e) {}
+  }
+  fine0(); frames = []; prepC = []; posePrep = []; okDa = 0; partito = false; ultimaPosa = null; ultimoT = -1; show('vTest'); $('vTest').className = ''; bip(660, 120);
+  fase = 'prep'; tPrep = performance.now();
+  $('fase').innerHTML = RIF() ? 'Rimettiti nella tua posizione<small>il riquadro diventa verde quando è uguale alle altre volte</small>' : 'Prima volta: trova la tua posizione<small>telefono all\'altezza degli occhi, testa dritta, viso nella sagoma. La salviamo per le prossime volte</small>';
+  ciclo(mio);
+}
+function iniziaMisura(mio) {
+  if (mio !== corsa) return;
+  fase = 'misura'; tMisura = performance.now(); $('vTest').className = 'misura'; bip();
+  $('fase').innerHTML = 'Guarda il punto<small>sbatti le palpebre normalmente</small>';
+  conta(DUR, mio, () => { fase = 'fine'; bip(990, 250); T(() => bip(990, 250), 350); T(() => bip(1320, 500), 700); ferma(); T(fine, 900); });
+}
+function conta(sec, mio, poi) {
+  const t0 = performance.now();
+  const giro = () => { if (mio !== corsa) return; const rest = Math.max(0, sec - (performance.now() - t0) / 1000); $('sec').textContent = Math.ceil(rest) + ' s'; if (rest <= 0) { poi(); return; } T(giro, 200); };
+  giro();
+}
+let senzaViso = 0, okDa = 0, partito = false, ultimaPosa = null, posePrep = [];
+// posizione del viso dai punti del riconoscimento: distanza tra gli angoli esterni degli occhi, centro, inclinazione della testa
+function posa(r) {
+  const lm = r && r.faceLandmarks && r.faceLandmarks[0]; if (!lm) return null;
+  const a = lm[33], b = lm[263], d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+  let pitch = null, yaw = null;
+  const M = r.facialTransformationMatrixes && r.facialTransformationMatrixes[0] && r.facialTransformationMatrixes[0].data;
+  if (M && M.length >= 11) { pitch = Math.atan2(M[6], M[10]) * 180 / Math.PI; yaw = Math.asin(Math.max(-1, Math.min(1, -M[2]))) * 180 / Math.PI; }
+  return { d, cx, cy, pitch, yaw };
+}
+const RIF = () => L('occhi_pos');
+// controlla la posizione: stretta per partire, più larga durante la misura
+function controlla(p, larga) {
+  const r = RIF(), k = larga ? 1.7 : 1, out = [];
+  if (!p) return { ok: false, msg: 'Non vedo il viso', liv: null };
+  if (p.cx < 0.5 - 0.09 * k || p.cx > 0.5 + 0.09 * k) out.push('Metti il viso al centro della sagoma');
+  if (r) {
+    const rd = p.d / r.d;
+    if (rd < 1 - 0.1 * k) out.push('Avvicina il telefono'); else if (rd > 1 + 0.1 * k) out.push('Allontana il telefono');
+    if (Math.abs(p.cy - r.cy) > 0.07 * k) out.push(p.cy > r.cy ? 'Abbassa un po\' il telefono' : 'Alza un po\' il telefono');
+  } else {
+    if (p.d < 0.17) out.push('Avvicina il telefono'); else if (p.d > 0.42) out.push('Allontana il telefono');
+    if (p.cy < 0.32 || p.cy > 0.52) out.push(p.cy > 0.52 ? 'Abbassa un po\' il telefono' : 'Alza un po\' il telefono');
+  }
+  let liv = null;
+  if (p.pitch != null) {
+    const dp = r && r.pitch != null ? p.pitch - r.pitch : p.pitch; liv = dp;  // la prima volta mostra l'inclinazione assoluta
+    if (r && r.pitch != null && Math.abs(dp) > 5 * k) out.push('Porta il pallino bianco nella zona verde inclinando la testa');
+    if (p.yaw != null && Math.abs(p.yaw - (r && r.yaw != null ? r.yaw : 0)) > 10 * k) out.push('Guarda dritto verso il telefono');
+  }
+  return { ok: !out.length, msg: out[0] || 'Posizione giusta ✓', liv };
+}
+function ciclo(mio) {
+  if (mio !== corsa || !['prep', 'misura'].includes(fase)) return;
+  const now = performance.now(); let c = null, viso = false;
+  if (sim) { viso = true; const t = (now - tPrep) / 1000; c = (t % 4.1 < 0.15) ? 0.9 : (t % 17 < 0.7 && t > 20 ? 0.85 : 0.08 + Math.random() * 0.05); }
+  else {
+    const v = $('video');
+    if (v.readyState >= 2 && v.currentTime !== ultimoT) { ultimoT = v.currentTime; try { const r = landmarker.detectForVideo(v, now); viso = !!(r.faceLandmarks && r.faceLandmarks.length); c = viso ? chiusura(r) : null; ultimaPosa = viso ? posa(r) : null; } catch (e) {} }
+    else { raf = requestAnimationFrame(() => ciclo(mio)); return; }
+  }
+  const pz = sim ? { ok: true, msg: 'Posizione giusta ✓', liv: 0 } : controlla(ultimaPosa, fase === 'misura');
+  if (fase === 'prep') {
+    $('cam').classList.toggle('ok', pz.ok); $('camMsg').textContent = pz.msg;
+    $('livPunto').style.top = (pz.liv == null ? 50 : Math.max(4, Math.min(96, 50 + pz.liv * 3))) + '%';
+    if (pz.ok) { if (c != null) prepC.push(c); if (!okDa) okDa = now; posePrep.push(ultimaPosa); } else { okDa = 0; prepC = []; posePrep = []; }
+    const mancano = okDa ? Math.max(0, 3 - (now - okDa) / 1000) : null;
+    $('sec').textContent = mancano == null ? '' : 'Resta così: ' + Math.ceil(mancano);
+    if (mancano === 0 && !partito) { partito = true; iniziaMisura(mio); }
+  } else {
+    const buono = viso && pz.ok;
+    frames.push({ t: now - tMisura, c: buono ? c : null, fuori: viso && !pz.ok });
+    senzaViso = buono ? 0 : senzaViso + 1;
+    $('avvisoViso').textContent = viso ? 'Torna in posizione: ' + pz.msg.toLowerCase() : 'Non vedo il viso: guarda il punto e resta davanti al telefono';
+    $('avvisoViso').style.display = senzaViso > 15 ? 'block' : 'none';
+  }
+  raf = requestAnimationFrame(() => ciclo(mio));
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && ['prep', 'misura'].includes(fase)) interrotto = true; });
+$('go').onclick = () => { sim = false; avvia(); };
+$('stop').onclick = () => { corsa++; fase = 'idle'; avviando = false; $('go').disabled = false; ferma(); show('vIntro'); requestAnimationFrame(demo); };
+
+// ---------- analisi ----------
+function analizza(F) {
+  const val = F.filter(x => x.c != null), dur = F.length ? F[F.length - 1].t / 1000 : 0, fuoriPos = F.length ? F.filter(x => x.fuori).length / F.length * 100 : 0;
+  // occhio aperto = mediana durante il posizionamento (o della misura); occhio chiuso = i valori più alti della misura
+  const q = [...val.map(x => x.c)].sort((a, b) => a - b), pq = k => q.length ? q[Math.min(q.length - 1, Math.floor(k * q.length))] : NaN;
+  const aperto = prepC.length >= 30 ? med(prepC) : pq(0.5), chiusoRif = Math.min(1, Math.max(pq(0.995), aperto + 0.3));
+  const CHIUSO = aperto + QUOTA * (chiusoRif - aperto);
+  const copertura = F.length ? val.length / F.length * 100 : 0, fps = F.length / Math.max(1, dur);
+  // PERCLOS: quota del tempo con le palpebre chiuse (pesata sul tempo reale tra un fotogramma e l'altro)
+  let tChiuso = 0, tTot = 0; const ev = []; let inizio = null;
+  for (let i = 0; i < F.length; i++) {
+    const dt = i ? F[i].t - F[i - 1].t : 0, x = F[i];
+    if (x.c == null) { if (inizio != null) { ev.push({ a: inizio, b: x.t }); inizio = null; } continue; }
+    tTot += dt; const chiuso = inizio != null ? x.c >= CHIUSO - ISTERESI : x.c >= CHIUSO; if (chiuso) tChiuso += dt;
+    if (chiuso && inizio == null) inizio = x.t; if (!chiuso && inizio != null) { ev.push({ a: inizio, b: x.t }); inizio = null; }
+  }
+  if (inizio != null) ev.push({ a: inizio, b: F[F.length - 1].t });
+  const evOk = ev.filter(e => e.b - e.a >= 60);  // sotto 60 ms (2 immagini) è rumore, non un battito
+  const durate = evOk.map(e => e.b - e.a), lunghe = durate.filter(d => d >= LUNGA).length;
+  return { dur, fps, copertura, perclos: tTot ? tChiuso / tTot * 100 : NaN, battiti: evOk.length / Math.max(1, tTot / 60000), durata: med(durate), lunghe, eventi: evOk.map(e => [Math.round(e.a), Math.round(e.b - e.a)]), mediaChiusura: mean(val.map(x => x.c)), ...percentili(val.map(x => x.c)), aperto, chiusoRif, soglia: CHIUSO, fuoriPos };
+}
+function percentili(a) { const q = [...a].sort((x, y) => x - y), p = k => q.length ? q[Math.min(q.length - 1, Math.floor(k * q.length))] : NaN; return { p50: p(0.5), p90: p(0.9), p97: p(0.97) }; }
+const lin = (x, buono, scarso) => Math.max(0, Math.min(100, (x - scarso) / (buono - scarso) * 100));
+function punteggi(s) {  // valori di riferimento provvisori, da tarare con le prime prove
+  const p = { perclos: lin(s.perclos, 2, 12), durata: isFinite(s.durata) ? lin(s.durata, 150, 320) : 100, lunghe: lin(s.lunghe, 0, 5) };  // tarate il 4/12 su prove reali: riposato PERCLOS 3% (~90), stanco 8,6% (~34); battiti 150-320 ms
+  for (const k in p) p[k] = Math.round(p[k]); p.totale = Math.round(p.perclos * 0.6 + p.durata * 0.2 + p.lunghe * 0.2); return p;
+}
+const NOMI = [['perclos', 'Occhi aperti', s => 'palpebre chiuse il ' + f(s.perclos, 1) + '% del tempo'], ['durata', 'Battiti rapidi', s => 'durata media ' + f(s.durata) + ' ms'], ['lunghe', 'Niente colpi di sonno', s => s.lunghe + (s.lunghe === 1 ? ' chiusura lunga' : ' chiusure lunghe') + ' (oltre mezzo secondo)']];
+const fascia = x => x >= 75 ? 'ottima' : x >= 55 ? 'buona' : x >= 40 ? 'nella media' : 'bassa';
+function standard() {
+  const st = (L('occhi_sessioni') || []).filter(s => s.dev === DEV); if (st.length < 5) return null;
+  const b = st.slice(2, 8), o = {}; for (const k of ['totale', 'perclos', 'durata', 'lunghe']) o[k] = med(b.map(s => s.punti[k])); o._p = med(b.map(s => s.sum.perclos)); return o;
+}
+function grafico(s) {
+  const W = 340, H = 64, P = 6, x = ms => P + ms / (DUR * 1000) * (W - 2 * P);
+  let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Chiusure delle palpebre durante la prova"><rect x="' + P + '" y="22" width="' + (W - 2 * P) + '" height="18" rx="4" fill="currentColor" opacity=".08"/>';
+  for (const [a, d] of s.eventi) g += '<rect x="' + x(a).toFixed(1) + '" y="' + (d >= LUNGA ? 12 : 22) + '" width="' + Math.max(2, x(a + d) - x(a)).toFixed(1) + '" height="' + (d >= LUNGA ? 38 : 18) + '" rx="1.5" fill="#e0200b"/>';
+  return g + '<text x="' + P + '" y="62" font-size="11" fill="currentColor" opacity=".6">inizio</text><text x="' + (W - P) + '" y="62" font-size="11" text-anchor="end" fill="currentColor" opacity=".6">' + DUR + ' s</text></svg>';
+}
+let sess = null;
+function fine() { setTimeout(() => window.pbFine && window.pbFine(), 0);
+  show('vRes'); $('simAvv').hidden = !sim; $('ancora').hidden = false; $('grafBox').hidden = false;
+  const s = analizza(frames);
+  const nonValida = msg => { $('score').innerHTML = msg; $('grafBox').hidden = true; $('lettura').innerHTML = ''; $('tab').innerHTML = ''; sess = null; $('salva').disabled = true; $('salva').textContent = 'Prova non valida, non si salva'; };
+  if (interrotto) return nonValida('<b>Lo schermo si è spento o hai cambiato app durante il test</b>, quindi la misura si è fermata. Ripeti la prova.');
+  if (s.copertura < 70) return nonValida(s.fuoriPos > 15 ? '<b>Sei uscito dalla posizione per il ' + f(s.fuoriPos) + '% del tempo.</b> Durante la prova resta fermo come all\'inizio. Ripeti la prova.' : '<b>Il viso è stato riconosciuto solo nel ' + f(s.copertura) + '% del tempo.</b> Servono più luce davanti al viso, il telefono all\'altezza degli occhi e il viso dentro la sagoma. Ripeti la prova.');
+  if (s.fps < 8) return nonValida('<b>Il telefono ha analizzato troppo poche immagini (' + f(s.fps, 1) + ' al secondo)</b>: la misura non è affidabile. Chiudi le altre app e riprova.');
+  const P = punteggi(s), B = standard();
+  const pv = posePrep.filter(Boolean), mp = k => { const v = pv.map(x => x[k]).filter(x => x != null); return v.length ? med(v) : null; };
+  sess = { quando: Date.now(), dev: DEV, sim, sum: s, punti: P, posa: pv.length ? { d: mp('d'), cx: mp('cx'), cy: mp('cy'), pitch: mp('pitch'), yaw: mp('yaw') } : null };
+  $('rData').textContent = new Date().toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' });
+  const dd = k => { if (!B) return ''; const d = P[k] - B[k]; return '<em class="' + (Math.abs(d) < 5 ? '' : d > 0 ? 'dn' : 'up') + '">' + (Math.abs(d) < 5 ? 'come il solito' : (d > 0 ? '+' : '') + Math.round(d) + ' sul solito') + '</em>'; };
+  $('score').innerHTML = '<div class="tot"><b>' + P.totale + '</b><div>Occhi svegli: ' + fascia(P.totale) + '<small>' + (B ? 'rispetto al tuo standard' : 'il tuo standard è pronto dopo 5 test') + '</small></div></div>' +
+    NOMI.map(n => '<div class="sc"><div>' + n[1] + '<em>' + n[2](s) + '</em></div><div class="bar"><i style="width:' + P[n[0]] + '%"></i>' + (B ? '<u style="left:' + Math.round(B[n[0]]) + '%"></u>' : '') + '</div><span>' + P[n[0]] + dd(n[0]) + '</span></div>').join('') +
+    '<p class="note" style="margin:0">Scala da 0 a 100: più alto = più sveglio' + (B ? ', la lineetta è il tuo solito' : '') + '. Valori di riferimento in fase di taratura.</p>';
+  $('graf').innerHTML = grafico(s);
+  let t;
+  if (s.lunghe >= 3 || s.perclos >= 15) t = '<b>Palpebre chiuse spesso o a lungo</b>: profilo compatibile con sonnolenza.';
+  else if (s.battiti > 40) t = '<b>Molti battiti di ciglia</b>: può dipendere da occhi stanchi o irritati, dalla luce o dalla tensione.';
+  else t = '<b>Palpebre aperte e battiti rapidi</b>: nessun segno di sonnolenza.';
+  if (B && isFinite(B._p)) { if (s.perclos - B._p > 4) t += ' Rispetto al tuo solito tieni gli occhi chiusi più a lungo.'; if (s.perclos - B._p < -4) t += ' Rispetto al tuo solito tieni gli occhi chiusi meno a lungo.'; }
+  $('lettura').innerHTML = t + '<br><span class="note">Ipotesi di lavoro da verificare con la sperimentazione: non è ancora una valutazione.</span>';
+  $('tab').innerHTML = '<tr><th>Misura</th><th>Valore</th></tr>' + [['PERCLOS (tempo a palpebre chiuse)', f(s.perclos, 1) + ' %'], ['Battiti di ciglia al minuto', f(s.battiti, 1)], ['Durata media di un battito', f(s.durata) + ' ms'], ['Chiusure lunghe (oltre 500 ms)', s.lunghe], ['Chiusura media delle palpebre (0-1)', f(s.mediaChiusura, 2)], ['Chiusura: mediana / 90° / 97° percentile', f(s.p50, 2) + ' / ' + f(s.p90, 2) + ' / ' + f(s.p97, 2)], ['Occhio aperto / chiuso / soglia', f(s.aperto, 2) + ' / ' + f(s.chiusoRif, 2) + ' / ' + f(s.soglia, 2)], ['Viso riconosciuto e in posizione', f(s.copertura) + ' %'], ['Tempo fuori posizione', f(s.fuoriPos) + ' %'], ['Immagini analizzate al secondo', f(s.fps, 1)]]
+    .map(r => '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('');
+  $('salva').disabled = sim; $('salva').textContent = sim ? 'In simulazione non si salva' : 'Salva la sessione';
+  $('ancora').hidden = true;  // conta la prima prova valida della giornata
+}
+$('salva').onclick = () => { if (!sess || sim) return; if (!RIF() && sess.posa) S('occhi_pos', sess.posa); const st = L('occhi_sessioni') || []; st.push(sess); S('occhi_sessioni', st); $('salva').disabled = true; $('salva').textContent = 'Salvata ✓'; };
+function storico() {
+  show('vSto'); const st = L('occhi_sessioni') || [];
+  $('nSess').textContent = st.length + (st.length === 1 ? ' sessione' : ' sessioni');
+  $('tabSto').innerHTML = '<tr><th>Data</th><th>Totale</th><th>PERCLOS</th><th>Battiti/min</th><th>Durata</th><th>Lunghe</th></tr>' +
+    (st.slice().reverse().map(s => '<tr><td>' + new Date(s.quando).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + '</td><td><b>' + s.punti.totale + '</b></td><td>' + f(s.sum.perclos, 1) + '%</td><td>' + f(s.sum.battiti, 1) + '</td><td>' + f(s.sum.durata) + ' ms</td><td>' + s.sum.lunghe + '</td></tr>').join('') || '<tr><td>Nessuna sessione salvata.</td></tr>');
+}
+$('vediStorico').onclick = storico; $('vai').onclick = storico; $('torna').onclick = () => { show('vIntro'); requestAnimationFrame(demo); };
+$('ancora').onclick = () => { show('vIntro'); requestAnimationFrame(demo); };
+$('copia').onclick = async () => {
+  const st = (L('occhi_sessioni') || []).map(s => { const { eventi, ...r } = s.sum; return { quando: new Date(s.quando).toISOString(), dev: s.dev, ...r, ...s.punti, eventi }; });
+  const txt = JSON.stringify(st); $('out').hidden = false; $('out').textContent = txt;
+  try { await navigator.clipboard.writeText(txt); $('copia').textContent = 'Copiato ✓'; } catch (e) { $('copia').textContent = 'Seleziona il testo qui sotto e copialo'; }
+};
+$('resetPos').onclick = () => { try { localStorage.removeItem('occhi_pos'); } catch (e) {} $('resetPos').textContent = 'Posizione cancellata ✓'; };
+window.__simula = () => { sim = true; avvia(); };  // per le prove automatiche
+
+// ---------- animazione di istruzione: telefono davanti al viso, occhi che sbattono ----------
+function demo(t) {
+  if ($('vIntro').style.display === 'none') return;
+  const c = (t / 1000) % 6, battito = (c % 2) > 1.85, occhi = battito ? '<path d="M77 58q8 5 16 0M107 58q8 5 16 0" fill="none" stroke="#3a2a20" stroke-width="3" stroke-linecap="round"/>' : '<ellipse cx="85" cy="58" rx="6" ry="4.5" fill="#fff" stroke="#3a2a20" stroke-width="2"/><circle cx="85" cy="58" r="2.6" fill="#3a2a20"/><ellipse cx="115" cy="58" rx="6" ry="4.5" fill="#fff" stroke="#3a2a20" stroke-width="2"/><circle cx="115" cy="58" r="2.6" fill="#3a2a20"/>';
+  $('demoSvg').innerHTML = '<circle cx="100" cy="62" r="40" fill="#f2c3a0"/><path d="M60 55 q2-36 40-36 q38 0 40 34 q-14-14-40-14 q-22 0-40 16 Z" fill="#4a3426"/>' + occhi +
+    '<path d="M90 82 q10 6 20 0" fill="none" stroke="#c4704f" stroke-width="2.5" stroke-linecap="round"/><path d="M62 104 q38 26 76 0 v66 h-76 Z" fill="#5b8bd0"/>' +
+    '<g transform="translate(168 20)"><rect width="38" height="70" rx="7" fill="#151515"/><rect x="3" y="6" width="32" height="58" rx="3" fill="#141d33"/><circle cx="19" cy="35" r="4" fill="#ff6b57"/><circle cx="19" cy="3" r="1.5" fill="#666"/></g>' +
+    '<path d="M126 58 L166 52" stroke="#e0200b" stroke-width="1.5" stroke-dasharray="3 3"/><rect x="150" y="90" width="74" height="12" rx="3" fill="#c9b9a6"/>';
+  const msg = battito ? 'Sbatti le palpebre normalmente' : 'Guarda il punto per 75 secondi';
+  if ($('demoTxt').textContent !== msg) $('demoTxt').textContent = msg;
+  requestAnimationFrame(demo);
+}
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) demo(1000); else requestAnimationFrame(demo);
+}
+</script>
+<script src="pb-flusso.js" data-key="occhi_sessioni" data-passo="occhi"></script>
+</body>
+</html>

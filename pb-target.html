@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Test dei target</title>
+<style>
+/* VOICE clinico e calmo, come uno strumento di misura dello studio
+   IDEA il foglio di prova di un laboratorio di psicomotricità: bersagli, tracce, misure
+   PICTURE il campo di prova stesso, a tutto schermo; dopo, la traccia del dito sui bersagli
+   COLOUR bianco carta, inchiostro quasi nero, rosso studio #e0200b come unico accento
+   TYPE Schibsted Grotesk; LAYOUT una colonna, il campo di prova occupa lo schermo */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#151515,#f1efec);--soft:light-dark(#6d6862,#a9a39b);--line:light-dark(#e6e2dc,#2c2a27);--red:#e0200b;--panel:light-dark(#f6f4f1,#1c1b19);--ok:light-dark(#1d7a46,#5fd08f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0}
+button{font:inherit;min-height:48px;border-radius:12px;border:0;padding:0 20px;font-weight:700;cursor:pointer}
+.b1{background:var(--red);color:#fff}.b2{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 18px 40px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px}
+.hd h1{font-size:clamp(28px,6vw,40px)}.hd small{color:var(--soft)}
+.intro{display:grid;gap:16px}
+.demo{background:var(--panel);border:1px solid var(--line);border-radius:18px;height:230px;position:relative;overflow:hidden}
+.demo svg{position:absolute;inset:0;width:100%;height:100%}.demo{height:260px}.demoTxt{position:absolute;left:12px;right:12px;bottom:10px;text-align:center;font-weight:700;font-size:15px;background:var(--bg);border-radius:10px;padding:6px 8px;border:1px solid var(--line)}
+.steps{margin:0;padding-left:20px}.steps li{margin:4px 0}
+.note{font-size:13px;color:var(--soft)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+</style>
+<div class="wrap" id="vIntro">
+  <div class="hd"><h1>Test dei target</h1><small>prototipo · 12 prove · circa 40 secondi</small></div>
+  <div class="intro">
+    <div class="demo" aria-hidden="true"><svg id="demo" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid meet"></svg><div id="demoTxt" class="demoTxt"></div></div>
+    <ol class="steps">
+      <li>Prima ci sono <b>3 prove di riscaldamento</b>, che non contano.</li>
+      <li>Appoggia il dito sul <b>punto rosso</b> in basso e tienilo fermo.</li>
+      <li>Sopra il dito c'è un <b>mirino</b>. Quando compare il <b>bersaglio</b>, trascina il dito e porta il mirino sul puntino rosso al centro, più veloce e preciso che puoi, poi lascia.</li>
+      <li>Conta la <b>velocità</b>: parti appena vedi il bersaglio e porta il mirino a coprire esattamente il bersaglio, il più veloce possibile.</li>
+      <li>Se alzi il dito troppo presto o a metà strada, la prova si annulla e si ripete.</li>
+    </ol>
+    <div class="row">
+      <label style="display:flex;gap:8px;align-items:center">Mano usata:
+        <select id="mano" style="font:inherit;min-height:44px;border-radius:10px;padding:0 10px"><option value="destra">destra</option><option value="sinistra">sinistra</option></select></label>
+    </div>
+    <div class="row"><button class="b1" id="go">Inizia il test</button><button class="b2" id="vediStorico">Storico e baseline</button></div>
+    <p class="k" style="margin:0"><b style="font-size:16px;display:inline">Sempre nella stessa posizione:</b> seduto, telefono nella mano che non usi, indice dell'altra mano. Fai il test sempre con lo stesso telefono.</p>
+    <p class="note">Prototipo per la sperimentazione in studio. I dati restano solo su questo telefono.</p>
+  </div>
+</div>
+
+<style>
+#vTest{position:fixed;inset:0;background:var(--bg);display:none;touch-action:none;user-select:none;-webkit-user-select:none}
+#vTest canvas{position:absolute;inset:0;width:100%;height:100%}
+#annuncio{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;background:var(--bg);font-size:clamp(28px,8vw,40px);font-weight:700;line-height:1.15;z-index:2}#annuncio small{display:block;font-size:17px;font-weight:600;color:var(--soft);margin-top:10px}
+#tbar{position:absolute;left:0;right:0;top:max(10px,env(safe-area-inset-top));text-align:center;color:var(--soft);font-size:14px;pointer-events:none}
+</style>
+<div id="vTest"><canvas id="cv"></canvas><div id="tbar"></div><div id="annuncio"></div></div>
+
+<style>
+.res{display:grid;gap:18px}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.k{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.score{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:12px}
+.tot{display:flex;align-items:center;gap:16px}.tot b{font-size:clamp(48px,14vw,64px);line-height:1;font-variant-numeric:tabular-nums}.tot div{font-weight:700;font-size:18px;line-height:1.25}.tot small{display:block;font-weight:600;font-size:14px;color:var(--soft)}
+.sc{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-weight:700}
+.sc .bar{height:12px;border-radius:99px;background:var(--line);position:relative;overflow:hidden}.sc .bar i{position:absolute;inset:0 auto 0 0;background:var(--red);border-radius:99px}
+.sc .bar u{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);opacity:.6}
+.sc span{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.sc em{font-style:normal;font-size:12px;display:block}
+details.prof summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.k b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}.k span{font-size:13px;color:var(--soft)}
+.k i{font-style:normal;font-size:13px;font-weight:700}
+.up{color:var(--red)}.dn{color:var(--ok)}
+.trace{background:var(--panel);border:1px solid var(--line);border-radius:18px;position:relative;height:300px;overflow:hidden}
+.trace svg{position:absolute;inset:0;width:100%;height:100%}
+.sl{display:grid;gap:4px}.sl input{width:100%;accent-color:var(--red);height:32px}
+.sl div{display:flex;justify-content:space-between;font-size:13px;color:var(--soft)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+.scroll{overflow-x:auto}
+.lettura{background:var(--panel);border-left:4px solid var(--red);border-radius:10px;padding:12px 14px}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+</style>
+<div class="wrap" id="vRes" style="display:none">
+  <div class="hd"><h1 id="rTit">Risultato</h1><small id="rData"></small></div>
+  <div class="res">
+    <div class="score" id="score"></div>
+    <div class="trace"><svg id="tr"></svg></div>
+    <p class="note" style="margin-top:-10px">Le tracce di tutte le prove, riportate su un solo bersaglio: in rosso le prove con superamento (overshoot), in grigio le altre.</p>
+    <div class="lettura" id="lettura"></div>
+    <div class="k" style="display:grid;gap:14px">
+      <b style="font-size:18px">Come ti senti adesso?</b>
+      <div class="sl"><label for="sE">Energia</label><input type="range" id="sE" min="0" max="10" value="5"><div><span>stanco, scarico</span><span>pieno di energia</span></div></div>
+      <div class="sl"><label for="sT">Tensione</label><input type="range" id="sT" min="0" max="10" value="5"><div><span>calmo, rilassato</span><span>teso, nervoso</span></div></div>
+      <div class="sl"><label for="sS">Sonno stanotte (ore)</label><input type="range" id="sS" min="3" max="10" step="0.5" value="7"><div><span>3</span><b id="sSv">7</b><span>10</span></div></div>
+      <button class="b1" id="salva">Salva la sessione</button>
+    </div>
+    <details class="prof"><summary>Dati dettagliati (per il professionista)</summary><div class="big" id="kpi" style="margin:8px 0 14px"></div><div class="scroll"><table id="tab"></table></div></details>
+    <div class="row"><button class="b2" id="ancora">Rifai il test</button><button class="b2" id="vai">Storico e baseline</button></div>
+  </div>
+</div>
+
+<div class="wrap" id="vSto" style="display:none">
+  <div class="hd"><h1>Storico</h1><small id="nSess"></small></div>
+  <div class="res">
+    <p class="note" style="margin:0">La baseline è la media delle prime 5 sessioni salvate. Ogni nuova sessione viene confrontata con quella.</p>
+    <div class="scroll"><table id="tabSto"></table></div>
+    <div class="row"><button class="b2" id="copia">Copia i dati (per Excel o per Claude)</button><button class="b2" id="torna">Indietro</button></div>
+    <pre id="out" hidden></pre>
+  </div>
+</div>
+
+<script>
+{
+window.PB = { get sess() { return sess; }, get sim() { try { return sim; } catch (e) { return false; } } };
+const $ = id => document.getElementById(id);
+const N = 12, WARM = 3, SIZES = [22, 34, 48], DISTS = [0.38, 0.55, 0.72], OFF = 70; // il mirino sta 70 px sopra il dito, così il dito non copre il bersaglio
+const cv = $('cv'), cx = cv.getContext('2d');
+let W = 0, H = 0, dpr = 1, trials = [], warm = 0, annullate = 0, ripeti = 0, cur = null, state = 'idle', plan = [], timer = 0, start = null, sess = null;
+const L = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+const S = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const show = id => { for (const v of ['vIntro', 'vTest', 'vRes', 'vSto']) $(v).style.display = v === id ? (id === 'vTest' ? 'block' : '') : 'none'; scrollTo(0, 0); };
+const med = a => { const s = [...a].sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : NaN; };
+const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN;
+const sd = a => { const m = mean(a); return Math.sqrt(mean(a.map(x => (x - m) ** 2))); };
+const f = (x, d = 0) => isFinite(x) ? x.toLocaleString('it-IT', { maximumFractionDigits: d, minimumFractionDigits: d }) : '–';
+
+function resize() { dpr = devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); draw(); }
+addEventListener('resize', resize);
+
+function makePlan() { // 12 prove: 3 dimensioni x 3 distanze bilanciate, direzioni casuali nella metà alta
+  const p = []; for (let i = 0; i < N; i++) p.push({ r: SIZES[i % 3], d: DISTS[Math.floor(i / 3) % 3] });
+  for (let i = p.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
+  return p;
+}
+function home() { return { x: W / 2, y: H - Math.max(90, H * 0.14) - OFF }; }
+function annuncia(h, ms, poi) { const a = $('annuncio'); a.innerHTML = '<div>' + h + '</div>'; a.style.display = 'flex'; state = 'gap'; setTimeout(() => { a.style.display = 'none'; poi(); }, ms); }
+function newTrial() {
+  const pl = plan[warm + trials.length], h = home(), reach = Math.min(W * 0.9, H * 0.75);
+  let ang, tx, ty, tries = 0;
+  do { ang = (-Math.PI / 2) + (Math.random() - 0.5) * Math.PI * 0.8; tx = h.x + Math.cos(ang) * pl.d * reach; ty = h.y + Math.sin(ang) * pl.d * reach; tries++; }
+  while ((tx < pl.r + 12 || tx > W - pl.r - 12 || ty < pl.r + 50) && tries < 50);
+  cur = { r: pl.r, tx, ty, hx: h.x, hy: h.y, D: Math.hypot(tx - h.x, ty - h.y), pts: [], shown: 0, fore: 600 + Math.random() * 900 };
+  state = 'wait'; draw(); $('tbar').textContent = (warm < WARM ? 'Riscaldamento ' + (warm + 1) + ' di ' + WARM : 'Prova ' + (trials.length + 1) + ' di ' + N) + ' · appoggia il dito sul punto rosso';
+}
+function draw() {
+  cx.clearRect(0, 0, W, H); if (!cur) return;
+  const ink = getComputedStyle(document.body).color;
+  const mir = (x, y, col) => { cx.strokeStyle = col; cx.lineWidth = 2; cx.beginPath(); cx.arc(x, y, 9, 0, 7); cx.moveTo(x - 16, y); cx.lineTo(x - 4, y); cx.moveTo(x + 4, y); cx.lineTo(x + 16, y); cx.moveTo(x, y - 16); cx.lineTo(x, y - 4); cx.moveTo(x, y + 4); cx.lineTo(x, y + 16); cx.stroke(); cx.fillStyle = col; cx.beginPath(); cx.arc(x, y, 2.5, 0, 7); cx.fill(); };
+  const fx = state === 'move' && cur.pts.length ? cur.pts[cur.pts.length - 1] : { x: cur.hx, y: cur.hy };
+  // il cuscinetto per il dito (sotto) e il mirino (sopra il dito)
+  cx.fillStyle = 'rgba(224,32,11,.16)'; cx.beginPath(); cx.arc(fx.x, fx.y + OFF, 30, 0, 7); cx.fill();
+  cx.fillStyle = '#e0200b'; cx.beginPath(); cx.arc(fx.x, fx.y + OFF, 14, 0, 7); cx.fill();
+  cx.strokeStyle = 'rgba(224,32,11,.45)'; cx.lineWidth = 1.5; cx.setLineDash([3, 4]); cx.beginPath(); cx.moveTo(fx.x, fx.y + OFF - 16); cx.lineTo(fx.x, fx.y + 12); cx.stroke(); cx.setLineDash([]);
+  if (cur.shown) { // bersaglio a cerchi concentrici con croce lunga, ben visibile
+    cx.fillStyle = 'rgba(128,128,128,.10)'; cx.beginPath(); cx.arc(cur.tx, cur.ty, cur.r, 0, 7); cx.fill();
+    cx.strokeStyle = ink; cx.lineWidth = 3; cx.beginPath(); cx.arc(cur.tx, cur.ty, cur.r, 0, 7); cx.stroke();
+    cx.lineWidth = 1.5; cx.beginPath(); cx.arc(cur.tx, cur.ty, cur.r * 0.5, 0, 7); cx.stroke();
+    cx.beginPath(); cx.moveTo(cur.tx - cur.r - 14, cur.ty); cx.lineTo(cur.tx + cur.r + 14, cur.ty); cx.moveTo(cur.tx, cur.ty - cur.r - 14); cx.lineTo(cur.tx, cur.ty + cur.r + 14); cx.stroke();
+    cx.fillStyle = '#e0200b'; cx.beginPath(); cx.arc(cur.tx, cur.ty, 4.5, 0, 7); cx.fill();
+  }
+  mir(fx.x, fx.y, state === 'move' ? '#e0200b' : ink);
+}
+cv.addEventListener('pointerdown', e => {
+  if (state !== 'wait' || !cur) return; e.preventDefault();
+  if (Math.hypot(e.clientX - cur.hx, e.clientY - OFF - cur.hy) > 46) { $('tbar').textContent = 'Appoggia il dito proprio sul punto rosso'; return; }
+  try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+  state = 'hold'; $('tbar').textContent = 'Tieni fermo…';
+  timer = setTimeout(() => { if (state !== 'hold') return; cur.shown = performance.now(); state = 'move'; cur.pts.push({ x: e.clientX, y: e.clientY - OFF, t: cur.shown }); $('tbar').textContent = 'Porta il mirino al centro e lascia'; draw(); }, cur.fore);
+});
+cv.addEventListener('pointermove', e => {
+  if (state === 'hold') { if (Math.hypot(e.clientX - cur.hx, e.clientY - OFF - cur.hy) > 30) { clearTimeout(timer); state = 'wait'; cur.false = (cur.false || 0) + 1; $('tbar').textContent = 'Troppo presto: aspetta il bersaglio. Riappoggia il dito.'; } return; }
+  if (state !== 'move') return;
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  for (const c of evs) cur.pts.push({ x: c.clientX, y: c.clientY - OFF, t: c.timeStamp || performance.now() });
+  draw();
+});
+const up = e => {
+  if (state === 'hold') { clearTimeout(timer); state = 'wait'; cur.false = (cur.false || 0) + 1; $('tbar').textContent = 'Troppo presto: aspetta il bersaglio. Riappoggia il dito.'; return; }
+  if (state !== 'move') return;
+  cur.pts.push({ x: e.clientX, y: e.clientY - OFF, t: e.timeStamp || performance.now(), end: 1 });
+  state = 'gap'; const a = analizza(cur), c0 = cur; cur = null; draw();
+  // prova annullata: dito staccato a metà strada, interrotta o troppo lunga
+  const valida = e.type !== 'pointercancel' && a.arrivo >= 0.6 && a.mt < 3000;
+  if (!valida && ripeti < 2) { ripeti++; annullate++; $('tbar').textContent = 'Prova annullata: il dito si è staccato prima del bersaglio. La ripetiamo.'; setTimeout(newTrial, 1300); return; }
+  ripeti = 0;
+  if (warm < WARM) { warm++; $('tbar').textContent = ''; if (warm === WARM) setTimeout(() => annuncia('Inizio prova reale<small>12 prove: più veloce e preciso che puoi</small>', 2200, newTrial), 300); else setTimeout(newTrial, 450); return; }
+  if (valida) trials.push(a); else { annullate++; plan.push(plan[warm + trials.length]); plan.splice(warm + trials.length, 1); }
+  if (trials.length >= N) { setTimeout(fine, 300); return; }
+  $('tbar').textContent = ''; setTimeout(newTrial, 450);
+};
+window.__bersaglio = () => cur && cur.shown ? { x: cur.tx, y: cur.ty } : null; // per le prove automatiche
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+
+// ---------- analisi di una prova ----------
+function analizza(c) {
+  const P = c.pts, t0 = c.shown, ux = (c.tx - c.hx) / c.D, uy = (c.ty - c.hy) / c.D;
+  const proj = P.map(p => (p.x - c.hx) * ux + (p.y - c.hy) * uy); // avanzamento lungo la direzione del bersaglio
+  const v = []; for (let i = 1; i < P.length; i++) { const dt = Math.max(1, P[i].t - P[i - 1].t); v.push({ t: P[i].t, s: Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y) / dt * 1000 }); }
+  // velocità smussata (media mobile su 3 campioni)
+  const vs = v.map((x, i) => ({ t: x.t, s: mean(v.slice(Math.max(0, i - 1), i + 2).map(y => y.s)) }));
+  const onI = P.findIndex(p => Math.hypot(p.x - P[0].x, p.y - P[0].y) > 8);
+  const onset = onI > 0 ? P[onI].t : P[P.length - 1].t, tEnd = P[P.length - 1].t;
+  const peak = vs.reduce((m, x) => x.s > m.s ? x : m, { s: 0, t: onset });
+  // fine del movimento principale: prima volta che la velocità scende sotto il 20% del picco dopo il picco
+  let pI = vs.findIndex(x => x.t >= peak.t && x.s < peak.s * 0.2); if (pI < 0) pI = vs.length - 1;
+  const primEndT = vs[pI] ? vs[pI].t : tEnd, primIdx = P.findIndex(p => p.t >= primEndT), primProj = proj[primIdx >= 0 ? primIdx : proj.length - 1];
+  // correzioni: altri picchi di velocità dopo il movimento principale
+  let corr = 0; for (let i = Math.max(1, pI); i < vs.length - 1; i++) if (vs[i].s > vs[i - 1].s && vs[i].s >= vs[i + 1].s && vs[i].s > peak.s * 0.15) corr++;
+  // esitazioni: tempo con il dito quasi fermo tra avvio e rilascio
+  let hes = 0; for (let i = 0; i < vs.length; i++) if (vs[i].t > onset && vs[i].s < Math.max(30, peak.s * 0.05)) hes += (i ? vs[i].t - vs[i - 1].t : 0);
+  const maxProj = Math.max(...proj), last = P[P.length - 1];
+  const err = Math.hypot(last.x - c.tx, last.y - c.ty), hit = err <= c.r;
+  let path = 0; for (let i = 1; i < P.length; i++) path += Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y);
+  const ID = Math.log2(c.D / (2 * c.r) + 1), MT = (tEnd - onset) / 1000;
+  return {
+    r: c.r, D: Math.round(c.D), avvio: Math.round(onset - t0), mt: Math.round(tEnd - onset), vPicco: Math.round(peak.s),
+    tPicco: tEnd > onset ? +((peak.t - onset) / (tEnd - onset)).toFixed(2) : NaN,
+    over: Math.max(0, maxProj - c.D - c.r * 0.3), under: Math.max(0, (c.D - c.r) - primProj), corr, esit: Math.round(hes),
+    arrivo: +(maxProj / c.D).toFixed(2), err: Math.round(err), centro: +(err / c.r).toFixed(2), hit, eff: path ? +(c.D / path).toFixed(2) : NaN,
+    tp: MT > 0 ? +(ID / MT).toFixed(2) : NaN, partenze: c.false || 0,
+    traccia: P.map(p => [Math.round(((p.x - c.hx) * ux + (p.y - c.hy) * uy) / c.D * 100) / 100, Math.round(((p.x - c.hx) * -uy + (p.y - c.hy) * ux) / c.D * 100) / 100])
+  };
+}
+function riassunto(T) {
+  const av = T.map(t => t.avvio);
+  return {
+    avvio: med(av), avvioCV: sd(av) / mean(av), mt: med(T.map(t => t.mt)), vPicco: med(T.map(t => t.vPicco)), tPicco: med(T.map(t => t.tPicco)),
+    overPct: T.filter(t => t.over > 0).length / T.length * 100, underPct: T.filter(t => t.under > 0).length / T.length * 100,
+    corr: mean(T.map(t => t.corr)), esit: med(T.map(t => t.esit)), centri: T.filter(t => t.hit).length / T.length * 100,
+    err: med(T.map(t => t.centro)), eff: med(T.map(t => t.eff)), tp: med(T.map(t => t.tp)), partenze: T.reduce((a, t) => a + t.partenze, 0)
+  };
+}
+const VOCI = [ // chiave, nome, unità, decimali, "su = peggio?"
+  ['avvio', 'Tempo di avvio', 'ms', 0, 1], ['avvioCV', 'Variabilità dell\'avvio', '', 2, 1], ['mt', 'Tempo di movimento', 'ms', 0, 1],
+  ['vPicco', 'Velocità di picco', 'px/s', 0, 0], ['tp', 'Efficienza (bit/s)', '', 2, 0], ['overPct', 'Prove con overshoot', '%', 0, 1],
+  ['underPct', 'Prove con undershoot', '%', 0, 1], ['corr', 'Correzioni per prova', '', 1, 1], ['esit', 'Esitazioni', 'ms', 0, 1],
+  ['centri', 'Bersagli centrati', '%', 0, 0], ['err', 'Errore dal centro (raggi)', '', 2, 1], ['partenze', 'Partenze anticipate', '', 0, 1]];
+const DEV = Math.round(screen.width) + 'x' + Math.round(screen.height) + '@' + (devicePixelRatio || 1) + ' ' + ((navigator.userAgentData && navigator.userAgentData.platform) || (navigator.userAgent.match(/iPhone|iPad|Android[^;)]*|Mac|Windows/) || [''])[0]);
+function baseline() { const st = (L('tt_sessioni') || []).filter(s => !s.dev || s.dev === DEV); const b = st.slice(0, 5); if (b.length < 3) return null; const o = {}; for (const v of VOCI) o[v[0]] = mean(b.map(s => s.sum[v[0]])); o.n = b.length; return o; }
+
+// ---------- scala di prontezza (0-100): valori di riferimento provvisori, da tarare con i dati dello studio ----------
+const lin = (x, buono, scarso) => Math.max(0, Math.min(100, (x - scarso) / (buono - scarso) * 100));
+function punteggi(s) {
+  const p = { prontezza: 0.7 * lin(s.avvio, 300, 850) + 0.3 * lin(s.avvioCV, 0.15, 0.7), velocita: lin(s.mt, 450, 1700),
+    precisione: 0.5 * s.centri + 0.5 * lin(s.err, 0.2, 1.2), controllo: 0.4 * lin(s.overPct, 0, 90) + 0.3 * lin(s.corr, 0, 3) + 0.3 * lin(s.esit, 0, 700) };
+  for (const k in p) p[k] = Math.round(p[k]); p.totale = Math.round((p.prontezza + p.velocita + p.precisione + p.controllo) / 4); return p;
+}
+const NOMI_P = [['prontezza', 'Prontezza', 'quanto parti in fretta e con regolarità', s => 'parti in ' + f(s.avvio) + ' ms'], ['velocita', 'Velocità', 'quanto è rapido il gesto', s => 'gesto in ' + f(s.mt) + ' ms'], ['precisione', 'Precisione', 'quanto arrivi al centro', s => f(s.centri) + '% centrati'], ['controllo', 'Controllo', 'gesto fluido, senza superare il bersaglio né correggere', s => f(s.overPct) + '% oltre il bersaglio']];
+const fascia = x => x >= 75 ? 'ottima' : x >= 55 ? 'buona' : x >= 40 ? 'nella media' : 'bassa';
+function fine() { setTimeout(() => window.pbFine && window.pbFine(), 0);
+  $('tbar').textContent = ''; show('vRes');
+  const sum = riassunto(trials), b = baseline(); sess = { quando: Date.now(), mano: $('mano').value, dev: DEV, annullate, sum, prove: trials };
+  $('rData').textContent = new Date().toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' });
+  const P = punteggi(sum); sum.punti = P;
+  const st = (L('tt_sessioni') || []).filter(x => (!x.dev || x.dev === DEV) && x.sum.punti), base = st.length >= 3 ? st.slice(0, 5) : null;
+  const bp = base ? Object.fromEntries(['totale', ...NOMI_P.map(n => n[0])].map(k => [k, mean(base.map(x => x.sum.punti[k]))])) : null;
+  const dd = k => { if (!bp) return ''; const d = P[k] - bp[k]; return '<em class="' + (Math.abs(d) < 5 ? '' : d > 0 ? 'dn' : 'up') + '">' + (Math.abs(d) < 5 ? 'come il solito' : (d > 0 ? '+' : '') + Math.round(d) + ' sul solito') + '</em>'; };
+  $('score').innerHTML = '<div class="tot"><b>' + P.totale + '</b><div>Prontezza psicomotoria: ' + fascia(P.totale) + dd('totale').replace('<em', '<small').replace('</em>', '</small>') + '<small>' + (bp ? 'rispetto al tuo standard di ' + base.length + ' sessioni' : 'il tuo standard personale si forma dopo 3 sessioni') + '</small></div></div>' +
+    NOMI_P.map(n => '<div class="sc"><div>' + n[1] + '<em style="color:var(--soft);font-weight:600">' + n[3](sum) + '</em></div><div class="bar" title="' + n[2] + '"><i style="width:' + P[n[0]] + '%"></i>' + (bp ? '<u style="left:' + Math.round(bp[n[0]]) + '%"></u>' : '') + '</div><span>' + P[n[0]] + dd(n[0]) + '</span></div>').join('') +
+    '<p class="note" style="margin:0">Scala da 0 a 100.' + (bp ? ' La lineetta nera è il tuo solito.' : '') + (annullate ? ' Prove annullate e ripetute: ' + annullate + '.' : '') + ' Più avanti questo punteggio si unirà a quello degli altri test.</p>';
+  $('kpi').innerHTML = VOCI.slice(0, 10).map(v => { const x = sum[v[0]]; let d = '';
+    if (b && isFinite(b[v[0]]) && b[v[0]]) { const p = (x - b[v[0]]) / Math.abs(b[v[0]]) * 100; const peg = v[4] ? p > 0 : p < 0; d = '<i class="' + (Math.abs(p) < 8 ? '' : peg ? 'up' : 'dn') + '">' + (p > 0 ? '+' : '') + f(p) + '% vs baseline</i>'; }
+    return '<div class="k"><b>' + f(x, v[3]) + (v[2] ? ' <small style="font-size:14px">' + v[2] + '</small>' : '') + '</b><span>' + v[1] + '</span>' + (d ? '<br>' + d : '') + '</div>'; }).join('');
+  $('tab').innerHTML = '<tr><th>Prova</th><th>Raggio</th><th>Avvio</th><th>Movim.</th><th>V picco</th><th>Over</th><th>Under</th><th>Corr.</th><th>Centrato</th></tr>' +
+    trials.map((t, i) => '<tr><td>' + (i + 1) + '</td><td>' + t.r + '</td><td>' + t.avvio + '</td><td>' + t.mt + '</td><td>' + t.vPicco + '</td><td>' + (t.over ? f(t.over) : '–') + '</td><td>' + (t.under ? f(t.under) : '–') + '</td><td>' + t.corr + '</td><td>' + (t.hit ? 'sì' : 'no') + '</td></tr>').join('');
+  $('lettura').innerHTML = lettura(sum, b); disegnaTracce(); $('salva').disabled = false; $('salva').textContent = 'Salva la sessione';
+}
+function lettura(s, b) {
+  if (!b) return '<b>Lettura provvisoria.</b> Servono almeno 3 sessioni salvate per costruire la baseline personale: da lì il test confronta ogni volta con te stesso, non con gli altri.';
+  const ch = k => (s[k] - b[k]) / Math.abs(b[k] || 1);
+  const lento = ch('avvio') > 0.12 || ch('esit') > 0.3, impreciso = ch('err') > 0.2 || ch('corr') > 0.3, impulsivo = (s.overPct - b.overPct) > 15 || s.partenze - b.partenze >= 2, veloce = ch('vPicco') > 0.1;
+  let t = 'Rispetto alla tua baseline: ';
+  if (impulsivo && veloce) t += '<b>movimenti più rapidi e più "carichi"</b>, con più superamenti del bersaglio. È il profilo che ipotizziamo per l\'iperattivazione: da confrontare con la tensione che hai indicato.';
+  else if (lento && !veloce) t += '<b>avvio più lento ed esitazioni</b>: profilo compatibile con bassa attivazione o sonnolenza.';
+  else if (impreciso) t += '<b>meno precisione e più correzioni</b>: possibile affaticamento.';
+  else t += '<b>in linea con il tuo solito</b>.';
+  return t + '<br><span class="note">Ipotesi di lavoro da verificare con la sperimentazione: non è ancora una valutazione.</span>';
+}
+function disegnaTracce() {
+  const s = $('tr'), Wd = s.clientWidth || 600, Hd = s.clientHeight || 300, ox = 40, oy = Hd / 2, sc = (Wd - 90);
+  const toX = a => ox + a * sc, toY = b => oy + b * sc * 0.6;
+  let h = '<line x1="' + ox + '" y1="' + oy + '" x2="' + toX(1) + '" y2="' + oy + '" stroke="currentColor" opacity=".15" stroke-dasharray="4 6"/>';
+  h += '<circle cx="' + toX(1) + '" cy="' + oy + '" r="' + (sc * 0.06) + '" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="' + ox + '" cy="' + oy + '" r="6" fill="#e0200b"/>';
+  for (const t of trials) h += '<polyline fill="none" stroke-width="2" stroke-linejoin="round" stroke="' + (t.over > 0 ? '#e0200b' : 'currentColor') + '" opacity="' + (t.over > 0 ? .85 : .35) + '" points="' + t.traccia.map(p => toX(p[0]).toFixed(1) + ',' + toY(p[1]).toFixed(1)).join(' ') + '"/>';
+  h += '<text x="' + (toX(1) - 30) + '" y="' + (oy - sc * 0.06 - 8) + '" font-size="13" fill="currentColor" opacity=".7">bersaglio</text><text x="' + ox + '" y="' + (oy + 24) + '" font-size="13" fill="currentColor" opacity=".7">partenza</text>';
+  s.innerHTML = h;
+}
+const ro = new ResizeObserver(() => { if (trials.length && $('vRes').style.display !== 'none') disegnaTracce(); }); ro.observe($('tr'));
+$('sS').oninput = () => $('sSv').textContent = f(+$('sS').value, 1);
+$('salva').onclick = () => {
+  if (!sess) return; sess.energia = +$('sE').value; sess.tensione = +$('sT').value; sess.sonno = +$('sS').value;
+  const st = L('tt_sessioni') || []; st.push(sess); S('tt_sessioni', st); $('salva').disabled = true; $('salva').textContent = 'Salvata ✓';
+};
+function storico() {
+  show('vSto'); const st = L('tt_sessioni') || [], b = baseline();
+  $('nSess').textContent = st.length + (st.length === 1 ? ' sessione' : ' sessioni');
+  const cols = ['avvio', 'mt', 'vPicco', 'overPct', 'corr', 'centri'];
+  $('tabSto').innerHTML = '<tr><th>Data</th><th>Energia</th><th>Tensione</th><th>Sonno</th>' + cols.map(k => '<th>' + VOCI.find(v => v[0] === k)[1] + '</th>').join('') + '</tr>' +
+    (b ? '<tr><td><b>Baseline</b></td><td></td><td></td><td></td>' + cols.map(k => '<td><b>' + f(b[k], VOCI.find(v => v[0] === k)[3]) + '</b></td>').join('') + '</tr>' : '') +
+    st.slice().reverse().map(s => '<tr><td>' + new Date(s.quando).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + '</td><td>' + s.energia + '</td><td>' + s.tensione + '</td><td>' + f(s.sonno, 1) + '</td>' + cols.map(k => '<td>' + f(s.sum[k], VOCI.find(v => v[0] === k)[3]) + '</td>').join('') + '</tr>').join('') ||
+    '<tr><td>Nessuna sessione salvata.</td></tr>';
+}
+$('vediStorico').onclick = storico; $('vai').onclick = storico; $('torna').onclick = () => { show('vIntro'); ridemo(); };
+$('ancora').onclick = () => $('go').click();
+$('copia').onclick = async () => {
+  const st = (L('tt_sessioni') || []).map(s => ({ quando: new Date(s.quando).toISOString(), mano: s.mano, energia: s.energia, tensione: s.tensione, sonno: s.sonno, ...s.sum, prove: s.prove.map(({ traccia, ...r }) => r) }));
+  const txt = JSON.stringify(st); $('out').hidden = false; $('out').textContent = txt;
+  try { await navigator.clipboard.writeText(txt); $('copia').textContent = 'Copiato ✓'; } catch (e) { $('copia').textContent = 'Seleziona il testo qui sotto e copialo'; }
+};
+// ---------- animazione di istruzione ----------
+const dm = $('demo'), dtx = $('demoTxt'), DH = { x: 200, y: 150 }, DT = { x: 300, y: 56 }, DOFF = 62;
+function demoFrame(t) {
+  const c = (t / 1000) % 6.4; let p = 0, fase = 0, msg = '1. Appoggia il dito sul punto rosso e tienilo fermo';
+  if (c > 1.4) fase = 1; if (c > 1.9) { fase = 2; p = Math.min(1, (c - 1.9) / 0.9); p = 1 - Math.pow(1 - p, 3); msg = '2. Trascina: il mirino deve coprire il bersaglio'; }
+  if (c > 3.2) { fase = 3; msg = '3. Mirino sul centro: lascia. Più veloce che puoi!'; }
+  const mx = DH.x + (DT.x - DH.x) * p, my = DH.y + (DT.y - DH.y) * p, show = fase >= 1, ok = fase === 3;
+  const cross = (x, y, col) => '<g stroke="' + col + '" stroke-width="2" fill="none"><circle cx="' + x + '" cy="' + y + '" r="9"/><path d="M' + (x - 16) + ' ' + y + 'h12M' + (x + 4) + ' ' + y + 'h12M' + x + ' ' + (y - 16) + 'v12M' + x + ' ' + (y + 4) + 'v12"/></g><circle cx="' + x + '" cy="' + y + '" r="2.5" fill="' + col + '"/>';
+  dm.innerHTML = (show ? '<g stroke="currentColor" fill="none"><circle cx="' + DT.x + '" cy="' + DT.y + '" r="26" fill="rgba(128,128,128,.1)" stroke-width="3"/><circle cx="' + DT.x + '" cy="' + DT.y + '" r="13" stroke-width="1.5"/><path d="M' + (DT.x - 40) + ' ' + DT.y + 'h80M' + DT.x + ' ' + (DT.y - 40) + 'v80" stroke-width="1.5"/></g><circle cx="' + DT.x + '" cy="' + DT.y + '" r="4.5" fill="#e0200b"/>' : '') +
+    '<circle cx="' + mx + '" cy="' + (my + DOFF) + '" r="22" fill="rgba(224,32,11,.16)"/><circle cx="' + mx + '" cy="' + (my + DOFF) + '" r="11" fill="#e0200b"/>' +
+    '<path d="M' + mx + ' ' + (my + DOFF - 12) + 'V' + (my + 12) + '" stroke="#e0200b" stroke-dasharray="3 4" opacity=".6"/>' + cross(mx, my, fase >= 2 ? '#e0200b' : 'currentColor') +
+    '<text x="' + (mx + 26) + '" y="' + (my + DOFF + 5) + '" font-size="12" fill="currentColor" opacity=".6">dito</text><text x="' + (mx + 20) + '" y="' + (my - 12) + '" font-size="12" fill="currentColor" opacity=".6">mirino</text>' + (ok ? '<text x="' + (DT.x - 128) + '" y="' + (DT.y + 5) + '" font-size="15" font-weight="700" fill="#1d7a46">centrato!</text>' : '');
+  if (dtx.textContent !== msg) dtx.textContent = msg;
+  if ($('vIntro').style.display !== 'none') requestAnimationFrame(demoFrame);
+}
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) { demoFrame(3500); } else requestAnimationFrame(demoFrame);
+const ridemo = () => requestAnimationFrame(demoFrame);
+$('go').onclick = () => { trials = []; warm = 0; annullate = 0; ripeti = 0; plan = makePlan().concat(makePlan()).slice(0, N + WARM + 6); show('vTest'); resize(); annuncia('Inizio: 3 prove di riscaldamento<small>Servono per prendere la mano, non contano</small>', 2200, newTrial); };
+}
+</script>
+<script src="pb-flusso.js" data-key="tt_sessioni" data-passo="target"></script>
+</body>
+</html>
