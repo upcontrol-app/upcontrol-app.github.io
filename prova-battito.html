@@ -54,7 +54,8 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padd
 <script>
 {
 const $ = id => document.getElementById(id);
-const PREP = 5, DUR = 60, PULITO = 5;  // la misura parte solo dopo 5 secondi di onda pulita
+const PREP = 5, DUR = 60, PULITO = 5;
+let canaleScelto = 'r';  // la misura parte solo dopo 5 secondi di onda pulita
 let modo = 'seduto', stream = null, track = null, torcia = '', campioni = [], t0 = 0, fase = 'idle', ultimoT = -1, wl = null;
 const ctx = $('cv').getContext('2d', { willReadFrequently: true });
 const L = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
@@ -72,7 +73,7 @@ function analizzaHRV(c) {
   if (c.length < 60) return null;
   const t = c.map(s => s.t), dur = (t[t.length - 1] - t[0]) / 1000, fps = c.length / dur;
   // filtro come la prima versione: toglie la deriva lenta (1 s) e liscia il rumore (~1/15 s)
-  const x = c.map(s => s.r), w = Math.max(3, Math.round(fps)), l = Math.max(1, Math.round(fps / 15));
+  const x = c.map(s => s[canaleScelto]), w = Math.max(3, Math.round(fps)), l = Math.max(1, Math.round(fps / 15));  // canale scelto dal controllo di qualità
   const y = x.map((v, i) => { let m = 0, k = 0; for (let j = Math.max(0, i - w); j <= Math.min(x.length - 1, i + w); j++) { m += x[j]; k++; } return -(v - m / k); });
   const s = y.map((v, i) => { let m = 0, k = 0; for (let j = Math.max(0, i - l); j <= Math.min(y.length - 1, i + l); j++) { m += y[j]; k++; } return m / k; });
   // periodo tipico del battito (autocorrelazione 400-1500 ms): serve per non contare due volte lo stesso battito
@@ -109,7 +110,7 @@ function analizzaHRV(c) {
   const run = ibi.slice(best[0], best[1] + 1), runMs = run.reduce((a, v) => a + v, 0);
   let sq = 0, nq = 0; for (let i = 1; i < run.length; i++) { const dd = run[i] - run[i - 1]; if (Math.abs(dd) <= 0.2 * medI) { sq += dd * dd; nq++; } }  // differenze enormi tra battiti vicini = artefatti
   const mean = run.reduce((a, v) => a + v, 0) / (run.length || 1), sdnn = Math.sqrt(run.reduce((a, v) => a + (v - mean) ** 2, 0) / (run.length || 1));
-  return { fps, dur, canale: 'rosso', periodo: per, battiti: pk.length, bpm: 60000 / medI, rmssd: nq > 1 ? Math.sqrt(sq / nq) : NaN, sdnn, buoni: ibi.length ? valAll.length / ibi.length * 100 : 0, tratto: runMs / 1000, valido: runMs >= 25000, ibi: ibi.map((v, i) => ok[i] ? Math.round(v) : -Math.round(v)) };
+  return { fps, dur, canale: canaleScelto === 'g' ? 'verde' : 'rosso', periodo: per, battiti: pk.length, bpm: 60000 / medI, rmssd: nq > 1 ? Math.sqrt(sq / nq) : NaN, sdnn, buoni: ibi.length ? valAll.length / ibi.length * 100 : 0, tratto: runMs / 1000, valido: runMs >= 25000, ibi: ibi.map((v, i) => ok[i] ? Math.round(v) : -Math.round(v)) };
 }
 
 // sceglie l'orologio più regolare tra quello della fotocamera e quello della pagina
@@ -144,7 +145,7 @@ function fotogramma(now, meta) {
     for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
     const n = d.length / 4; r /= n; g /= n; b /= n;
     const sec = (performance.now() - t0) / 1000;
-    buf.push({ t: ts, r }); while (buf.length && ts - buf[0].t > 8000) buf.shift();
+    buf.push({ t: ts, r, g }); while (buf.length && ts - buf[0].t > 8000) buf.shift();
     if (buf.length % 15 === 0) { qUltima = qualita(); if (qUltima && fase === 'misura') qStoria.push(qUltima.q); }
     const q = qUltima;
     if (fase === 'prep') {
@@ -156,7 +157,7 @@ function fotogramma(now, meta) {
     $('sec').textContent = fase === 'prep' ? (okDa ? 'onda pulita, parto tra ' + Math.max(0, Math.ceil(PULITO - (performance.now() - okDa) / 1000)) + ' s' : 'aspetto un\'onda pulita…') : Math.ceil(DUR - (performance.now() - t0) / 1000) + ' s';
     if (fase === 'prep') $('fase').textContent = 'Sistema il dito';
     const col = !q ? '#9a948c' : q.livello === 2 ? '#1d9e55' : q.livello === 1 ? '#d9a400' : '#e0200b';
-    $('qual').innerHTML = '<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:' + col + ';vertical-align:-1px;margin-right:6px"></span>' + (q ? q.msg : 'Appoggia il dito sulla fotocamera…');
+    $('qual').innerHTML = '<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:' + col + ';vertical-align:-1px;margin-right:6px"></span>' + (q ? q.msg + '<br><span style="font-size:11px">' + q.dettaglio + '</span>' : 'Appoggia il dito sulla fotocamera…');
     if (fase === 'misura' && campioni.length > 240 && campioni.length % 60 === 0) { const a = analizzaTutto(campioni); if (a && isFinite(a.bpm)) $('bpm').textContent = Math.round(a.bpm); }
     if (modo === 'respiro lento') { const ph = (performance.now() / 1000) % 10, inn = ph < 5, sc = inn ? 0.45 + 0.55 * ph / 5 : 1 - 0.55 * (ph - 5) / 5; $('cerchio').style.transform = 'scale(' + sc.toFixed(3) + ')'; $('respTxt').textContent = inn ? 'Inspira…' : 'Espira…'; }
     disegna();
@@ -165,28 +166,33 @@ function fotogramma(now, meta) {
 }
 // qualità dell'onda negli ultimi secondi: quanto è regolare (autocorrelazione), se è satura o troppo debole
 let buf = [], okDa = 0, qUltima = null, qStoria = [];
-function qualita() {
-  if (buf.length < 120) return null;
-  const tt = buf.map(x => x.t), dur = (tt[tt.length - 1] - tt[0]) / 1000; if (dur < 4) return null;
-  const fps = buf.length / dur, x = buf.map(z => z.r), w = Math.max(3, Math.round(fps)), l = Math.max(1, Math.round(fps / 15));
+function qualitaCanale(x, tt) {
+  const dur = (tt[tt.length - 1] - tt[0]) / 1000, fps = x.length / dur, w = Math.max(3, Math.round(fps)), l = Math.max(1, Math.round(fps / 15));
   const y = x.map((v, i) => { let m = 0, k = 0; for (let j = Math.max(0, i - w); j <= Math.min(x.length - 1, i + w); j++) { m += x[j]; k++; } return -(v - m / k); });
   const sm = y.map((v, i) => { let m = 0, k = 0; for (let j = Math.max(0, i - l); j <= Math.min(y.length - 1, i + l); j++) { m += y[j]; k++; } return m / k; });
   let a0 = 0; for (const v of sm) a0 += v * v; let best = 0, per = 0;
   for (let ms = 400; ms <= 1500; ms += 10) { const lag = Math.round(ms / 1000 * fps); let a = 0; for (let i = 0; i + lag < sm.length; i++) a += sm[i] * sm[i + lag]; a /= (a0 * (sm.length - lag) / sm.length) || 1; if (a > best) { best = a; per = ms; } }
-  const sd = Math.sqrt(a0 / sm.length), saturo = x.filter(v => v >= 250).length / x.length > 0.2, mediaR = x.reduce((a, v) => a + v, 0) / x.length;
+  return { q: best, per, sd: Math.sqrt(a0 / sm.length), saturo: x.filter(v => v >= 254).length / x.length, media: x.reduce((a, v) => a + v, 0) / x.length };
+}
+function qualita() {
+  if (buf.length < 120) return null;
+  const tt = buf.map(x => x.t); if ((tt[tt.length - 1] - tt[0]) / 1000 < 4) return null;
+  const R = qualitaCanale(buf.map(z => z.r), tt), G = qualitaCanale(buf.map(z => z.g), tt);
+  // il rosso col flash spesso è "saturo" (al massimo): in quel caso il verde vede meglio il battito
+  const okR = R.saturo < 0.5 ? R.q : 0, okG = G.saturo < 0.5 && G.media > 8 ? G.q : 0, C = okG > okR ? G : R; canaleScelto = okG > okR ? 'g' : 'r';
   let livello, msg;
-  if (mediaR < 60) { livello = 0; msg = 'Troppo buio: copri bene la fotocamera con il polpastrello'; }
-  else if (saturo) { livello = 0; msg = 'Troppa luce: copri tutta la fotocamera, appoggia il dito un po\' meglio'; }
-  else if (sd < 0.12) { livello = 0; msg = 'Onda troppo debole: premi meno, il dito deve solo appoggiarsi'; }
-  else if (best >= 0.55) { livello = 2; msg = 'Onda pulita ✓'; }
-  else if (best >= 0.35) { livello = 1; msg = 'Onda incerta: tieni il dito e la mano fermi'; }
+  if (R.media < 60) { livello = 0; msg = 'Troppo buio: copri bene la fotocamera con il polpastrello'; }
+  else if (C.saturo >= 0.5) { livello = 0; msg = 'Troppa luce: copri tutta la fotocamera con il dito'; }
+  else if (C.sd < 0.04) { livello = 0; msg = 'Onda troppo debole: premi meno, il dito deve solo appoggiarsi'; }
+  else if (C.q >= 0.45) { livello = 2; msg = 'Onda pulita ✓'; }
+  else if (C.q >= 0.3) { livello = 1; msg = 'Onda incerta: tieni il dito e la mano fermi'; }
   else { livello = 0; msg = 'Onda disturbata: tieni fermo il dito, senza premere'; }
-  return { livello, msg, q: best, per, sd, mediaR };
+  return { livello, msg, q: C.q, per: C.per, sd: C.sd, canale: canaleScelto === 'g' ? 'verde' : 'rosso', dettaglio: 'rosso ' + R.q.toFixed(2) + (R.saturo > 0.2 ? ' (saturo)' : '') + ' · verde ' + G.q.toFixed(2) + ' · ampiezza ' + C.sd.toFixed(2) };
 }
 function disegna() {
   const cv = $('onda'), g = cv.getContext('2d'), W = cv.width, H = cv.height; g.clearRect(0, 0, W, H);
   const c = buf.slice(-240); if (c.length < 20) return;
-  const x = c.map(s => s.r), w = 30, y = x.map((v, i) => { let m = 0, k = 0; for (let j = Math.max(0, i - w); j < Math.min(x.length, i + w); j++) { m += x[j]; k++; } return -(v - m / k); });
+  const x = c.map(s => s[canaleScelto]), w = 30, y = x.map((v, i) => { let m = 0, k = 0; for (let j = Math.max(0, i - w); j < Math.min(x.length, i + w); j++) { m += x[j]; k++; } return -(v - m / k); });
   const mx = Math.max(...y.map(Math.abs)) || 1; g.strokeStyle = '#e0200b'; g.lineWidth = 3; g.beginPath();
   y.forEach((v, i) => { const px = i / (y.length - 1) * W, py = H / 2 - v / mx * H * 0.42; i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke();
 }
