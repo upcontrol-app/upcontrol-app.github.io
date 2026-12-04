@@ -288,7 +288,22 @@ function copertina() {
     <p class="soft">Con il tempo impara a conoscerti sempre meglio, per darti dati e indicazioni sempre più accurati.</p>
     <button class="b1" id="cIn">Inizia</button>
   </div>`;
-  $('cIn').onclick = () => { S('pb_cover', 1); home(); };
+  $('cIn').onclick = () => { S('pb_cover', 1); L('pb_profilo') ? home() : prima(); };
+  scrollTo(0, 0);
+}
+function prima() {
+  $('tHome').hidden = true; document.body.classList.remove('conFoto');
+  app.innerHTML = `<div class="card grid fade">
+    <h2>Prima di iniziare</h2>
+    ${scelta('eta', 'La tua fascia d\'età', ['18-29', '30-39', '40-49', '50-59', '60-69', '70+'])}
+    <p class="note" style="margin:-6px 0 0">Serve solo a costruire nel tempo i valori di riferimento per età. Non chiediamo nome né data di nascita.</p>
+    <div class="warn"><b>Benessere, non diagnosi.</b> Questi test danno indicazioni sul tuo stato di energia e recupero. Non sono esami medici e non sostituiscono il parere di un professionista della salute. Il test di equilibrio si fa scalzi, vicino a un appoggio sicuro.</div>
+    <p class="note" style="margin:0">I dati restano su questo telefono.</p>
+    <button class="b1" id="pOk" disabled>Ho capito, continua</button>
+  </div>`;
+  legaSlider();
+  $('eta').querySelectorAll('button').forEach(b => b.addEventListener('click', () => $('pOk').disabled = false));
+  $('pOk').onclick = () => { const v = ['18-29', '30-39', '40-49', '50-59', '60-69', '70+'][chv('eta')]; S('pb_profilo', { eta: v }); home(); };
   scrollTo(0, 0);
 }
 function home() {
@@ -304,15 +319,12 @@ function home() {
       <div class="row"><button class="b1" id="inizia">Inizia la sessione</button></div>
       <div class="row">${last ? '<button class="b2" id="ultimo">Ultimo risultato</button><button class="b2" id="storico">Storico</button>' : ''}<button class="b3" id="demo">Guarda un esempio</button><button class="b3" id="come">Come funziona</button></div>
     </div>
-    ${prof ? '' : `<div class="card grid"><h3>Prima di iniziare</h3><div class="q"><span class="lab">La tua fascia d'età</span><div class="ch" id="eta">${['18-29', '30-39', '40-49', '50-59', '60-69', '70+'].map(e => '<button data-v="' + e + '">' + e + '</button>').join('')}</div><div class="note">Serve solo a costruire nel tempo i valori di riferimento per età. Non chiediamo nome né data di nascita.</div></div></div>`}
-    <div class="warn"><b>Benessere, non diagnosi.</b> Questi test danno indicazioni sul tuo stato di energia e recupero. Non sono esami medici e non sostituiscono il parere di un professionista della salute. Il test di equilibrio si fa scalzi, vicino a un appoggio sicuro.</div>
-    <p class="note" style="text-align:center">I dati restano su questo telefono.</p>
+    <p class="note" style="text-align:center">Benessere, non diagnosi · I dati restano su questo telefono.</p>
   </div>`;
-  $('inizia').onclick = () => { if (!L('pb_profilo')) { alert('Scegli prima la fascia d\'età'); return; } startQuest(); };
+  $('inizia').onclick = () => L('pb_profilo') ? startQuest() : prima();
   if ($('ultimo')) $('ultimo').onclick = () => risultati(H.length - 1);
   if ($('storico')) $('storico').onclick = storico;
   $('demo').onclick = demo; $('come').onclick = copertina;
-  if ($('eta')) $('eta').querySelectorAll('button').forEach(b => b.onclick = () => { S('pb_profilo', { eta: b.dataset.v }); home(); });
   requestAnimationFrame(() => animaBatt());
 }
 function batteria(E, z, neutra) {
