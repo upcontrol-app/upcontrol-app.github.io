@@ -3,7 +3,7 @@
 (function () {
   if (!/[?&]pb=1/.test(location.search)) return;
   const me = document.currentScript, KEY = me.dataset.key, PASSO = me.dataset.passo;
-  const ORDINE = [['target', 'pb-target.html', 'Target'], ['vaifermati', 'pb-vaifermati.html', 'Vai / Fermati'], ['prontezza', 'pb-prontezza.html', 'Prontezza'], ['equilibrio', 'pb-equilibrio.html', 'Equilibrio'], ['occhi', 'pb-occhi.html', 'Occhi']];
+  const ORDINE = [['target', 'pb-target.html', 'Target'], ['vaifermati', 'pb-vaifermati.html', 'Go / No-Go'], ['prontezza', 'pb-prontezza.html', 'Prontezza'], ['equilibrio', 'pb-equilibrio.html', 'Equilibrio'], ['occhi', 'pb-occhi.html', 'Occhi']];
   const idx = ORDINE.findIndex(o => o[0] === PASSO), next = ORDINE[idx + 1];
   const Lg = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
   const Sv = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };

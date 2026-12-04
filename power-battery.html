@@ -315,7 +315,7 @@ function home() {
       <div class="big">⚡</div>
       <h1>Power Battery Test</h1>
       <p>Un breve questionario e 5 test sul telefono. Circa 12-15 minuti.</p>
-      <div class="tlist" style="text-align:left"><div><span><b>Questionario</b><small>come ti senti, com'è andata la notte</small></span></div><div><span><b>Target</b><small>porta il mirino sul bersaglio</small></span></div><div><span><b>Vai / Fermati</b><small>tocca la mela, non il peperoncino</small></span></div><div><span><b>Prontezza</b><small>reagisci il più in fretta possibile</small></span></div><div><span><b>Equilibrio</b><small>in piedi, piedi in fila, scalzi</small></span></div><div><span><b>Occhi</b><small>guarda lo schermo con il telefono appoggiato</small></span></div></div>
+      <div class="tlist" style="text-align:left"><div><span><b>Questionario</b><small>come ti senti, com'è andata la notte</small></span></div><div><span><b>Target</b><small>porta il mirino sul bersaglio</small></span></div><div><span><b>Go / No-Go</b><small>tocca la mela, non il peperoncino</small></span></div><div><span><b>Prontezza</b><small>reagisci il più in fretta possibile</small></span></div><div><span><b>Equilibrio</b><small>in piedi, piedi in fila, scalzi</small></span></div><div><span><b>Occhi</b><small>guarda lo schermo con il telefono appoggiato</small></span></div></div>
       <div class="row"><button class="b1" id="inizia">Inizia la sessione</button></div>
       <div class="row">${last ? '<button class="b2" id="ultimo">Ultimo risultato</button><button class="b2" id="storico">Storico</button>' : ''}<button class="b3" id="demo">Guarda un esempio</button><button class="b3" id="come">Come funziona</button></div>
     </div>
@@ -375,7 +375,7 @@ function passo() {
     ${scelta('w9', 'Provi spesso un senso di connessione, amore, unione o appartenenza?', ['mai', 'raramente', 'a volte', 'spesso', 'quasi sempre'])}
     <div class="q"><span class="lab">I tuoi orari abituali nei giorni di lavoro</span><div class="tm"><div><span class="note">A letto</span><input type="time" id="wl" value="${prof.letto}"></div><div><span class="note">Sveglia</span><input type="time" id="ws" value="${prof.sveglia}"></div></div></div>`;
   if (p === 'via') h = `<h2>Ora i test</h2><p class="soft">5 test, uno dopo l'altro. Tieni il telefono carico e lo schermo acceso.</p>
-    <div class="tlist"><div><span><b>Target</b><small>porta il mirino sul bersaglio · 1 min</small></span></div><div><span><b>Vai / Fermati</b><small>tocca la mela, non il peperoncino · 2 min</small></span></div><div><span><b>Prontezza</b><small>reagisci al numero che compare · 3 min</small></span></div><div><span><b>Equilibrio</b><small>in piedi, piedi in fila, scalzi · 2 min</small></span></div><div><span><b>Occhi</b><small>guarda lo schermo, telefono appoggiato · 1,5 min</small></span></div></div>`;
+    <div class="tlist"><div><span><b>Target</b><small>porta il mirino sul bersaglio · 1 min</small></span></div><div><span><b>Go / No-Go</b><small>tocca la mela, non il peperoncino · 2 min</small></span></div><div><span><b>Prontezza</b><small>reagisci al numero che compare · 3 min</small></span></div><div><span><b>Equilibrio</b><small>in piedi, piedi in fila, scalzi · 2 min</small></span></div><div><span><b>Occhi</b><small>guarda lo schermo, telefono appoggiato · 1,5 min</small></span></div></div>`;
   app.innerHTML = `<div class="card grid fade">${bar}${h}<div class="row" style="margin-top:6px">${STEP ? '<button class="b2" id="ind">Indietro</button>' : ''}<button class="b1" id="avanti">${p === 'via' ? 'Inizia i test' : 'Avanti'}</button></div><p class="note" id="err" hidden style="color:var(--r)"></p></div>`;
   legaSlider(); scrollTo(0, 0);
   if ($('ind')) $('ind').onclick = () => { STEP--; passo(); };
@@ -476,10 +476,10 @@ function dettagli(s, T) {
   const I = s.ind, m = s.m, f = (x, d = 0) => ok(x) ? (+x).toFixed(d).replace('.', ',') : '–';
   const tipo = (() => { const c = I.ctrl, a = I.att; if (!ok(c) || !ok(a)) return '–'; return c < a - 12 ? 'cala più il controllo: tipico dello stress' : a < c - 12 ? 'cala più la vigilanza: tipico del debito di sonno' : 'nessuna prevalenza'; })();
   const rows = [['Energia oggettiva / percepita', f(I.Eobj) + ' / ' + f(I.Esub)], ['Tipo di calo', tipo], ['Consapevolezza', (I.consDir || '–')],
-    ['Rallentamento dopo l\'errore (Vai/Fermati)', f(m.gng_pes) + ' ms'], ['Apertura occhio a riposo (più basso = più aperto)', f(m.occ_aperto, 2)], ['Ore dal risveglio', f(I.oreSveglio, 1)],
+    ['Rallentamento dopo l\'errore (Go/No-Go)', f(m.gng_pes) + ' ms'], ['Apertura occhio a riposo (più basso = più aperto)', f(m.occ_aperto, 2)], ['Ore dal risveglio', f(I.oreSveglio, 1)],
     ['Riparazione / Fissaggio', f(I.ripar) + ' / ' + f(I.fiss)], ['Apprendimento in sessione (grezzo)', ok(m.appr) ? f(m.appr * 100, 1) + '%' : '–'],
     ['PVT: tempo, cali, anticipi, tenuta', f(m.pvt_rt) + ' ms · ' + f(m.pvt_lapses) + ' · ' + f(m.pvt_fs) + ' · ' + f(m.pvt_tenuta, 2)],
-    ['Vai/Fermati: tempo, errori, omissioni', f(m.gng_rt) + ' ms · ' + f(m.gng_comm) + '% · ' + f(m.gng_omiss) + '%'],
+    ['Go/No-Go: tempo, errori, omissioni', f(m.gng_rt) + ' ms · ' + f(m.gng_comm) + '% · ' + f(m.gng_omiss) + '%'],
     ['Target: avvio, movimento, efficienza, superamenti, correzioni', f(m.tt_avvio) + ' · ' + f(m.tt_mt) + ' ms · ' + f(m.tt_tp, 2) + ' bit/s · ' + f(m.tt_over) + '% · ' + f(m.tt_corr, 1)],
     ['Equilibrio: aperti, chiusi, tenuta', f(m.eq_A * 100, 1) + ' · ' + f(m.eq_C * 100, 1) + ' · ' + f(m.eq_ten) + ' s'],
     ['Occhi: PERCLOS, durata ammiccamento', f(m.occ_perclos, 1) + '% · ' + f(m.occ_dur) + ' ms'],
