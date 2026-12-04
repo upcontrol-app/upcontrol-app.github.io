@@ -2,7 +2,7 @@
 // Si attiva solo se la pagina è aperta con ?pb=1 ; altrimenti il test funziona da solo come prima.
 (function () {
   if (!/[?&]pb=1/.test(location.search)) return;
-  const me = document.currentScript, KEY = me.dataset.key, PASSO = me.dataset.passo;
+  const me = document.currentScript, KEY = me.dataset.key, PASSO = me.dataset.passo, MOSTRA = me.dataset.mostra === '1';
   const ORDINE = [['target', 'pb-target.html', 'Target'], ['vaifermati', 'pb-vaifermati.html', 'Go / No-Go'], ['prontezza', 'pb-prontezza.html', 'Prontezza'], ['equilibrio', 'pb-equilibrio.html', 'Equilibrio'], ['occhi', 'pb-occhi.html', 'Occhi']];
   const idx = ORDINE.findIndex(o => o[0] === PASSO), next = ORDINE[idx + 1];
   const Lg = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
@@ -14,7 +14,10 @@
   const css = document.createElement('style');
   css.textContent = `
   body.pb #vediStorico, body.pb #vSto { display:none !important }
-  body.pb #vRes > :not(.pbfine) { display:none !important }
+  body.pb:not(.mostra) #vRes > :not(.pbfine) { display:none !important }
+  body.pb.mostra #vRes .res > .k, body.pb.mostra #vRes .res > .row, body.pb.mostra #lettura { display:none !important }
+  .pbnext{display:grid;gap:10px;text-align:center;font-family:system-ui,sans-serif;padding:8px 0 20px}
+  .pbnext p{margin:0;opacity:.75}.pbnext button{font:inherit;font-weight:700;font-size:18px;min-height:56px;border-radius:14px;border:0;background:#e0200b;color:#fff;cursor:pointer}
   .pbbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:12px;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));background:#151515;color:#fff;font:600 14px/1.2 system-ui,sans-serif}
   .pbbar a{color:#9aa4b2;text-decoration:none;font-weight:500;margin-left:auto}
   .pbdots{display:flex;gap:5px}.pbdots i{width:22px;height:6px;border-radius:3px;background:#2b333f}.pbdots i.ok{background:#fff}.pbdots i.on{background:#e0200b}
@@ -45,6 +48,15 @@
     Sv('pb_run', r); vai();
   }
   function schermataFine() {
+    const s0 = window.PB ? PB.sess : null, sim0 = !!(window.PB && PB.sim);
+    if (MOSTRA && s0 && !sim0) {
+      document.body.classList.add('mostra');
+      const res = q('vRes').querySelector('.res'); let nx = res.querySelector('.pbnext');
+      if (!nx) { nx = document.createElement('div'); nx.className = 'pbnext'; res.appendChild(nx); }
+      nx.innerHTML = '<p>' + (next ? 'Prossimo test: <b>' + next[2] + '</b>' : 'Hai finito tutti i test.') + '</p><button id="pbGo">' + (next ? 'Continua' : 'Vedi i risultati') + '</button>';
+      q('pbGo').onclick = salvaEvai; scrollTo(0, 0); return;
+    }
+    document.body.classList.remove('mostra');
     const vRes = q('vRes'); let box = vRes.querySelector('.pbfine');
     if (!box) { box = document.createElement('div'); box.className = 'pbfine'; vRes.prepend(box); }
     const s = window.PB ? PB.sess : null, simulato = !!(window.PB && PB.sim);

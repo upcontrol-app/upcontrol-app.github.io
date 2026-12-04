@@ -252,7 +252,8 @@ function punteggi(s) {
   for (const k in p) p[k] = Math.round(p[k]); p.totale = Math.round((p.prontezza + p.velocita + p.precisione + p.controllo) / 4); return p;
 }
 const NOMI_P = [['prontezza', 'Prontezza', 'quanto parti in fretta e con regolarità', s => 'parti in ' + f(s.avvio) + ' ms'], ['velocita', 'Velocità', 'quanto è rapido il gesto', s => 'gesto in ' + f(s.mt) + ' ms'], ['precisione', 'Precisione', 'quanto arrivi al centro', s => f(s.centri) + '% centrati'], ['controllo', 'Controllo', 'gesto fluido, senza superare il bersaglio né correggere', s => f(s.overPct) + '% oltre il bersaglio']];
-const fascia = x => x >= 75 ? 'ottima' : x >= 55 ? 'buona' : x >= 40 ? 'nella media' : 'bassa';
+const PBM = /[?&]pb=1/.test(location.search);
+const fascia = x => PBM ? '' : x >= 75 ? 'ottima' : x >= 55 ? 'buona' : x >= 40 ? 'nella media' : 'bassa';
 function fine() { setTimeout(() => window.pbFine && window.pbFine(), 0);
   $('tbar').textContent = ''; show('vRes');
   const sum = riassunto(trials), b = baseline(); sess = { quando: Date.now(), mano: $('mano').value, dev: DEV, annullate, sum, prove: trials };
@@ -261,7 +262,7 @@ function fine() { setTimeout(() => window.pbFine && window.pbFine(), 0);
   const st = (L('tt_sessioni') || []).filter(x => (!x.dev || x.dev === DEV) && x.sum.punti), base = st.length >= 3 ? st.slice(0, 5) : null;
   const bp = base ? Object.fromEntries(['totale', ...NOMI_P.map(n => n[0])].map(k => [k, mean(base.map(x => x.sum.punti[k]))])) : null;
   const dd = k => { if (!bp) return ''; const d = P[k] - bp[k]; return '<em class="' + (Math.abs(d) < 5 ? '' : d > 0 ? 'dn' : 'up') + '">' + (Math.abs(d) < 5 ? 'come il solito' : (d > 0 ? '+' : '') + Math.round(d) + ' sul solito') + '</em>'; };
-  $('score').innerHTML = '<div class="tot"><b>' + P.totale + '</b><div>Prontezza psicomotoria: ' + fascia(P.totale) + dd('totale').replace('<em', '<small').replace('</em>', '</small>') + '<small>' + (bp ? 'rispetto al tuo standard di ' + base.length + ' sessioni' : 'il tuo standard personale si forma dopo 3 sessioni') + '</small></div></div>' +
+  $('score').innerHTML = '<div class="tot"><b>' + P.totale + '</b><div>Prontezza psicomotoria' + (fascia(P.totale) ? ': ' + fascia(P.totale) : '') + dd('totale').replace('<em', '<small').replace('</em>', '</small>') + '<small>' + (bp ? 'rispetto al tuo standard di ' + base.length + ' sessioni' : 'il tuo standard personale si forma dopo 3 sessioni') + '</small></div></div>' +
     NOMI_P.map(n => '<div class="sc"><div>' + n[1] + '<em style="color:var(--soft);font-weight:600">' + n[3](sum) + '</em></div><div class="bar" title="' + n[2] + '"><i style="width:' + P[n[0]] + '%"></i>' + (bp ? '<u style="left:' + Math.round(bp[n[0]]) + '%"></u>' : '') + '</div><span>' + P[n[0]] + dd(n[0]) + '</span></div>').join('') +
     '<p class="note" style="margin:0">Scala da 0 a 100.' + (bp ? ' La lineetta nera è il tuo solito.' : '') + (annullate ? ' Prove annullate e ripetute: ' + annullate + '.' : '') + ' Più avanti questo punteggio si unirà a quello degli altri test.</p>';
   $('kpi').innerHTML = VOCI.slice(0, 10).map(v => { const x = sum[v[0]]; let d = '';
@@ -333,6 +334,6 @@ const ridemo = () => requestAnimationFrame(demoFrame);
 $('go').onclick = () => { trials = []; warm = 0; annullate = 0; ripeti = 0; plan = makePlan().concat(makePlan()).slice(0, N + WARM + 6); show('vTest'); resize(); annuncia('Inizio: 3 prove di riscaldamento<small>Servono per prendere la mano, non contano</small>', 2200, newTrial); };
 }
 </script>
-<script src="pb-flusso.js" data-key="tt_sessioni" data-passo="target"></script>
+<script src="pb-flusso.js" data-key="tt_sessioni" data-passo="target" data-mostra="1"></script>
 </body>
 </html>
