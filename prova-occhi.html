@@ -282,7 +282,7 @@ function analizza(F) {
 function percentili(a) { const q = [...a].sort((x, y) => x - y), p = k => q.length ? q[Math.min(q.length - 1, Math.floor(k * q.length))] : NaN; return { p50: p(0.5), p90: p(0.9), p97: p(0.97) }; }
 const lin = (x, buono, scarso) => Math.max(0, Math.min(100, (x - scarso) / (buono - scarso) * 100));
 function punteggi(s) {  // valori di riferimento provvisori, da tarare con le prime prove
-  const p = { perclos: lin(s.perclos, 3, 12), durata: isFinite(s.durata) ? lin(s.durata, 150, 320) : 100, lunghe: lin(s.lunghe, 0, 5) };  // stretta leggermente il 4/12: PERCLOS 3-12%, battiti 150-320 ms
+  const p = { perclos: lin(s.perclos, 2, 12), durata: isFinite(s.durata) ? lin(s.durata, 150, 320) : 100, lunghe: lin(s.lunghe, 0, 5) };  // tarate il 4/12 su prove reali: riposato PERCLOS 3% (~90), stanco 8,6% (~34); battiti 150-320 ms
   for (const k in p) p[k] = Math.round(p[k]); p.totale = Math.round(p.perclos * 0.6 + p.durata * 0.2 + p.lunghe * 0.2); return p;
 }
 const NOMI = [['perclos', 'Occhi aperti', s => 'palpebre chiuse il ' + f(s.perclos, 1) + '% del tempo'], ['durata', 'Battiti rapidi', s => 'durata media ' + f(s.durata) + ' ms'], ['lunghe', 'Niente colpi di sonno', s => s.lunghe + (s.lunghe === 1 ? ' chiusura lunga' : ' chiusure lunghe') + ' (oltre mezzo secondo)']];
