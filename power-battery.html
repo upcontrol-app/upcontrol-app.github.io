@@ -37,6 +37,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 .warn{border:1px solid light-dark(#f3c7c0,#5a2a22);background:light-dark(#fdf1ef,#2a1714);border-radius:16px;padding:14px 16px;font-size:14px;line-height:1.5}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700;background:var(--card2);color:var(--soft)}
 /* copertina */
+body.conFoto::before{content:'';position:fixed;inset:-20px;z-index:-1;background:url(pb-sfondo.jpg) center 20%/cover no-repeat;opacity:.22;filter:blur(3px) saturate(.9)}
+body.conFoto::after{content:'';position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,transparent 0%,var(--bg) 85%)}
+body.conFoto{background:transparent}html{background:var(--bg)}
+body.conFoto .cover .chips span,body.conFoto .cover .azioni div{background:color-mix(in srgb,var(--card) 80%,transparent)}
 .cover{display:grid;gap:22px;padding:8px 2px 0}
 .cover .claim{font-size:clamp(28px,7.5vw,40px);font-weight:850;letter-spacing:-.6px;line-height:1.08}
 .cover .claim em{font-style:normal;color:var(--red)}
@@ -274,7 +278,7 @@ function nelTempo(H) {
 let Q = {}, SETT = null, STEP = 0;
 const sessioni = () => L('pb_sessioni') || [];
 function copertina() {
-  $('tHome').hidden = true;
+  $('tHome').hidden = true; document.body.classList.add('conFoto');
   app.innerHTML = `<div class="cover fade">
     <div class="claim">Come ti senti non sempre corrisponde a <em>come stai davvero</em>.</div>
     <p>Power Battery misura, con test semplici sul telefono basati su prove usate nella ricerca scientifica, come sta lavorando il tuo sistema nervoso:</p>
@@ -288,6 +292,7 @@ function copertina() {
   scrollTo(0, 0);
 }
 function home() {
+  document.body.classList.remove('conFoto');
   $('tHome').hidden = true;
   const H = sessioni(), last = H[H.length - 1], prof = L('pb_profilo');
   app.innerHTML = `<div class="grid fade">
