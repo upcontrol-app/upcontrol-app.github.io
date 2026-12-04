@@ -15,7 +15,7 @@
   css.textContent = `
   body.pb #vediStorico, body.pb #vSto { display:none !important }
   body.pb:not(.mostra) #vRes > :not(.pbfine) { display:none !important }
-  body.pb.mostra #vRes .res > .k, body.pb.mostra #vRes .res > .row, body.pb.mostra #lettura { display:none !important }
+  body.pb.mostra #vRes .res > .k:has(#salva), body.pb.mostra #vRes .res > .row, body.pb.mostra #lettura { display:none !important }
   .pbnext{display:grid;gap:10px;text-align:center;font-family:system-ui,sans-serif;padding:8px 0 20px}
   .pbnext p{margin:0;opacity:.75}.pbnext button{font:inherit;font-weight:700;font-size:18px;min-height:56px;border-radius:14px;border:0;background:#e0200b;color:#fff;cursor:pointer}
   .pbbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:12px;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));background:#151515;color:#fff;font:600 14px/1.2 system-ui,sans-serif}
@@ -35,7 +35,7 @@
   bar.innerHTML = '<span>⚡ Test ' + (idx + 1) + ' di ' + ORDINE.length + '</span><span class="pbdots">' + ORDINE.map((o, i) => '<i class="' + (i < idx ? 'ok' : i === idx ? 'on' : '') + '"></i>').join('') + '</span><a href="power-battery.html">Esci</a>';
   document.body.prepend(bar);
 
-  const vai = () => location.href = next ? next[1] + '?pb=1&v=9' : 'power-battery.html?fine=1&v=9';
+  const vai = () => location.href = next ? next[1] + '?pb=1&v=15' : 'power-battery.html?fine=1&v=15';
   function salvaEvai() {
     const s = window.PB ? PB.sess : null;
     const simulato = (window.PB && PB.sim) || (s && s.sim);

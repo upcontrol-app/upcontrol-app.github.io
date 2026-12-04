@@ -198,7 +198,8 @@ function punteggi(s) {  // valori di riferimento provvisori, da tarare con i dat
   for (const k in p) p[k] = Math.round(p[k]); p.totale = Math.round((p.rapidita + p.costanza + p.attenzione + p.controllo) / 4); return p;
 }
 const NOMI = [['rapidita', 'Rapidità', s => 'tocchi in ' + f(s.rt) + ' ms'], ['costanza', 'Costanza', s => 'variabilità ' + f(s.rtCV * 100) + '%'], ['attenzione', 'Attenzione', s => f(s.omissPct) + '% verdi mancati'], ['controllo', 'Controllo', s => f(s.commPct) + '% rossi toccati']];
-const fascia = x => x >= 75 ? 'ottima' : x >= 55 ? 'buona' : x >= 40 ? 'nella media' : 'bassa';
+const PBM = /[?&]pb=1/.test(location.search);
+const fascia = x => PBM ? '' : x >= 75 ? 'ottima' : x >= 55 ? 'buona' : x >= 40 ? 'nella media' : 'bassa';
 function standard() {
   const st = (L('gng_sessioni') || []).filter(s => s.dev === DEV && (s.tema || 'forme') === tema); if (st.length < 5) return null;
   const b = st.slice(2, 8), o = {}; for (const k of ['totale', 'rapidita', 'costanza', 'attenzione', 'controllo', 'commPct', 'omissPct', 'rt']) o[k] = med(b.map(s => k in s.punti ? s.punti[k] : s.sum[k])); o.n = b.length; return o;
@@ -209,7 +210,7 @@ function fine() { setTimeout(() => window.pbFine && window.pbFine(), 0);
   sess = { quando: Date.now(), dev: DEV, tema, sum, punti: P, risposte: risp };
   $('rData').textContent = new Date().toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' });
   const dd = k => { if (!B) return ''; const d = P[k] - B[k]; return '<em class="' + (Math.abs(d) < 5 ? '' : d > 0 ? 'dn' : 'up') + '">' + (Math.abs(d) < 5 ? 'come il solito' : (d > 0 ? '+' : '') + Math.round(d) + ' sul solito') + '</em>'; };
-  $('score').innerHTML = '<div class="tot"><b>' + P.totale + '</b><div>Attenzione e controllo: ' + fascia(P.totale) + '<small>' + (B ? 'rispetto al tuo standard' : 'il tuo standard è pronto dopo 5 test') + '</small></div></div>' +
+  $('score').innerHTML = '<div class="tot"><b>' + P.totale + '</b><div>Attenzione e controllo' + (fascia(P.totale) ? ': ' + fascia(P.totale) : '') + '<small>' + (B ? 'rispetto al tuo standard' : 'il tuo standard è pronto dopo 5 test') + '</small></div></div>' +
     NOMI.map(n => '<div class="sc"><div>' + n[1] + '<em>' + n[2](sum) + '</em></div><div class="bar"><i style="width:' + P[n[0]] + '%"></i>' + (B ? '<u style="left:' + Math.round(B[n[0]]) + '%"></u>' : '') + '</div><span>' + P[n[0]] + dd(n[0]) + '</span></div>').join('') +
     '<p class="note" style="margin:0">Scala da 0 a 100' + (B ? ', la lineetta è il tuo solito' : '') + '. Valori di riferimento in fase di taratura.' + (sum.antic ? ' Tocchi anticipati (sotto 150 ms): ' + sum.antic + '.' : '') + '</p>';
   $('strip').innerHTML = risp.map(r => '<i title="' + (r.go ? 'verde' : 'rosso') + (r.rt != null ? ' · ' + r.rt + ' ms' : '') + '" style="background:' + (r.go ? (r.rt != null ? '#1d9e55' : '#b9e3c9') : (r.rt != null ? '#e0200b' : '#d9d4cc')) + '"></i>').join('');
@@ -270,6 +271,6 @@ intro();
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) demo(1800); else requestAnimationFrame(demo);
 }
 </script>
-<script src="pb-flusso.js?v=9" data-key="gng_sessioni" data-passo="vaifermati"></script>
+<script src="pb-flusso.js?v=15" data-key="gng_sessioni" data-passo="vaifermati" data-mostra="1"></script>
 </body>
 </html>
