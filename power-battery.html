@@ -132,7 +132,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const POP = {
   pvt_rt: [260, 460], pvt_lapses: [0, 10], pvt_fs: [0, 6], pvt_lenti: [330, 650], pvt_tenuta: [1, 1.35],
   gng_rt: [330, 600], gng_cv: [0.1, 0.4], gng_comm: [0, 60], gng_omiss: [0, 20],
-  tt_avvio: [250, 600], tt_mt: [350, 1100], tt_tp: [6, 2], tt_err: [0.1, 0.8], tt_over: [0, 50], tt_corr: [0, 1.5], tt_esit: [0, 400], tt_part: [0, 4],
+  tt_avvio: [250, 600], tt_mt: [350, 1100], tt_tp: [6, 2], tt_err: [0.05, 0.5], tt_over: [0, 50], tt_corr: [0, 1.5], tt_esit: [0, 400], tt_part: [0, 4],
   eq_A: [0.05, 0.22], eq_C: [0.10, 0.45], eq_ten: [30, 0],
   occ_perclos: [2, 12], occ_dur: [150, 320],
   q_cam: [10, 0], q_lav: [10, 0], q_kss: [1, 9]
@@ -391,7 +391,7 @@ function passo() {
     }
     if (p === 'via') {
       S('pb_run', { id: 'pb' + Date.now(), inizio: Date.now(), quest: Q.dati, sonno: Q.sonno, contesto: Q.contesto, sett: Q.sett, test: {} });
-      location.href = 'pb-target.html?pb=1&v=12'; return;
+      location.href = 'pb-target.html?pb=1&v=13'; return;
     }
     STEP++; passo();
   };
