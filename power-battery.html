@@ -27,6 +27,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--y);outline-offs
 .card{background:linear-gradient(180deg,#171f2b,#131a24);border:1px solid var(--line);border-radius:22px;padding:20px}
 .soft{color:var(--soft)}.small{font-size:13px}
 .hero{display:grid;gap:18px;text-align:center;padding:26px 20px}
+.big{width:84px;height:84px;margin:0 auto;border-radius:24px;display:grid;place-items:center;font-size:44px;background:linear-gradient(135deg,var(--g),#0ea5e9);box-shadow:0 12px 40px -12px #10b981aa}
 .hero h1{font-size:clamp(30px,8vw,44px);letter-spacing:-.5px}
 .hero p{margin:0 auto;max-width:520px;color:var(--soft)}
 .grid{display:grid;gap:14px}
@@ -268,9 +269,10 @@ function home() {
   const H = sessioni(), last = H[H.length - 1], prof = L('pb_profilo');
   app.innerHTML = `<div class="grid fade">
     <div class="card hero">
-      ${batteria(last ? last.ind.E : 72, last ? last.ind.zona : 'ottimale', !last)}
-      <h1>${last ? 'La tua batteria' : 'Quanta energia hai davvero?'}</h1>
-      <p>${last ? 'Ultimo test: ' + new Date(last.quando).toLocaleString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + ' · <b style="color:' + ZONE[last.ind.zona || 'ottimale'].c + '">' + (last.ind.zona ? ZONE[last.ind.zona].n : '') + '</b>' : 'Un breve questionario e 5 test sul telefono misurano energia, attivazione, sonno, attenzione e prontezza. Circa 12-15 minuti.'}</p>
+      <div class="big">⚡</div>
+      <h1>Power Battery Test</h1>
+      <p>Un breve questionario e 5 test sul telefono. Circa 12-15 minuti.</p>
+      <div class="tlist" style="text-align:left"><div><span><b>Questionario</b><small>come ti senti, com'è andata la notte</small></span></div><div><span><b>Target</b><small>porta il mirino sul bersaglio</small></span></div><div><span><b>Vai / Fermati</b><small>tocca la mela, non il peperoncino</small></span></div><div><span><b>Prontezza</b><small>reagisci il più in fretta possibile</small></span></div><div><span><b>Equilibrio</b><small>in piedi, piedi in fila, scalzi</small></span></div><div><span><b>Occhi</b><small>guarda lo schermo con il telefono appoggiato</small></span></div></div>
       <div class="row"><button class="b1" id="inizia">Inizia la sessione</button></div>
       <div class="row">${last ? '<button class="b2" id="ultimo">Ultimo risultato</button><button class="b2" id="storico">Storico</button>' : ''}<button class="b3" id="demo">Guarda un esempio</button></div>
     </div>
