@@ -36,7 +36,7 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padd
   <div class="seg" id="modo"><button data-m="seduto">Seduto</button><button data-m="in piedi">In piedi</button><button data-m="respiro lento">Respiro lento</button></div>
   <ol class="steps">
     <li>Appoggia leggero il <b>polpastrello dell'indice</b> sulla <b>fotocamera principale</b> (il flash si accende da solo). Non premere.</li>
-    <li>Tieni la mano e il telefono <b>fermi</b>, appoggiati se puoi. Respira normalmente (tranne in "Respiro lento": segui il cerchio, 5 secondi dentro e 5 fuori).</li>
+    <li><b>Telefono appoggiato sul tavolo</b> con la fotocamera in su e il dito appena posato sopra, la mano appoggiata: così niente si muove. Respira normalmente (tranne in "Respiro lento": segui il cerchio, 5 secondi dentro e 5 fuori).</li>
     <li>Dopo 10 secondi di preparazione la misura dura <b>60 secondi</b>.</li>
   </ol>
   <div class="row"><button class="b1" id="go">Inizia</button><button class="b2" id="sto">Storico</button><span class="note" id="stato"></span></div>
@@ -71,53 +71,45 @@ $('modo').children[0].setAttribute('aria-pressed', true);
 function analizzaHRV(c) {
   if (c.length < 60) return null;
   const t = c.map(s => s.t), dur = (t[t.length - 1] - t[0]) / 1000, fps = c.length / dur;
-  const filtra = x => {  // passa-banda semplice: toglie la deriva lenta (media 1,5 s) e il rumore veloce (media ~70 ms)
-    const w = Math.max(3, Math.round(fps)), l = Math.max(1, Math.round(fps / 15));  // come la prima versione, che sul telefono vero dava 100% di battiti regolari
-    const y = x.map((v, i) => { let m = 0, k = 0; for (let j = Math.max(0, i - w); j <= Math.min(x.length - 1, i + w); j++) { m += x[j]; k++; } return -(v - m / k); });
-    return y.map((v, i) => { let m = 0, k = 0; for (let j = Math.max(0, i - l); j <= Math.min(y.length - 1, i + l); j++) { m += y[j]; k++; } return m / k; });
-  };
-  // sceglie il canale (rosso o verde) con il segnale più pulito
-  const qual = y => { const sd = Math.sqrt(y.reduce((a, v) => a + v * v, 0) / y.length); let d = 0; for (let i = 1; i < y.length; i++) d += (y[i] - y[i - 1]) ** 2; return sd / Math.sqrt(d / (y.length - 1) + 1e-9); };
-  const R = filtra(c.map(s => s.r)), s = R, canale = 'rosso';  // solo il rosso, come la prima versione
-  // ricampionamento a 1 ms con interpolazione cubica (Catmull-Rom) sui tempi reali delle immagini
-  const T0 = t[0], N = Math.floor(t[t.length - 1] - T0), u = new Float32Array(N); let k = 0;
-  for (let ms = 0; ms < N; ms++) {
-    const tt = T0 + ms; while (k < t.length - 2 && t[k + 1] <= tt) k++;
-    const p0 = s[Math.max(0, k - 1)], p1 = s[k], p2 = s[k + 1], p3 = s[Math.min(s.length - 1, k + 2)], f = (tt - t[k]) / (t[k + 1] - t[k] || 1);
-    u[ms] = 0.5 * (2 * p1 + (-p0 + p2) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (-p0 + 3 * p1 - 3 * p2 + p3) * f * f * f);
+  // filtro come la prima versione: toglie la deriva lenta (1 s) e liscia il rumore (~1/15 s)
+  const x = c.map(s => s.r), w = Math.max(3, Math.round(fps)), l = Math.max(1, Math.round(fps / 15));
+  const y = x.map((v, i) => { let m = 0, k = 0; for (let j = Math.max(0, i - w); j <= Math.min(x.length - 1, i + w); j++) { m += x[j]; k++; } return -(v - m / k); });
+  const s = y.map((v, i) => { let m = 0, k = 0; for (let j = Math.max(0, i - l); j <= Math.min(y.length - 1, i + l); j++) { m += y[j]; k++; } return m / k; });
+  // periodo tipico del battito (autocorrelazione 400-1500 ms): serve per non contare due volte lo stesso battito
+  const per = (() => { let best = -Infinity, P = 900; for (let lagMs = 400; lagMs <= 1500; lagMs += 10) { const lag = Math.round(lagMs / 1000 * fps); let ac = 0; for (let i = 0; i + lag < s.length; i++) ac += s[i] * s[i + lag]; if (ac > best) { best = ac; P = lagMs; } } return P; })();
+  const gap = Math.max(333, 0.6 * per);
+  // soglia LOCALE: l'ampiezza dell'onda cambia se il dito preme di più o di meno; si confronta con i 3 secondi intorno
+  const h = Math.round(1.5 * fps), sdLoc = s.map((v, i) => { let q = 0, k = 0; for (let j = Math.max(0, i - h); j <= Math.min(s.length - 1, i + h); j++) { q += s[j] * s[j]; k++; } return Math.sqrt(q / k); });
+  const pk = [];
+  for (let i = 1; i < s.length - 1; i++) if (s[i] > s[i - 1] && s[i] >= s[i + 1] && s[i] > 0.5 * sdLoc[i]) {
+    const a0 = s[i - 1], b0 = s[i], c0 = s[i + 1], den = a0 - 2 * b0 + c0, off = den ? 0.5 * (a0 - c0) / den : 0, tp = t[i] + off * (t[i + 1] - t[i - 1]) / 2, rel = b0 / (sdLoc[i] || 1);
+    if (pk.length && tp - pk[pk.length - 1].t < gap) { if (rel > pk[pk.length - 1].v) pk[pk.length - 1] = { t: tp, v: rel }; } else pk.push({ t: tp, v: rel });
   }
-  // 1) trova i battiti con il metodo semplice che sul telefono vero funzionava (picchi dell'onda, distanza minima 333 ms)
-  const sdS = Math.sqrt(s.reduce((a, v) => a + v * v, 0) / s.length), picchi = [];
-  for (let i = 1; i < s.length - 1; i++) if (s[i] > s[i - 1] && s[i] >= s[i + 1] && s[i] > 0.3 * sdS) {
-    if (picchi.length && t[i] - picchi[picchi.length - 1].t < 333) { if (s[i] > picchi[picchi.length - 1].v) picchi[picchi.length - 1] = { t: t[i], v: s[i] }; }
-    else picchi.push({ t: t[i], v: s[i] });
-  }
-  // 2) per ogni battito, il punto di salita più ripida nei 350 ms prima del picco (sull'onda ricostruita al millisecondo)
-  const d = new Float32Array(N); for (let i = 1; i < N - 1; i++) d[i] = u[i + 1] - u[i - 1];
-  const B = [];
-  for (const p of picchi) { const pe = Math.round(p.t - T0), da = Math.max(1, pe - 350); let bi = -1, bv = -Infinity; for (let i = da; i <= Math.min(N - 2, pe); i++) if (d[i] > bv) { bv = d[i]; bi = i; } if (bi > 0) B.push({ i: bi, v: bv }); }
-  const P = (() => { const q = []; for (let i = 1; i < B.length; i++) q.push(B[i].i - B[i - 1].i); q.sort((a, b) => a - b); return q[Math.floor(q.length / 2)] || 0; })();
-  // rifinitura: forma media del battito, poi ogni battito si allinea alla forma media (meno sensibile al rumore)
-  const PRE = 150, POST = 250, L = PRE + POST, tpl = new Float32Array(L); let nt = 0;
-  for (const b of B) if (b.i - PRE >= 0 && b.i + POST < N) { for (let j = 0; j < L; j++) tpl[j] += u[b.i - PRE + j]; nt++; }
-  if (nt) { let m = 0; for (let j = 0; j < L; j++) { tpl[j] /= nt; m += tpl[j]; } m /= L; for (let j = 0; j < L; j++) tpl[j] -= m;
-    for (const b of B) { let best = -Infinity, bo = 0;
-      for (let o = -40; o <= 40; o++) { const st = b.i - PRE + o; if (st < 0 || st + L >= N) continue; let sm = 0, mm = 0; for (let j = 0; j < L; j++) mm += u[st + j]; mm /= L; for (let j = 0; j < L; j++) sm += (u[st + j] - mm) * tpl[j]; if (sm > best) { best = sm; bo = o; } }
-      b.i += bo; } }
-  const stat = ibi => {
-    const ok = ibi.map((v, i) => { const loc = ibi.slice(Math.max(0, i - 2), i + 3).sort((a, b) => a - b), m = loc[Math.floor(loc.length / 2)]; return Math.abs(v - m) <= 0.2 * m; });
-    const val = ibi.filter((v, i) => ok[i]); let sq = 0, n = 0; for (let i = 1; i < ibi.length; i++) if (ok[i] && ok[i - 1]) { sq += (ibi[i] - ibi[i - 1]) ** 2; n++; }
-    const mean = val.reduce((a, v) => a + v, 0) / (val.length || 1), sdnn = Math.sqrt(val.reduce((a, v) => a + (v - mean) ** 2, 0) / (val.length || 1));
-    return { ibi, ok, rmssd: n ? Math.sqrt(sq / n) : NaN, sdnn, buoni: ibi.length ? val.length / ibi.length * 100 : 0, medI: [...val].sort((a, b) => a - b)[Math.floor(val.length / 2)] };
-  };
-  // A) intervalli rifiniti al millisecondo
-  const A = stat(B.slice(1).map((b, i) => b.i - B[i].i));
-  // B) intervalli dai picchi semplici, con la posizione del picco stimata tra due immagini (metodo della prima versione)
-  const pk = []; for (let i = 1; i < s.length - 1; i++) if (s[i] > s[i - 1] && s[i] >= s[i + 1] && s[i] > 0.3 * sdS) { const a0 = s[i - 1], b0 = s[i], c0 = s[i + 1], den = a0 - 2 * b0 + c0, off = den ? 0.5 * (a0 - c0) / den : 0, tp = t[i] + off * (t[i + 1] - t[i - 1]) / 2; if (pk.length && tp - pk[pk.length - 1].t < 333) { if (b0 > pk[pk.length - 1].v) pk[pk.length - 1] = { t: tp, v: b0 }; } else pk.push({ t: tp, v: b0 }); }
-  const Bs = stat(pk.slice(1).map((p, i) => p.t - pk[i].t));
-  // usa la serie più regolare (a parità, quella rifinita)
-  const R2 = A.buoni + 5 >= Bs.buoni ? A : Bs, metodo = R2 === A ? 'rifinito' : 'picchi';
-  return { fps, dur, canale, periodo: P, metodo, battiti: B.length, bpm: 60000 / R2.medI, rmssd: R2.rmssd, sdnn: R2.sdnn, buoni: R2.buoni, buoniA: A.buoni, buoniB: Bs.buoni, ibi: R2.ibi.map((v, i) => R2.ok[i] ? Math.round(v) : -Math.round(v)) };
+  // riferimento più preciso: il punto di salita più ripida prima di ogni picco (derivata, stimata tra due immagini)
+  const d = s.map((v, i) => i > 0 && i < s.length - 1 ? (s[i + 1] - s[i - 1]) / ((t[i + 1] - t[i - 1]) || 1) : 0);
+  const fid = pk.map(p => { let j = 0; while (j < t.length - 1 && t[j] < p.t) j++; const da = Math.max(1, j - Math.round(0.35 * fps)); let bi = -1, bv = -Infinity; for (let i = da; i <= Math.min(d.length - 2, j); i++) if (d[i] > bv) { bv = d[i]; bi = i; }
+    if (bi < 1) return p.t; const a0 = d[bi - 1], b0 = d[bi], c0 = d[bi + 1], den = a0 - 2 * b0 + c0, off = den ? 0.5 * (a0 - c0) / den : 0; return t[bi] + off * (t[bi + 1] - t[bi - 1]) / 2; });
+  // rifinitura con la forma media del battito, sull'onda ricostruita al millisecondo (molto meno sensibile al rumore)
+  const T0 = t[0], N = Math.floor(t[t.length - 1] - T0), u = new Float32Array(N); { let k = 0;
+    for (let ms = 0; ms < N; ms++) { const tt = T0 + ms; while (k < t.length - 2 && t[k + 1] <= tt) k++;
+      const p0 = s[Math.max(0, k - 1)], p1 = s[k], p2 = s[k + 1], p3 = s[Math.min(s.length - 1, k + 2)], f = (tt - t[k]) / (t[k + 1] - t[k] || 1);
+      u[ms] = 0.5 * (2 * p1 + (-p0 + p2) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (-p0 + 3 * p1 - 3 * p2 + p3) * f * f * f); } }
+  const PRE = 250, POST = 250, LL = PRE + POST, tpl = new Float32Array(LL); let nt = 0;
+  const pos = fid.map(v => Math.round(v - T0));
+  for (const q of pos) if (q - PRE >= 0 && q + POST < N) { let m = 0; for (let j = 0; j < LL; j++) m += u[q - PRE + j]; m /= LL; for (let j = 0; j < LL; j++) tpl[j] += u[q - PRE + j] - m; nt++; }
+  const fin = pos.map((q, idx) => { if (!nt || q - PRE - 60 < 0 || q + POST + 60 >= N) return fid[idx]; let best = -Infinity, bo = 0;
+    for (let o = -60; o <= 60; o++) { const st = q - PRE + o; let m = 0; for (let j = 0; j < LL; j++) m += u[st + j]; m /= LL; let sm = 0; for (let j = 0; j < LL; j++) sm += (u[st + j] - m) * tpl[j]; if (sm > best) { best = sm; bo = o; } }
+    return T0 + q + bo; });
+  const ibi = fin.slice(1).map((v, i) => v - fin[i]);
+  // un intervallo vale se è entro il 20% della mediana dei 5 intorno
+  const ok = ibi.map((v, i) => { const loc = ibi.slice(Math.max(0, i - 2), i + 3).sort((a, b) => a - b), m = loc[Math.floor(loc.length / 2)]; return Math.abs(v - m) <= 0.2 * m; });
+  const valAll = ibi.filter((v, i) => ok[i]), medI = [...valAll].sort((a, b) => a - b)[Math.floor(valAll.length / 2)];
+  // l'HRV si calcola sul tratto pulito più lungo (servono almeno 25 secondi senza disturbi)
+  let best = [0, -1], st = 0; for (let i = 0; i <= ok.length; i++) { if (i === ok.length || !ok[i]) { if (i - st > best[1] - best[0] + 1) best = [st, i - 1]; st = i + 1; } }
+  const run = ibi.slice(best[0], best[1] + 1), runMs = run.reduce((a, v) => a + v, 0);
+  let sq = 0, nq = 0; for (let i = 1; i < run.length; i++) { const dd = run[i] - run[i - 1]; if (Math.abs(dd) <= 0.2 * medI) { sq += dd * dd; nq++; } }  // differenze enormi tra battiti vicini = artefatti
+  const mean = run.reduce((a, v) => a + v, 0) / (run.length || 1), sdnn = Math.sqrt(run.reduce((a, v) => a + (v - mean) ** 2, 0) / (run.length || 1));
+  return { fps, dur, canale: 'rosso', periodo: per, battiti: pk.length, bpm: 60000 / medI, rmssd: nq > 1 ? Math.sqrt(sq / nq) : NaN, sdnn, buoni: ibi.length ? valAll.length / ibi.length * 100 : 0, tratto: runMs / 1000, valido: runMs >= 25000, ibi: ibi.map((v, i) => ok[i] ? Math.round(v) : -Math.round(v)) };
 }
 
 // sceglie l'orologio più regolare tra quello della fotocamera e quello della pagina
@@ -177,10 +169,10 @@ function fine() {
   const a = analizzaTutto(campioni); const e = $('esito'); e.hidden = false; $('go').disabled = false;
   if (!a) { e.innerHTML = '<b>Segnale insufficiente.</b> Riprova coprendo bene la fotocamera.'; return; }
   $('bpm').textContent = isFinite(a.bpm) ? Math.round(a.bpm) : '–';
-  const valida = a.buoni >= 80;
-  ultima = { quando: new Date().toISOString(), modo, bpm: Math.round(a.bpm), rmssd: valida ? +a.rmssd.toFixed(1) : null, sdnn: valida ? +a.sdnn.toFixed(1) : null, buoni: Math.round(a.buoni), fps: +a.fps.toFixed(1), canale: a.canale, flash: torcia, orologio: a.orologio, jitter: +a.jitter.toFixed(2), periodo: a.periodo, metodo: a.metodo, buoniA: Math.round(a.buoniA), buoniB: Math.round(a.buoniB), ibi: a.ibi };
-  e.innerHTML = (valida ? '' : '<p style="margin:0 0 8px"><b>Segnale disturbato</b> (solo ' + Math.round(a.buoni) + '% di battiti regolari): il battito è affidabile, l\'HRV no. Riprova tenendo il dito più fermo e leggero.</p>') +
-    '<table><tr><td>Modalità</td><td>' + modo + '</td></tr><tr><td>Battiti al minuto</td><td><b>' + Math.round(a.bpm) + '</b></td></tr><tr><td>HRV (RMSSD)</td><td><b>' + (valida ? f(a.rmssd, 1) + ' ms' : '–') + '</b></td></tr><tr><td>SDNN</td><td>' + (valida ? f(a.sdnn, 1) + ' ms' : '–') + '</td></tr><tr><td>Battiti regolari</td><td>' + Math.round(a.buoni) + '%</td></tr><tr><td>Battiti trovati</td><td>' + a.battiti + '</td></tr><tr><td>Immagini al secondo</td><td>' + f(a.fps, 1) + '</td></tr><tr><td>Canale usato</td><td>' + a.canale + '</td></tr><tr><td>Metodo usato (regolari: rifinito / picchi)</td><td>' + a.metodo + ' (' + Math.round(a.buoniA) + '% / ' + Math.round(a.buoniB) + '%)</td></tr><tr><td>Orologio / irregolarità immagini</td><td>' + a.orologio + ' / ' + f(a.jitter, 1) + ' ms</td></tr><tr><td>Flash</td><td>' + torcia + '</td></tr></table>' +
+  const valida = a.valido;
+  ultima = { quando: new Date().toISOString(), modo, bpm: Math.round(a.bpm), rmssd: valida ? +a.rmssd.toFixed(1) : null, sdnn: valida ? +a.sdnn.toFixed(1) : null, buoni: Math.round(a.buoni), fps: +a.fps.toFixed(1), canale: a.canale, flash: torcia, orologio: a.orologio, jitter: +a.jitter.toFixed(2), periodo: a.periodo, tratto: Math.round(a.tratto), ibi: a.ibi };
+  e.innerHTML = (valida ? '' : '<p style="margin:0 0 8px"><b>Segnale disturbato:</b> il tratto pulito più lungo è di soli ' + Math.round(a.tratto) + ' secondi (ne servono 25). Il battito è affidabile, l\'HRV no. Riprova con il telefono appoggiato sul tavolo e il dito appena posato.</p>') +
+    '<table><tr><td>Modalità</td><td>' + modo + '</td></tr><tr><td>Battiti al minuto</td><td><b>' + Math.round(a.bpm) + '</b></td></tr><tr><td>HRV (RMSSD)</td><td><b>' + (valida ? f(a.rmssd, 1) + ' ms' : '–') + '</b></td></tr><tr><td>SDNN</td><td>' + (valida ? f(a.sdnn, 1) + ' ms' : '–') + '</td></tr><tr><td>Battiti regolari</td><td>' + Math.round(a.buoni) + '%</td></tr><tr><td>Battiti trovati</td><td>' + a.battiti + '</td></tr><tr><td>Immagini al secondo</td><td>' + f(a.fps, 1) + '</td></tr><tr><td>Canale usato</td><td>' + a.canale + '</td></tr><tr><td>Tratto pulito usato per l\'HRV</td><td>' + Math.round(a.tratto) + ' s</td></tr><tr><td>Orologio / irregolarità immagini</td><td>' + a.orologio + ' / ' + f(a.jitter, 1) + ' ms</td></tr><tr><td>Flash</td><td>' + torcia + '</td></tr></table>' +
     '<p class="note" style="margin:8px 0">Facoltativo: battiti contati a mano in 60 secondi <input type="number" id="mano" inputmode="numeric"></p>' +
     '<div class="row"><button class="b1" id="salva">Salva</button></div>';
   $('salva').onclick = () => { ultima.mano = +$('mano').value || null; const st = L('hrv_sessioni') || []; st.push(ultima); S('hrv_sessioni', st); $('salva').disabled = true; $('salva').textContent = 'Salvata ✓'; };
