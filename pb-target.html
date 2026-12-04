@@ -245,7 +245,7 @@ function riassunto(T) {
   return {
     avvio: med(av), avvioCV: sd(av) / mean(av), mt: med(T.map(t => t.mt)), vPicco: med(T.map(t => t.vPicco)), tPicco: med(T.map(t => t.tPicco)),
     overPct: T.filter(t => t.over > 0).length / T.length * 100, underPct: T.filter(t => t.under > 0).length / T.length * 100,
-    corr: mean(T.map(t => t.corr)), esit: med(T.map(t => t.esit)), centri: T.filter(t => t.hit).length / T.length * 100,
+    corr: mean(T.map(t => t.corr)), esit: med(T.map(t => t.esit)), centri: T.filter(t => t.centro <= 0.5).length / T.length * 100,  // centrato = dentro il cerchio interno
     err: med(T.map(t => t.centro)), eff: med(T.map(t => t.eff)), tp: med(T.map(t => t.tp)), partenze: T.reduce((a, t) => a + t.partenze, 0)
   };
 }
@@ -253,7 +253,7 @@ const VOCI = [ // chiave, nome, unità, decimali, "su = peggio?"
   ['avvio', 'Tempo di avvio', 'ms', 0, 1], ['avvioCV', 'Variabilità dell\'avvio', '', 2, 1], ['mt', 'Tempo di movimento', 'ms', 0, 1],
   ['vPicco', 'Velocità di picco', 'px/s', 0, 0], ['tp', 'Efficienza (bit/s)', '', 2, 0], ['overPct', 'Prove con overshoot', '%', 0, 1],
   ['underPct', 'Prove con undershoot', '%', 0, 1], ['corr', 'Correzioni per prova', '', 1, 1], ['esit', 'Esitazioni', 'ms', 0, 1],
-  ['centri', 'Bersagli centrati', '%', 0, 0], ['err', 'Errore dal centro (raggi)', '', 2, 1], ['partenze', 'Partenze anticipate', '', 0, 1]];
+  ['centri', 'Centrati (cerchio interno)', '%', 0, 0], ['err', 'Errore dal centro (raggi)', '', 2, 1], ['partenze', 'Partenze anticipate', '', 0, 1]];
 const DEV = Math.round(screen.width) + 'x' + Math.round(screen.height) + '@' + (devicePixelRatio || 1) + ' ' + ((navigator.userAgentData && navigator.userAgentData.platform) || (navigator.userAgent.match(/iPhone|iPad|Android[^;)]*|Mac|Windows/) || [''])[0]);
 function baseline() { const st = (L('tt_sessioni') || []).filter(s => !s.dev || s.dev === DEV); const b = st.slice(0, 5); if (b.length < 3) return null; const o = {}; for (const v of VOCI) o[v[0]] = mean(b.map(s => s.sum[v[0]])); o.n = b.length; return o; }
 
@@ -347,6 +347,6 @@ const ridemo = () => requestAnimationFrame(demoFrame);
 $('go').onclick = () => { trials = []; warm = 0; annullate = 0; ripeti = 0; plan = makePlan().concat(makePlan()).slice(0, N + WARM + 6); show('vTest'); resize(); annuncia('Inizio: 3 prove di riscaldamento<small>Servono per prendere la mano, non contano</small>', 2200, newTrial); };
 }
 </script>
-<script src="pb-flusso.js?v=11" data-key="tt_sessioni" data-passo="target" data-mostra="1"></script>
+<script src="pb-flusso.js?v=12" data-key="tt_sessioni" data-passo="target" data-mostra="1"></script>
 </body>
 </html>
