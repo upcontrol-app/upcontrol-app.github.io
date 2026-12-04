@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Prova battito con la fotocamera</title>
+<style>
+/* VOICE tecnico e calmo: è una prova di fattibilità, non ancora un test
+   IDEA il dito sulla fotocamera, il cuore che si vede come un'onda
+   PICTURE un'onda rossa che scorre e il numero dei battiti
+   COLOUR bianco carta, inchiostro, rosso studio #e0200b
+   TYPE carattere di sistema; LAYOUT una colonna */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#151515,#f1efec);--soft:light-dark(#6d6862,#a9a39b);--line:light-dark(#e6e2dc,#2c2a27);--red:#e0200b;--panel:light-dark(#f6f4f1,#1c1b19)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1{line-height:1.08;margin:0;font-size:clamp(28px,6vw,40px)}
+button{font:inherit;min-height:48px;border-radius:12px;border:0;padding:0 20px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.55}
+.b1{background:var(--red);color:#fff}.b2{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.wrap{max-width:720px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 18px 40px;display:grid;gap:16px}
+.k{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.note{font-size:13px;color:var(--soft)}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.steps{margin:0;padding-left:20px}.steps li{margin:6px 0}
+#onda{width:100%;height:130px;display:block;background:var(--panel);border-radius:12px;border:1px solid var(--line)}
+.big{font-size:clamp(56px,18vw,84px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+#video{position:absolute;width:1px;height:1px;opacity:0}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:6px;border-bottom:1px solid var(--line)}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+input[type=number]{font:inherit;width:6em;min-height:44px;border-radius:10px;border:1px solid var(--line);padding:0 10px;background:var(--bg);color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div><h1>Battito con la fotocamera</h1><span class="note">prova di fattibilità · 30 secondi · non ancora un test</span></div>
+  <ol class="steps">
+    <li>Seduto, fermo. Appoggia il <b>polpastrello dell'indice</b> sulla <b>fotocamera posteriore</b> (quella principale), coprendo anche il <b>flash</b>. Appoggialo leggero: se premi troppo il sangue non passa.</li>
+    <li>Tocca <b>Inizia</b>. Se il flash non si accende, mettiti vicino a una lampada accesa, con la luce che passa attraverso il dito.</li>
+    <li>Con l'<b>altra mano conta i battiti</b> al polso o al collo durante i 30 secondi di misura. Alla fine scrivi quanti ne hai contati.</li>
+  </ol>
+  <div class="row"><button class="b1" id="go">Inizia</button><span class="note" id="stato"></span></div>
+  <div class="k" style="display:grid;gap:10px">
+    <div class="row" style="justify-content:space-between"><div><div class="big" id="bpm">–</div><span class="note">battiti al minuto</span></div><div style="text-align:right"><b id="fase">pronto</b><br><span class="note" id="sec"></span></div></div>
+    <canvas id="onda" width="680" height="130"></canvas>
+    <span class="note" id="qual"></span>
+  </div>
+  <div class="k" id="esito" hidden></div>
+  <video id="video" playsinline muted autoplay></video>
+  <canvas id="cv" width="40" height="30" hidden></canvas>
+</div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const PREP = 5, DUR = 30;
+let stream = null, track = null, torcia = 'non provato', campioni = [], t0 = 0, fase = 'idle', timer = 0, ultimo = -1;
+const ctx = $('cv').getContext('2d', { willReadFrequently: true });
+
+async function avvia() {
+  $('go').disabled = true; $('esito').hidden = true; campioni = []; $('bpm').textContent = '–';
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60 } }, audio: false }); }
+  catch (e) { $('stato').textContent = 'Fotocamera non disponibile o permesso negato.'; $('go').disabled = false; return; }
+  track = stream.getVideoTracks()[0];
+  // flash: non tutti i browser lo permettono (su iPhone spesso no)
+  try { const cap = track.getCapabilities ? track.getCapabilities() : {}; if (cap.torch) { await track.applyConstraints({ advanced: [{ torch: true }] }); torcia = 'acceso'; } else torcia = 'non disponibile in questo browser'; }
+  catch (e) { torcia = 'non disponibile in questo browser'; }
+  const v = $('video'); v.srcObject = stream; try { await v.play(); } catch (e) {}
+  $('stato').textContent = 'Flash: ' + torcia;
+  fase = 'prep'; t0 = performance.now(); $('fase').textContent = 'Appoggia il dito…';
+  leggi();
+}
+function leggi() {
+  if (fase === 'idle' || fase === 'fine') return;
+  const v = $('video'), now = performance.now();
+  if (v.readyState >= 2 && v.currentTime !== ultimo) {
+    ultimo = v.currentTime;
+    ctx.drawImage(v, 0, 0, 40, 30); const d = ctx.getImageData(0, 0, 40, 30).data; let r = 0, g = 0, b = 0;
+    for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+    const n = d.length / 4; r /= n; g /= n; b /= n;
+    const sec = (now - t0) / 1000;
+    if (fase === 'prep' && sec >= PREP) { fase = 'misura'; t0 = now; campioni = []; $('fase').textContent = 'Misura: conta i battiti'; }
+    if (fase === 'misura') { campioni.push({ t: now - t0, r, g, b }); if ((now - t0) / 1000 >= DUR) { fine(); return; } }
+    $('sec').textContent = fase === 'prep' ? 'inizio tra ' + Math.ceil(PREP - sec) + ' s' : Math.ceil(DUR - (now - t0) / 1000) + ' s';
+    const dito = r > 60 && r > g * 1.6 && r > b * 1.6;  // dito ben appoggiato: immagine rossa
+    $('qual').textContent = dito ? 'Dito appoggiato bene ✓' : (r < 60 ? 'Troppo buio: serve più luce attraverso il dito' : 'Copri bene la fotocamera con il polpastrello');
+    if (fase === 'misura' && campioni.length > 60 && campioni.length % 15 === 0) { const a = analizza(campioni); if (isFinite(a.bpm)) $('bpm').textContent = Math.round(a.bpm); }
+    disegna();
+  }
+  requestAnimationFrame(leggi);
+}
+// segnale: canale rosso, tolta la parte lenta (media mobile 1 s), lisciato e invertito (più sangue = meno luce)
+function segnale(c) {
+  const fps = c.length / Math.max(0.1, (c[c.length - 1].t - c[0].t) / 1000), w = Math.max(3, Math.round(fps)), l = Math.max(1, Math.round(fps / 15));
+  const x = c.map(s => s.r), y = x.map((v, i) => { let m = 0, k = 0; for (let j = Math.max(0, i - w); j < Math.min(x.length, i + w); j++) { m += x[j]; k++; } return -(v - m / k); });
+  return { fps, s: y.map((v, i) => { let m = 0, k = 0; for (let j = Math.max(0, i - l); j <= Math.min(y.length - 1, i + l); j++) { m += y[j]; k++; } return m / k; }) };
+}
+function analizza(c) {
+  const { fps, s } = segnale(c), t = c.map(x => x.t), picchi = [];
+  const sd = Math.sqrt(s.reduce((a, v) => a + v * v, 0) / s.length), minGap = 333;  // massimo 180 battiti al minuto
+  for (let i = 1; i < s.length - 1; i++) {
+    if (s[i] > s[i - 1] && s[i] >= s[i + 1] && s[i] > 0.3 * sd) {
+      // posizione fine del picco con una parabola sui 3 punti: precisione migliore di un'immagine
+      const a = s[i - 1], b = s[i], cc = s[i + 1], den = a - 2 * b + cc, off = den ? 0.5 * (a - cc) / den : 0;
+      const tp = t[i] + off * (t[i + 1] - t[i - 1]) / 2;
+      if (picchi.length && tp - picchi[picchi.length - 1].t < minGap) { if (b > picchi[picchi.length - 1].v) picchi[picchi.length - 1] = { t: tp, v: b }; }
+      else picchi.push({ t: tp, v: b });
+    }
+  }
+  const ibi = []; for (let i = 1; i < picchi.length; i++) ibi.push(picchi[i].t - picchi[i - 1].t);
+  const med = a => { const q = [...a].sort((x, y) => x - y); return q.length ? q[Math.floor(q.length / 2)] : NaN; };
+  const m = med(ibi), buoni = ibi.filter(x => Math.abs(x - m) < 0.25 * m);  // scarta battiti persi o doppi
+  let rm = 0; let k = 0; for (let i = 1; i < ibi.length; i++) if (Math.abs(ibi[i] - m) < 0.25 * m && Math.abs(ibi[i - 1] - m) < 0.25 * m) { rm += (ibi[i] - ibi[i - 1]) ** 2; k++; }
+  return { fps, battiti: picchi.length, bpm: 60000 / m, rmssd: k ? Math.sqrt(rm / k) : NaN, qualita: ibi.length ? buoni.length / ibi.length * 100 : 0, sd };
+}
+function disegna() {
+  const cv = $('onda'), g = cv.getContext('2d'), W = cv.width, H = cv.height; g.clearRect(0, 0, W, H);
+  const c = (fase === 'misura' ? campioni : []).slice(-180); if (c.length < 10) return;
+  const { s } = segnale(c), mx = Math.max(...s.map(Math.abs)) || 1;
+  g.strokeStyle = '#e0200b'; g.lineWidth = 3; g.beginPath();
+  s.forEach((v, i) => { const x = i / (s.length - 1) * W, y = H / 2 - v / mx * (H * 0.42); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+}
+function fine() {
+  fase = 'fine'; try { stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+  const a = analizza(campioni); $('bpm').textContent = isFinite(a.bpm) ? Math.round(a.bpm) : '–'; $('fase').textContent = 'Finito'; $('sec').textContent = '';
+  const e = $('esito'); e.hidden = false;
+  e.innerHTML = '<b>Quanti battiti hai contato in 30 secondi?</b><div class="row" style="margin:8px 0"><input type="number" id="conta" inputmode="numeric" min="10" max="120"><button class="b2" id="conf">Confronta</button></div><div id="cfr"></div>' +
+    '<table><tr><td>Battiti al minuto (fotocamera)</td><td>' + (isFinite(a.bpm) ? Math.round(a.bpm) : '–') + '</td></tr><tr><td>Battiti trovati in 30 s</td><td>' + a.battiti + '</td></tr><tr><td>Battiti regolari (qualità del segnale)</td><td>' + Math.round(a.qualita) + '%</td></tr><tr><td>HRV (RMSSD, sperimentale)</td><td>' + (isFinite(a.rmssd) ? Math.round(a.rmssd) + ' ms' : '–') + '</td></tr><tr><td>Immagini al secondo</td><td>' + a.fps.toFixed(1) + '</td></tr><tr><td>Flash</td><td>' + torcia + '</td></tr></table>' +
+    '<div class="row" style="margin-top:10px"><button class="b1" id="ancora">Rifai la prova</button></div>';
+  $('conf').onclick = () => { const n = +$('conta').value; if (!n) return; const mano = n * 2, diff = Math.round(a.bpm) - mano; $('cfr').innerHTML = '<p style="margin:6px 0"><b>Contati a mano: ' + mano + ' al minuto · fotocamera: ' + Math.round(a.bpm) + '</b> → differenza ' + (diff > 0 ? '+' : '') + diff + '. ' + (Math.abs(diff) <= 4 ? 'Ottimo: la fotocamera vede il battito.' : Math.abs(diff) <= 8 ? 'Abbastanza vicino: contare a mano ha già un errore di qualche battito.' : 'Troppo lontano: il segnale non è buono.') + '</p>'; };
+  $('ancora').onclick = () => { $('go').disabled = false; fase = 'idle'; avvia(); };
+}
+$('go').onclick = avvia;
+}
+</script>
+</body>
+</html>
