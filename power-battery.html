@@ -77,6 +77,13 @@ body.conFoto .cover .chips span,body.conFoto .cover .azioni div{background:color
 .costr{border-style:dashed;background:var(--bg)}
 .prog{height:6px;border-radius:99px;background:var(--trk);overflow:hidden}.prog i{display:block;height:100%;background:var(--red)}
 .spark{width:100%;height:60px}
+.tlist2{display:grid;gap:8px}
+.tt{border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:0}
+.tt summary{list-style:none;display:grid;grid-template-columns:7.5em 1fr 2.2em 1em;gap:10px;align-items:center;padding:12px 14px;font-weight:600}
+.tt summary::-webkit-details-marker{display:none}
+.tt summary b{text-align:right;font-size:17px}
+.tt .sub{padding:0 14px 14px;font-size:13px}
+.tr.off{display:flex;justify-content:space-between;padding:12px 14px;border:1px dashed var(--line);border-radius:14px;color:var(--soft)}
 .q{display:grid;gap:10px;padding:16px 0;border-bottom:1px solid var(--line)}
 .q:last-child{border-bottom:0}
 .q label,.q .lab{font-weight:650;font-size:16px}
@@ -130,11 +137,11 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 // ====================== metriche dai test ======================
 // scala di popolazione provvisoria [valore buono, valore scarso], da tarare con i dati
 const POP = {
-  pvt_rt: [260, 460], pvt_lapses: [0, 10], pvt_fs: [0, 6], pvt_lenti: [330, 650], pvt_tenuta: [1, 1.35],
+  pvt_rt: [260, 460], pvt_lapses: [0, 10], pvt_fs: [0, 6], pvt_lenti: [330, 650], pvt_tenuta: [1, 1.35], tt_tenuta: [0.95, 1.25], tt_trem: [0.5, 3], occ_lunghe: [0, 3], gng_tenuta: [0.95, 1.2], occ_tenuta: [0, 2],
   gng_rt: [250, 500], gng_cv: [0.08, 0.3], gng_comm: [0, 35], gng_omiss: [0, 8],
   tt_avvio: [200, 550], tt_mt: [300, 800], tt_tp: [7, 2.5], tt_err: [0.03, 0.4], tt_over: [0, 35], tt_corr: [0, 1], tt_esit: [0, 250], tt_part: [0, 4],
   eq_A: [0.05, 0.22], eq_C: [0.10, 0.45], eq_ten: [30, 0],
-  occ_perclos: [2, 12], occ_dur: [150, 320],
+  occ_lente: [0.2, 3], occ_dur: [200, 400],
   q_cam: [10, 0], q_lav: [10, 0], q_kss: [1, 9]
 };
 function metriche(t, q) {
@@ -149,16 +156,22 @@ function metriche(t, q) {
     const s = G.sum; m.gng_rt = s.rt; m.gng_cv = s.rtCV; m.gng_comm = s.commPct; m.gng_omiss = s.omissPct;
     const rr = G.risposte || [], h = rr.length >> 1, goRt = a => med(a.filter(x => x.go && x.rt != null && x.rt >= 150).map(x => x.rt));
     m.gng_rt1 = goRt(rr.slice(0, h)); m.gng_rt2 = goRt(rr.slice(h));
+    if (ok(m.gng_rt1) && ok(m.gng_rt2)) m.gng_tenuta = m.gng_rt2 / m.gng_rt1;
+    const comm = a => { const ng = a.filter(x => !x.go); return ng.length ? ng.filter(x => x.rt != null).length / ng.length * 100 : NaN; }; m.gng_comm1 = comm(rr.slice(0, h)); m.gng_comm2 = comm(rr.slice(h));
     const dopo = []; rr.forEach((x, i) => { if (!x.go && x.rt != null) { const n = rr.slice(i + 1).find(y => y.go && y.rt != null); if (n) dopo.push(n.rt); } });
     m.gng_pes = dopo.length ? med(dopo) - s.rt : NaN;   // rallentamento dopo l'errore (ms)
   }
   if (T) {
-    const s = T.sum; m.tt_avvio = s.avvio; m.tt_mt = s.mt; m.tt_tp = s.tp; m.tt_err = s.err; m.tt_over = s.overPct; m.tt_corr = s.corr; m.tt_esit = s.esit; m.tt_part = s.partenze;
+    const s = T.sum; m.tt_arrivo = s.arrivo; m.tt_trem = s.tremore; m.tt_avvio = s.avvio; m.tt_mt = s.mt; m.tt_tp = s.tp; m.tt_err = s.err; m.tt_over = s.overPct; m.tt_corr = s.corr; m.tt_esit = s.esit; m.tt_part = s.partenze;
     const pr = T.prove || [], h = pr.length >> 1;
     m.tt_mt1 = med(pr.slice(0, h).map(x => x.mt)); m.tt_mt2 = med(pr.slice(h).map(x => x.mt));
+    if (ok(m.tt_mt1) && ok(m.tt_mt2)) m.tt_tenuta = m.tt_mt2 / m.tt_mt1;  // >1 = il gesto rallenta verso la fine
   }
   if (E) { const s = E.sum; m.eq_A = s.A ? s.A.rms : NaN; m.eq_C = s.C ? s.C.rms : NaN; m.eq_ten = s.tenuta != null ? s.tenuta : 30; m.eq_rom = s.romberg; }
-  if (O) { const s = O.sum; m.occ_perclos = s.perclos; m.occ_dur = s.durata; m.occ_aperto = s.aperto; m.occ_ammicc = s.battiti; }
+  if (O) { const s = O.sum; m.occ_lente = s.lente != null ? s.lente : s.perclos / 4; m.occ_perclos = s.perclos; m.occ_dur = s.durata; m.occ_aperto = s.aperto; m.occ_ear = s.ear; m.occ_ammicc = s.battiti; m.occ_lunghe = s.lunghe;
+    // tenuta degli occhi: chiusure lente nell'ultimo terzo meno nel primo terzo (in % del tempo)
+    const ev = s.eventi || [], D = (s.dur || 75) * 1000, terzo = (a, b) => ev.filter(e => e[0] >= a && e[0] < b).reduce((t, e) => t + Math.max(0, e[1] - 300), 0) / (D / 3) * 100;
+    if (ev.length || s.dur) m.occ_tenuta = Math.max(0, terzo(2 * D / 3, D + 1) - terzo(0, D / 3)); }
   if (q) { m.q_cam = q.cam; m.q_lav = q.lav; m.q_ten = q.ten; m.q_kss = q.kss; }
   return m;
 }
@@ -177,33 +190,51 @@ const zPers = (k, x, H) => { const prev = H.map(h => h.m && h.m[k]).filter(ok).s
 function wavg(list) { let s = 0, w = 0; for (const [v, p] of list) if (ok(v)) { s += v * p; w += p; } return w ? s / w : null; }
 
 // ====================== indici della sessione ======================
-function indici(m, q, sonno, H, quando) {
+function indici(m, q, sonno, H, quando, run_ctx) {
   const s = k => sc(k, m[k], H), I = {};
   const eqC = ok(m.eq_C) ? s('eq_C') : null;
   // ENERGIA reale
-  I.Eobj = wavg([[s('pvt_rt'), .2], [s('pvt_lapses'), .2], [s('occ_perclos'), .16], [s('occ_dur'), .06], [s('tt_mt'), .1], [s('tt_corr'), .07], [s('tt_esit'), .07], [wavg([[eqC, 1], [s('eq_ten'), 1]]), .14]]);
+  // tenuta nella sessione, test per test (punteggi 0-100, alto = tiene bene)
+  const tenPvt = s('pvt_tenuta'), tenTt = s('tt_tenuta'), tenOcc = s('occ_tenuta');
+  const gc = ok(m.gng_comm2) && ok(m.gng_comm1) ? clamp(100 - Math.max(0, m.gng_comm2 - m.gng_comm1) * 2) : null;  // peperoncini toccati in più nella seconda metà
+  const tenGng = wavg([[s('gng_tenuta'), .6], [gc, .4]]);
+  I.tenuta = wavg([[tenPvt, .4], [tenGng, .3], [tenTt, .2], [tenOcc, .1]]);
+  const lento = s('gng_rt') != null && s('gng_rt') < 45;        // risposte lente: gli errori sono stanchezza, non attivazione
+  // ENERGIA (5/12, deciso con Manuel): oggettivi 80% = cali 20, tenuta Prontezza 15, tenuta Go/No-Go 10, occhi 10, controllo fine 8, equilibrio 7, tenuta Target 5, gesto lento 5; questionario 20%
+  const controlloFine = wavg([[s('tt_tp'), 1], [s('gng_omiss'), 1], [lento ? s('gng_comm') : null, 1]]);
+  I.Eobj = wavg([[s('pvt_lapses'), .20], [tenPvt, .15], [tenGng, .10], [wavg([[s('occ_lente'), 1], [tenOcc, 1]]), .10], [controlloFine, .08],
+    [wavg([[eqC, 1], [s('eq_ten'), 1]]), .07], [tenTt, .05], [wavg([[s('tt_mt'), 1], [s('tt_esit'), 1]]), .05]]);
   I.Esub = wavg([[s('q_cam'), 1], [s('q_lav'), 1], [s('q_kss'), 1]]);
-  I.E = wavg([[I.Eobj, .7], [I.Esub, .3]]);
-  // ATTIVAZIONE nervosa (50 = giusta)
-  const imp = v => v == null ? null : 40 + (100 - v) * 0.5;   // da punteggio "buono" a contributo di attivazione
-  const lento = s('gng_rt') != null && s('gng_rt') < 45;        // errori da lentezza = stanchezza, non attivazione
-  const zA = zPers('occ_aperto', m.occ_aperto, H);
+  I.E = wavg([[I.Eobj, .8], [I.Esub, .2]]);
+  // ATTIVAZIONE (5/12, deciso con Manuel): 50 = giusta; la velocità dice l'attivazione, la tenuta dice come leggerla
+  const cede = ok(I.tenuta) && I.tenuta < 45;                    // la prestazione cala durante i test
+  const imp = v => v == null ? null : 40 + (100 - v) * 0.5;     // da punteggio "buono" a contributo di attivazione (solo verso l'alto)
+  const dueVie = (k, verso) => { const z = zPers(k, m[k], H); return z == null ? null : clamp(50 + 12 * z * verso); };  // rispetto al solito, in due direzioni
+  // 1. velocità di partenza pulita (più veloce del solito = più attivazione; più lenta ma senza cali = meno)
+  let vel = wavg([[dueVie('tt_avvio', -1), 1], [dueVie('gng_rt', -1), 1], [dueVie('pvt_rt', -1), 1]]);
+  if (vel == null) vel = wavg([[s('tt_avvio'), 1], [s('gng_rt'), 1], [s('pvt_rt'), 1]]) == null ? null : 30 + wavg([[s('tt_avvio'), 1], [s('gng_rt'), 1], [s('pvt_rt'), 1]]) * 0.4;
+  if (vel != null && vel < 50 && s('pvt_lapses') != null && s('pvt_lapses') < 45) vel = 50 + (vel - 50) * 0.5;  // lentezza con cali = soprattutto stanchezza
+  // 2. arrivo sul bersaglio (oltre il solito = più attivazione, più corto = meno)
+  const arr = dueVie('tt_arrivo', 1) ?? imp(s('tt_over'));
+  // 3. peperoncino toccato velocemente
+  const pep = lento ? null : imp(s('gng_comm'));
+  // 4. anticipi e partenze anticipate: pieni se la prestazione tiene, a metà se cala
+  const ant = wavg([[imp(s('pvt_fs')), 1], [imp(s('tt_part')), 1]]);
+  // 5. tensione percepita (due direzioni)
+  const ten = ok(m.q_ten) ? (H.filter(h => h.m && ok(h.m.q_ten)).length >= 5 ? clamp(50 + 15 * zPers('q_ten', m.q_ten, H)) : m.q_ten * 10) : null;
+  // 6. apertura dell'occhio (più aperto del solito = più attivazione); a metà se ci sono chiusure lente
+  const zA = zPers('occ_aperto', m.occ_aperto, H), occ = zA == null ? null : clamp(50 - 15 * zA), sonnol = s('occ_lente') != null && s('occ_lente') < 45;
+  // 7. risvegli notturni
   const risv = sonno ? [45, 55, 65, 75][sonno.risvegli] : null;
-  I.A = wavg([[ok(m.q_ten) ? (H.filter(h => h.m && ok(h.m.q_ten)).length >= 5 ? clamp(50 + 15 * zPers('q_ten', m.q_ten, H)) : m.q_ten * 10) : null, .3],
-    [lento ? 50 : imp(s('gng_comm')), .2], [imp(s('pvt_fs')), .1], [imp(s('tt_over')), .1], [imp(s('tt_part')), .05],
-    [zA == null ? null : clamp(50 - 15 * zA), .1], [risv, .15]]);
-  I.zona = zona(I.E, I.A);
-  // STRESS
-  I.stress = ok(I.E) && ok(I.A) ? clamp(0.55 * I.A + 0.45 * (100 - I.E)) : null;
+  I.A = wavg([[vel, .20], [arr, .20], [pep, .15], [ant, cede ? .075 : .15], [ten, .15], [occ, sonnol ? .05 : .10], [risv, .05]]);
   // apprendimento di oggi: miglioramento tra prima e seconda metà del test
   const mg = ok(m.gng_rt1) && ok(m.gng_rt2) ? (m.gng_rt1 - m.gng_rt2) / m.gng_rt1 : NaN, mt = ok(m.tt_mt1) && ok(m.tt_mt2) ? (m.tt_mt1 - m.tt_mt2) / m.tt_mt1 : NaN;
   m.appr = mean([mg, mt]);
   const prevA = H.map(h => h.m && h.m.appr).filter(ok).slice(-28);
   I.appr = ok(m.appr) ? (prevA.length >= 5 ? clamp(60 + 15 * (m.appr - med(prevA)) / Math.max(0.03, 1.4826 * med(prevA.map(v => Math.abs(v - med(prevA)))))) : clamp(50 + m.appr * 400)) : null;
-  const precis = wavg([[s('tt_err'), 1], [s('tt_corr'), 1]]);
-  I.stressQ = wavg([[s('gng_comm'), 1], [precis, 1], [I.appr, 1], [s('pvt_lapses'), 1]]);   // % di stress "buono"
   // ATTENZIONE
-  I.att = wavg([[s('pvt_lapses'), .35], [s('pvt_tenuta'), .15], [s('gng_omiss'), .2], [s('gng_cv'), .15], [s('pvt_lenti'), .15]]);
+  // 6/12, deciso con Manuel: qualità della concentrazione, distinta dall'Energia (costanza 35, mele mancate 30, risposte più lente 25, cali 10)
+  I.att = wavg([[s('gng_cv'), .35], [s('gng_omiss'), .30], [s('pvt_lenti'), .25], [s('pvt_lapses'), .10]]);
   // PRONTEZZA
   I.prM = wavg([[s('pvt_rt'), .4], [s('gng_rt'), .3], [s('tt_avvio'), .3]]);
   I.prF = wavg([[s('tt_mt'), .3], [s('tt_tp'), .3], [s('eq_A'), .2], [wavg([[eqC, 1], [s('eq_ten'), 1]]), .2]]);
@@ -218,34 +249,79 @@ function indici(m, q, sonno, H, quando) {
     const sLat = [100, 75, 40, 10][sonno.latenza], sRis = [100, 75, 45, 15][sonno.risvegli];
     const bedPrev = H.filter(h => h.sonno).map(h => ((hhmm(h.sonno.letto) + 720) % 1440)).slice(-14);
     const sReg = bedPrev.length >= 3 ? lin(Math.abs((hhmm(sonno.letto) + 720) % 1440 - med(bedPrev)), 30, 150) : null;
-    I.sonnoQ = wavg([[sDur, .35], [sLat, .2], [sRis, .3], [sReg, .15]]); I.sonnoDur = dur;
+    // durata rispetto al suo fabbisogno: ore delle notti dopo cui al mattino si è ricaricato bene (prima di averle: 7,5 ore)
+    const buone = H.filter(h => h.sonnoUsato && h.ind && ok(h.ind.ricarica) && h.ind.ricarica >= 60 && ok(h.ind.sonnoDur)).map(h => h.ind.sonnoDur);
+    const fab = buone.length >= 3 ? med(buone) : 7.5; I.fabbisogno = fab;
+    const sFab = dur < fab ? clamp(100 - (fab - dur) * 35) : clamp(100 - (dur - fab - 1) * 20);
+    I.sonnoQ = wavg([[sFab, .4], [sLat, .25], [sRis, .35]]); I.sonnoDur = dur; I.sonnoReg = sReg; I.sonnoOre = sFab;
   }
   // SONNO: efficacia (riparazione + fissaggio)
   const oreSveglio = sonno ? ((new Date(quando).getHours() * 60 + new Date(quando).getMinutes() - hhmm(sonno.sveglia)) + 1440) % 1440 / 60 : NaN;
-  I.ripar = ok(oreSveglio) && oreSveglio <= 3 ? I.Eobj : null; I.oreSveglio = oreSveglio;
+  I.ripar = ok(oreSveglio) && oreSveglio <= 5 ? I.Eobj : null; I.oreSveglio = oreSveglio;
   const sera = H.slice().reverse().find(h => quando - h.quando < 18 * 3600e3 && quando - h.quando > 5 * 3600e3 && new Date(h.quando).getHours() >= 17);
   if (sera && ok(I.ripar)) {
     const f1 = ok(sera.m.gng_rt2) && ok(m.gng_rt1) ? (sera.m.gng_rt2 - m.gng_rt1) / sera.m.gng_rt2 : NaN, f2 = ok(sera.m.tt_mt2) && ok(m.tt_mt1) ? (sera.m.tt_mt2 - m.tt_mt1) / sera.m.tt_mt2 : NaN;
     const fx = mean([f1, f2]); if (ok(fx)) I.fiss = clamp(55 + fx * 450);
   }
   I.sonnoEff = wavg([[I.ripar, .6], [I.fiss, .4]]);
+  // RICARICA DEL SONNO (6/12, deciso con Manuel): quanto la notte ha restituito. Solo con un test entro 5 ore dalla sveglia.
+  // occhi 27, energia al mattino 22, apprendimento 17, fissaggio 17, ore di sonno rispetto al fabbisogno 12, tremore 5
+  if (ok(I.ripar)) {
+    const occhiR = wavg([[s('occ_lente'), 1], [s('occ_tenuta'), 1], [s('occ_lunghe'), 1]]);
+    const enM = wavg([[s('pvt_lapses'), 1], [I.tenuta, 1], [I.ctrl, 1]]);
+    // 6/12: niente caffè né domande nuove; della notte conta solo la durata rispetto al fabbisogno (i sogni li raccogliamo, non entrano nel punteggio)
+    I.ricarica = wavg([[occhiR, .27], [enM, .22], [I.appr, .17], [I.fiss, .17], [I.sonnoOre, .12], [s('tt_trem'), .05]]);
+  }
+  // STRESS (5/12, deciso con Manuel): solo il carico che logora. Attivazione con energia che regge non è stress.
+  // accumulo 25, sera e mattina 20, notte 20, apprendimento bloccato 20, controllo più colpito della vigilanza 15; senza sera/mattina il peso va sugli altri
+  const recenti = H.filter(h => h.ind && quando - h.quando < 10 * 86400e3).slice(-4).concat([{ ind: I }]);
+  const sbil = h => ok(h.ind.A) && ok(h.ind.E) && h.ind.A > 55 && h.ind.E < 50;
+  let accumulo = null;
+  if (H.length >= 4) {
+    const quota = recenti.filter(sbil).length / recenti.length * 100;
+    const E = H.map(h => h.ind.E).concat([I.E]).filter(ok), roll = []; for (let i = 0; i + 5 <= E.length; i++) roll.push(med(E.slice(i, i + 5)));
+    const ult = H.filter(h => quando - h.quando < 7 * 86400e3).map(h => h.ind.E).concat([I.E]).filter(ok);
+    const scivola = roll.length ? clamp((Math.max(...roll) - mean(ult)) * 4) : null;   // 25 punti sotto il periodo migliore = 100
+    accumulo = wavg([[quota, 1], [scivola, 1]]);
+  }
+  let seraMattina = null;
+  if (sera && ok(I.ripar) && sera.ind) seraMattina = wavg([[ok(sera.ind.A) ? clamp((sera.ind.A - 50) * 2.5) : null, 1], [clamp((60 - I.Eobj) * 2.5), 1]]);
+  const notte = sonno ? wavg([[[0, 25, 60, 90][sonno.latenza], 1], [[0, 25, 55, 85][sonno.risvegli], 1]]) : null;
+  const apprBlocco = ok(I.appr) ? clamp((60 - I.appr) * 2) : null;
+  const ctrlVsVig = ok(I.ctrl) && ok(I.att) ? clamp((I.att - I.ctrl) * 3) : null;
+  I.stressParti = { accumulo, seraMattina, notte, apprBlocco, ctrlVsVig };
+  I.stress = wavg([[accumulo, .25], [seraMattina, .20], [notte, .20], [apprBlocco, .20], [ctrlVsVig, .15]]);
+  // se il sonno ricarica bene, il carico pesa meno (fino a -30%)
+  if (ok(I.stress) && ok(I.ricarica) && I.ricarica > 60) I.stress *= 1 - 0.3 * (I.ricarica - 60) / 40;
+  I.zona = zona(I.E, I.A, I.stress);
   return I;
 }
-function zona(E, A) {
+function zona(E, A, S) {
+  // 5/12, deciso con Manuel: 6 situazioni; lo stress divide "energia alta + attivazione alta"
   if (!ok(E) || !ok(A)) return null;
-  if (A > 60) return E >= 50 ? 'sovra' : 'inscarica';
+  if (A > 60) return E >= 50 ? (ok(S) && S >= 40 ? 'sovra' : 'pieno') : 'inscarica';
   if (A < 40) return E >= 50 ? 'spenta' : 'scarica';
-  return E >= 55 ? 'ottimale' : E < 45 ? 'scarica' : 'ottimale';
+  return E < 45 ? 'scarica' : 'ottimale';
 }
 const ZONE = {
-  ottimale: { n: 'Carica ottimale', c: '#1d9e55', t: 'Energia piena e attivazione giusta. Puoi spingere.' },
-  sovra: { n: 'Sovraccarica', c: '#d99a00', t: 'Tanta energia ma il sistema è troppo acceso. Scarica l\'eccesso con il movimento e alleggerisci il carico mentale.' },
-  spenta: { n: 'Carica ma spenta', c: '#2f7fd1', t: 'L\'energia c\'è ma manca la spinta. Ti serve uno stimolo per partire.' },
-  inscarica: { n: 'In scarica', c: '#e8670c', t: 'Molto attivato ma con poca energia: stai consumando le riserve. È il momento di frenare.' },
-  scarica: { n: 'Scarica', c: '#e0200b', t: 'Poca energia e poca attivazione. Serve un recupero vero: riposo e ricarica.' }
+  pieno: { n: 'Pieno potenziale', c: '#0f7c6c', t: 'Energia alta e sistema acceso, senza logoramento. Si può spingere e dare il massimo, ma bisogna fare attenzione a non bruciare tutto in una volta.' },
+  ottimale: { n: 'Carica ottimale', c: '#1d9e55', t: 'Energia piena e attivazione giusta: energia da usare al meglio. Situazione buona per prendere decisioni.' },
+  sovra: { n: 'Sovraccarico', c: '#d99a00', t: 'Energia e spinta ci sono, ma il carico si sta accumulando. Utile scaricare l\'eccesso con movimento breve e stacchi mentali, e alleggerire le richieste.' },
+  spenta: { n: 'Carica ma spenta', c: '#2f7fd1', t: 'L\'energia c\'è ma manca la spinta. Utile cercare attività che stimolano e interessano. Buon momento per capire cosa fare, senza fretta.' },
+  inscarica: { n: 'In scarica', c: '#e8670c', t: 'Sistema molto acceso ma poca energia: le riserve si stanno consumando. La priorità è abbassare il ritmo e ricaricare. Meglio rimandare le decisioni importanti.' },
+  scarica: { n: 'Scarica', c: '#e0200b', t: 'Poca energia e poca spinta. Serve un recupero vero: riposo, sonno, ricarica. Non è il momento delle grandi decisioni.' }
 };
 const parola = v => !ok(v) ? '' : v >= 75 ? 'Ottimo' : v >= 60 ? 'Buono' : v >= 45 ? 'Nella norma' : v >= 30 ? 'Sotto' : 'Basso';
 const colore = v => !ok(v) ? '#9a958e' : v >= 75 ? '#1d9e55' : v >= 60 ? '#5aa832' : v >= 45 ? '#d99a00' : v >= 30 ? '#e8670c' : '#e0200b';
+
+// ====================== punteggi dei singoli test ======================
+const TEST = [
+  ['target', 'Target', [['prontezza', 'Prontezza'], ['velocita', 'Velocità'], ['precisione', 'Precisione'], ['controllo', 'Controllo']]],
+  ['vaifermati', 'Go / No-Go', [['rapidita', 'Rapidità'], ['costanza', 'Costanza'], ['attenzione', 'Attenzione'], ['controllo', 'Controllo']]],
+  ['prontezza', 'Prontezza', [['prestazione', 'Attenzione'], ['velocita', 'Velocità'], ['costanza', 'Tenuta']]],
+  ['equilibrio', 'Equilibrio', [['aperti', 'Occhi aperti'], ['chiusi', 'Occhi chiusi'], ['romberg', 'Senza la vista']]],
+  ['occhi', 'Occhi', [['perclos', 'Occhi aperti'], ['durata', 'Battiti rapidi'], ['lunghe', 'Niente colpi di sonno']]]];
+function puntiTest(t) { const o = {}; for (const [k] of TEST) { const x = t[k]; if (x) o[k] = x.punti || (x.sum && x.sum.punti) || null; } return o; }
 
 // ====================== indici nel tempo ======================
 function nelTempo(H) {
@@ -329,7 +405,7 @@ function home() {
 }
 function batteria(E, z, neutra) {
   const c = neutra ? '#1d9e55' : (ZONE[z] || ZONE.ottimale).c, v = ok(E) ? Math.round(E) : 0;
-  return `<div class="bat"><div class="body"><div class="fill" data-w="${clamp(v, 4, 100)}" style="color:${c};background:linear-gradient(90deg,${c}cc,${c})"></div><div class="pct">${neutra ? '' : v + '%'}</div>${z === 'sovra' && !neutra ? '<div class="bolt">⚡</div>' : ''}</div><div class="cap"></div></div>`;
+  return `<div class="bat"><div class="body"><div class="fill" data-w="${clamp(v, 4, 100)}" style="color:${c};background:linear-gradient(90deg,${c}cc,${c})"></div><div class="pct">${neutra ? '' : v + '%'}</div>${z === 'pieno' && !neutra ? '<div class="bolt">⚡</div>' : ''}</div><div class="cap"></div></div>`;
 }
 function animaBatt() { document.querySelectorAll('.fill[data-w],.bar i[data-w]').forEach(e => e.style.width = e.dataset.w + '%'); document.querySelectorAll('.gauge u[data-l]').forEach(e => e.style.left = e.dataset.l + '%'); }
 
@@ -358,7 +434,7 @@ function passo() {
   if (p === 'notte') h = `<h2>Stanotte</h2>
     <div class="q"><span class="lab">Orari di stanotte</span><div class="tm"><div><span class="note">A letto</span><input type="time" id="letto" value="${prof.letto}"></div><div><span class="note">Sveglia</span><input type="time" id="sveglia" value="${prof.sveglia}"></div></div></div>
     ${scelta('lat', 'Quanto ci hai messo ad addormentarti?', ['meno di 15 min', '15-30 min', '30-60 min', 'più di un\'ora'])}
-    ${scelta('ris', 'Quanti risvegli hai avuto?', ['nessuna', '1', '2', '3 o più'])}`;
+    ${scelta('ris', 'Quanti risvegli hai avuto?', ['nessuna', '1', '2', '3 o più', 'non mi ricordo'])}`;
   if (p === 'contesto') h = `<h2>Prima dei test</h2>
     ${scelta('caf', 'Caffè o energetici nelle ultime 3 ore?', ['no', 'sì'])}
     ${scelta('all', 'Allenamento oggi, prima del test?', ['no', 'sì'])}`;
@@ -391,7 +467,7 @@ function passo() {
     }
     if (p === 'via') {
       S('pb_run', { id: 'pb' + Date.now(), inizio: Date.now(), quest: Q.dati, sonno: Q.sonno, contesto: Q.contesto, sett: Q.sett, test: {} });
-      location.href = 'pb-target.html?pb=1&v=16'; return;
+      location.href = 'pb-target.html?pb=1&v=21'; return;
     }
     STEP++; passo();
   };
@@ -404,8 +480,8 @@ function chiudi() {
   for (const k in KEYS) { const q = run.test && run.test[k]; if (q) t[k] = (L(KEYS[k]) || []).find(s => s.quando === q) || null; }
   const H = sessioni(), m = metriche(t, run.quest);
   let sonno = run.sonno; if (!sonno) { const g = H.slice().reverse().find(h => h.sonno && oggi(h.quando) === oggi(Date.now())); if (g) sonno = g.sonno; }
-  const quando = Date.now(), sess = { id: run.id, quando, eta: (L('pb_profilo') || {}).eta, quest: run.quest, sonno: run.sonno, sonnoUsato: sonno, contesto: run.contesto, sett: run.sett, test: run.test, saltati: run.saltati || {}, m };
-  sess.ind = indici(m, run.quest, sonno, H, quando);
+  const quando = Date.now(), sess = { id: run.id, quando, eta: (L('pb_profilo') || {}).eta, quest: run.quest, sonno: run.sonno, sonnoUsato: sonno, contesto: run.contesto, sett: run.sett, test: run.test, saltati: run.saltati || {}, m, tp: puntiTest(t) };
+  sess.ind = indici(m, run.quest, sonno, H, quando, run.contesto);
   H.push(sess); S('pb_sessioni', H); localStorage.removeItem('pb_run');
   history.replaceState(null, '', 'power-battery.html');
   risultati(H.length - 1);
@@ -421,18 +497,21 @@ function risultati(i, Hdemo) {
   const costr = (titolo, testo, fatto, totale) => `<div class="card ix costr"><div class="ixh"><h3>${titolo}</h3><span class="pill" style="margin-left:auto">in costruzione</span></div><p class="note" style="margin:0">${testo}</p>${totale ? `<div class="prog"><i style="width:${clamp(fatto / totale * 100)}%"></i></div><span class="note">${fatto} di ${totale} sessioni</span>` : ''}</div>`;
   const subBar = (n, v, c) => `<span>${n}</span><div class="bar"><i data-w="${ok(v) ? Math.round(v) : 0}" style="background:${c || colore(v)}"></i></div><b>${ok(v) ? Math.round(v) : '–'}</b>`;
   // stress
-  const sq = I.stressQ, stressHtml = ok(I.stress) ? `<div class="card ix"><div class="ixh"><h3>Stress</h3><span class="v" style="color:${I.stress > 65 ? 'var(--o)' : I.stress > 45 ? 'var(--y)' : 'var(--g)'}">${Math.round(I.stress)}</span>${fr('stress')}</div>
-    <div class="note">Stress Level: quanto il sistema è sotto carico (più alto = più carico)</div><div class="bar"><i data-w="${Math.round(I.stress)}" style="background:linear-gradient(90deg,#1d9e55,#d99a00,#e0200b)"></i></div>
-    ${ok(sq) ? `<div class="ixh" style="margin-top:6px"><h3 style="font-size:15px">Stress Quality</h3></div><div class="split"><i style="width:${Math.round(sq)}%;background:#1d9e55"></i><i style="width:${100 - Math.round(sq)}%;background:#e0200b"></i></div>
-    <div class="ixh small"><span style="color:var(--g)"><b>${Math.round(sq)}%</b> ti sta aiutando</span><span style="margin-left:auto;color:var(--r)"><b>${100 - Math.round(sq)}%</b> ti sta costando</span></div>` : ''}</div>` : '';
+  const SP = I.stressParti || {}, stressHtml = ok(I.stress) ? `<div class="card ix"><div class="ixh"><h3>Stress</h3><span class="v" style="color:${I.stress > 65 ? 'var(--o)' : I.stress > 40 ? 'var(--y)' : 'var(--g)'}">${Math.round(I.stress)}</span>${fr('stress')}</div>
+    <div class="note">Il carico che ti logora: quanto si accumula nei giorni e quanto pesa su sonno, recupero e apprendimento. Più alto = più carico.</div><div class="bar"><i data-w="${Math.round(I.stress)}" style="background:linear-gradient(90deg,#1d9e55,#d99a00,#e0200b)"></i></div>
+    ${Hp.length < 5 ? `<div class="note">Si affina dopo 5 sessioni (${Hp.length} di 5): l'accumulo nei giorni ha bisogno di storico.</div>` : ''}</div>` : '';
   // apprendimento
   const apprLab = !ok(I.appr) ? '' : I.appr >= 60 ? 'Oggi è una buona giornata per imparare cose nuove' : I.appr >= 40 ? 'Giornata nella norma per imparare' : 'Oggi meglio ripetere che imparare cose nuove';
   const spark = T.curva && T.curva.filter(ok).length >= 3 ? sparkline(T.curva) : '';
   const apprHtml = `<div class="card ix"><div class="ixh"><h3>Apprendimento</h3><span class="v" style="color:${colore(I.appr)}">${ok(I.appr) ? Math.round(I.appr) : '–'}</span>${fr('appr')}</div><div class="bar"><i data-w="${ok(I.appr) ? Math.round(I.appr) : 0}" style="background:${colore(I.appr)}"></i></div><p style="margin:0;font-weight:650">${apprLab}</p>
     ${Hp.length >= 5 ? `<div class="note">Nel tempo: ${T.apprTempo > 3 ? 'stai migliorando sessione dopo sessione' : T.apprTempo < -3 ? 'le ultime sessioni sono sotto le prime' : 'andamento stabile'}</div>${spark}` : `<div class="note">La curva nel tempo compare dopo 5 sessioni (${Hp.length} di 5).</div>`}</div>`;
   // sonno
-  const sonnoHtml = `<div class="card ix"><div class="ixh"><h3>Sonno</h3></div><div class="sub">${subBar('Qualità', I.sonnoQ)}${subBar('Efficacia', I.sonnoEff)}</div>
-    <div class="note">${ok(I.sonnoDur) ? 'Hai dormito circa ' + I.sonnoDur.toFixed(1).replace('.', ',') + ' ore. ' : ''}${ok(I.sonnoEff) ? (ok(I.fiss) ? 'Efficacia: ricarica al mattino e fissaggio di quello che hai fatto ieri sera.' : 'Efficacia: quanto ti ha ricaricato la notte.') : 'L\'efficacia si misura facendo il test entro 3 ore dal risveglio. Con un test anche la sera prima vediamo se il sonno fissa quello che hai imparato.'}</div></div>`;
+  const lastR = ok(I.ricarica) ? null : Hp.slice(0, -1).reverse().find(h => h.ind && ok(h.ind.ricarica));
+  const vR = ok(I.ricarica) ? I.ricarica : lastR ? lastR.ind.ricarica : NaN;
+  const sonnoHtml = `<div class="card ix"><div class="ixh"><h3>Sonno funzionale <span class="note" style="font-weight:600">(ricarica del sonno)</span></h3><span class="v" style="color:${colore(vR)}">${ok(vR) ? Math.round(vR) : '–'}</span></div>
+    <div class="bar"><i data-w="${ok(vR) ? Math.round(vR) : 0}" style="background:${colore(vR)}"></i></div>
+    <div class="note"><b>Non basta sapere come si dorme:</b> il sonno è stato davvero rigenerante? Ha restituito lucidità e attenzione? Sta favorendo apprendimento e memoria?<br>${ok(I.ricarica) ? '' : lastR ? 'Ultimo valore del mattino: ' + new Date(lastR.quando).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + '. Si aggiorna con un test entro 5 ore dalla sveglia.' : 'Si misura con un test entro 5 ore dalla sveglia. Con un test anche la sera prima vediamo se il sonno fissa quello che hai fatto.'}
+    ${ok(I.sonnoDur) ? ' Stanotte circa ' + I.sonnoDur.toFixed(1).replace('.', ',') + ' ore.' : ''}</div></div>`;
   // prontezza
   const dP = ok(I.prM) && ok(I.prF) ? I.prM - I.prF : NaN;
   const prHtml = `<div class="card ix"><div class="ixh"><h3>Prontezza</h3></div><div class="sub">${subBar('Mentale', I.prM, '#7c5cd6')}${subBar('Fisica', I.prF, '#2f7fd1')}</div><div class="note">${!ok(dP) ? '' : Math.abs(dP) < 10 ? 'Mente e corpo sono allineati.' : dP > 0 ? 'La testa è più pronta del corpo: possibile affaticamento fisico.' : 'Il corpo è più pronto della testa: possibile affaticamento mentale.'}</div></div>`;
@@ -459,7 +538,8 @@ function risultati(i, Hdemo) {
       <p class="note" style="margin:0">${std}</p>
     </div>
     ${stressHtml}
-    <div class="g2">${sonnoHtml}${card('Attenzione', 'att', 'mantenere la concentrazione nel tempo')}${prHtml}${card('Controllo', 'ctrl', 'frenare gli impulsi')}${autoHtml}${apprHtml}${resHtml}${etaHtml}</div>
+    <div class="g2">${sonnoHtml}${card('Attenzione', 'att', 'qualità e costanza della concentrazione')}${prHtml}${card('Controllo', 'ctrl', 'frenare gli impulsi')}${autoHtml}${apprHtml}${resHtml}${etaHtml}</div>
+    ${testOggi(s, prev)}
     <details><summary>Dati per il professionista</summary>${dettagli(s, T)}</details>
     <div class="row">${Hdemo ? '<button class="b1" id="esci">Torna alla home</button>' : '<button class="b2" id="sto">Storico</button><button class="b2" id="copia">Copia i dati</button>'}</div>
   </div>`;
@@ -467,6 +547,17 @@ function risultati(i, Hdemo) {
   if ($('sto')) $('sto').onclick = storico;
   if ($('copia')) $('copia').onclick = () => { const t = JSON.stringify({ profilo: L('pb_profilo'), sessioni: sessioni() }); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => $('copia').textContent = 'Copiati ✓').catch(() => prompt('Copia da qui:', t)); };
   scrollTo(0, 0); requestAnimationFrame(() => requestAnimationFrame(animaBatt));
+}
+function testOggi(s, prev) {
+  const tp = s.tp || {}; if (!Object.keys(tp).length) return '';
+  const righe = TEST.map(([k, nome, sub]) => {
+    const p = tp[k]; if (!p) return `<div class="tr off"><span>${nome}</span><span class="note">${(s.saltati || {})[k] ? 'saltato' : 'non fatto'}</span></div>`;
+    const v = p.totale, pv = prev && prev.tp && prev.tp[k] ? prev.tp[k].totale : null, d = ok(v) && ok(pv) ? v - pv : null;
+    const fr = d == null ? '' : `<span class="freccia" style="color:${Math.abs(d) < 5 ? 'var(--soft)' : d > 0 ? 'var(--g)' : 'var(--o)'}">${Math.abs(d) < 5 ? '→' : d > 0 ? '↑' : '↓'}</span>`;
+    return `<details class="tt"><summary><span class="tn">${nome}</span><div class="bar"><i data-w="${R(v) || 0}" style="background:var(--red)"></i></div><b>${R(v) ?? '–'}</b>${fr}</summary>
+      <div class="sub">${sub.map(([sk, sn]) => `<span>${sn}</span><div class="bar"><i data-w="${R(p[sk]) || 0}" style="background:#9a958e"></i></div><b>${R(p[sk]) ?? '–'}</b>`).join('')}</div></details>`;
+  }).join('');
+  return `<div class="card ix"><div class="ixh"><h3>I tuoi test di oggi</h3></div><p class="note" style="margin:0">I test sono gli ingredienti, la batteria è il risultato. Tocca un test per vedere i dettagli.</p><div class="tlist2">${righe}</div></div>`;
 }
 function sparkline(c) {
   const v = c.map(x => ok(x) ? x : null), pts = v.map((x, i) => x == null ? null : [i / Math.max(1, v.length - 1) * 300, 55 - (x - 0) / 100 * 50]).filter(Boolean);
@@ -476,13 +567,14 @@ function dettagli(s, T) {
   const I = s.ind, m = s.m, f = (x, d = 0) => ok(x) ? (+x).toFixed(d).replace('.', ',') : '–';
   const tipo = (() => { const c = I.ctrl, a = I.att; if (!ok(c) || !ok(a)) return '–'; return c < a - 12 ? 'cala più il controllo: tipico dello stress' : a < c - 12 ? 'cala più la vigilanza: tipico del debito di sonno' : 'nessuna prevalenza'; })();
   const rows = [['Energia oggettiva / percepita', f(I.Eobj) + ' / ' + f(I.Esub)], ['Tipo di calo', tipo], ['Consapevolezza', (I.consDir || '–')],
-    ['Rallentamento dopo l\'errore (Go/No-Go)', f(m.gng_pes) + ' ms'], ['Apertura occhio a riposo (più basso = più aperto)', f(m.occ_aperto, 2)], ['Ore dal risveglio', f(I.oreSveglio, 1)],
-    ['Riparazione / Fissaggio', f(I.ripar) + ' / ' + f(I.fiss)], ['Apprendimento in sessione (grezzo)', ok(m.appr) ? f(m.appr * 100, 1) + '%' : '–'],
+    ['Rallentamento dopo l\'errore (Go/No-Go)', f(m.gng_pes) + ' ms'], ['Apertura occhio a riposo (più basso = più aperto)', f(m.occ_aperto, 2)], ['Apertura geometrica dell\'occhio (sperimentale)', f(m.occ_ear, 3)], ['Ore dal risveglio', f(I.oreSveglio, 1)],
+    ['Sonno funzionale · riparazione · fissaggio', f(I.ricarica) + ' · ' + f(I.ripar) + ' · ' + f(I.fiss)], ['Notte: ore · fabbisogno · punteggio questionario', f(I.sonnoDur, 1) + ' · ' + f(I.fabbisogno, 1) + ' · ' + f(I.sonnoQ)], ['Tremore nel Target (px)', f(m.tt_trem, 2)], ['Apprendimento in sessione (grezzo)', ok(m.appr) ? f(m.appr * 100, 1) + '%' : '–'],
     ['PVT: tempo, cali, anticipi, tenuta', f(m.pvt_rt) + ' ms · ' + f(m.pvt_lapses) + ' · ' + f(m.pvt_fs) + ' · ' + f(m.pvt_tenuta, 2)],
+    ['Tenuta nella sessione (punteggio) · Target · Go/No-Go · Occhi', f(I.tenuta) + ' · ' + f(m.tt_tenuta, 2) + ' · ' + f(m.gng_tenuta, 2) + ' · ' + f(m.occ_tenuta, 1)],
     ['Go/No-Go: tempo, errori, omissioni', f(m.gng_rt) + ' ms · ' + f(m.gng_comm) + '% · ' + f(m.gng_omiss) + '%'],
     ['Target: avvio, movimento, efficienza, superamenti, correzioni', f(m.tt_avvio) + ' · ' + f(m.tt_mt) + ' ms · ' + f(m.tt_tp, 2) + ' bit/s · ' + f(m.tt_over) + '% · ' + f(m.tt_corr, 1)],
     ['Equilibrio: aperti, chiusi, tenuta', f(m.eq_A * 100, 1) + ' · ' + f(m.eq_C * 100, 1) + ' · ' + f(m.eq_ten) + ' s'],
-    ['Occhi: PERCLOS, durata ammiccamento', f(m.occ_perclos, 1) + '% · ' + f(m.occ_dur) + ' ms'],
+    ['Occhi: chiusure lente, PERCLOS, durata ammiccamento', f(m.occ_lente, 1) + '% · ' + f(m.occ_perclos, 1) + '% · ' + f(m.occ_dur) + ' ms'],
     ['Contesto', s.contesto ? (s.contesto.caffe ? 'caffè · ' : '') + (s.contesto.allenamento ? 'allenamento' : '') || 'nessuno' : '–'],
     ['Test saltati', Object.keys(s.saltati || {}).join(', ') || 'nessuno'],
     ['Carico cronico (energia: periodo migliore - ultima settimana)', T.carico != null ? f(T.carico) : 'servono 8 sessioni']];
@@ -507,11 +599,15 @@ function demo() {
     const m = { pvt_rt: g(300 - 25 * imp + 45 * stanco, 12), pvt_lapses: Math.max(0, Math.round(g(2 + 5 * stanco, 1))), pvt_fs: Math.max(0, Math.round(g(1 + stanco, .8))), pvt_lenti: g(420 + 80 * stanco, 25), pvt_tenuta: g(1.08 + .12 * stanco, .04),
       gng_rt: g(420 - 40 * imp + 30 * stanco, 15), gng_cv: g(.2 + .05 * stanco, .02), gng_comm: Math.max(0, g(15 + 15 * stanco, 5)), gng_omiss: Math.max(0, g(3 + 4 * stanco, 2)), gng_pes: g(40, 15),
       tt_avvio: g(420 - 40 * imp + 40 * stanco, 20), tt_mt: g(800 - 120 * imp + 120 * stanco, 50), tt_tp: g(2.6 + .5 * imp - .5 * stanco, .15), tt_err: g(.45, .06), tt_over: g(25 + 15 * stanco, 6), tt_corr: g(.9 + .5 * stanco, .15), tt_esit: g(120 + 80 * stanco, 30), tt_part: Math.max(0, Math.round(g(.5, .6))),
-      eq_A: g(.09 + .02 * stanco, .01), eq_C: g(.2 + .06 * stanco, .025), eq_ten: stanco && rnd() < .5 ? 18 : 30, occ_perclos: Math.max(.5, g(3.5 + 4 * stanco, 1)), occ_dur: g(190 + 50 * stanco, 15), occ_aperto: g(.3 + .05 * stanco, .02),
+      eq_A: g(.09 + .02 * stanco, .01), eq_C: g(.2 + .06 * stanco, .025), eq_ten: stanco && rnd() < .5 ? 18 : 30, occ_lente: Math.max(0, g(.4 + 1.6 * stanco, .2)), occ_perclos: Math.max(.5, g(3.5 + 4 * stanco, 1)), occ_dur: g(190 + 50 * stanco, 15), occ_aperto: g(.3 + .05 * stanco, .02),
       q_cam: Math.round(clamp(g(7 - 2 * stanco, 1), 0, 10)), q_lav: Math.round(clamp(g(6 - 2 * stanco, 1), 0, 10)), q_ten: Math.round(clamp(g(3 + 4 * stanco, 1), 0, 10)), q_kss: Math.round(clamp(g(3 + 3 * stanco, 1), 1, 9)) };
     m.gng_rt1 = m.gng_rt * (1 + .04 - .03 * stanco); m.gng_rt2 = m.gng_rt * (1 - .04 + .03 * stanco); m.tt_mt1 = m.tt_mt * 1.05; m.tt_mt2 = m.tt_mt * (.95 + .08 * stanco); if (i === 23) { m.gng_rt1 = H[22].m.gng_rt2 * .96; m.tt_mt1 = H[22].m.tt_mt2 * .95; m.gng_rt2 = m.gng_rt1 * .95; m.tt_mt2 = m.tt_mt1 * .93; }
     const sonno = { letto: stanco ? '00:40' : '23:10', sveglia: new Date(quando).getHours() < 12 ? '07:00' : '07:10', latenza: stanco ? 2 : 0, risvegli: stanco ? 2 : rnd() < .3 ? 1 : 0 };
     const s = { quando, m, sonno, sonnoUsato: sonno, contesto: { caffe: 0, allenamento: 0 } };
+    const sc4 = (b) => Math.round(clamp(g(b - 12 * stanco + 6 * imp, 6))), tot = o => Math.round(Object.values(o).reduce((a, x) => a + x, 0) / Object.values(o).length);
+    const mk = o => (o.totale = tot(o), o);
+    s.tp = { target: mk({ prontezza: sc4(68), velocita: sc4(66), precisione: sc4(76), controllo: sc4(72) }), vaifermati: mk({ rapidita: sc4(72), costanza: sc4(64), attenzione: sc4(88), controllo: sc4(70) }),
+      prontezza: mk({ prestazione: sc4(74), velocita: sc4(70), costanza: sc4(70) }), equilibrio: mk({ aperti: sc4(72), chiusi: sc4(58), romberg: sc4(66) }), occhi: mk({ perclos: sc4(90), durata: sc4(82), lunghe: sc4(95) }) };
     s.ind = indici(m, null, sonno, H, quando); H.push(s);
   }
   risultati(H.length - 1, H);

@@ -224,8 +224,8 @@ async function avvia() {
   }
   fermo(); bip(660, 120); show('vTest');
   fase = 'prep'; $('vTest').className = ''; if (sim) { simT = 0; finto(); }
-  $('fase').innerHTML = 'Piedi in fila sulla riga<small>' + piede + ' davanti, tallone contro punta, telefono sul petto</small>';
-  parla('Metti i piedi in fila sulla riga, tallone contro punta.');
+  $('fase').innerHTML = 'Telefono al petto, piedi in fila<small>telefono al centro del petto con due mani · ' + piede + ' davanti, tallone contro punta</small>';
+  parla('Porta il telefono al centro del petto e tienilo con due mani. Poi metti i piedi in fila sulla riga, tallone contro punta.');
   conta(PREP, () => {
     fase = 'aperti'; $('vTest').className = 'aperti'; bip(); parla('Occhi aperti. Guarda un punto sul muro.');
     $('fase').innerHTML = 'Occhi aperti<small>guarda un punto sul muro, non lo schermo</small>';

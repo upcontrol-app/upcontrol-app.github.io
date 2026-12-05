@@ -225,6 +225,10 @@ function analizza(c) {
     valle = Math.min(valle, vs[i].s);
     if (vs[i].s > vs[i - 1].s && vs[i].s >= vs[i + 1].s && vs[i].s > peak.s * 0.25 && valle < vs[i].s * 0.5 && vs[i].t - ultimo >= 100) { corr++; ultimo = vs[i].t; valle = Infinity; }
   }
+  // tremore: piccoli movimenti del dito quando è fermo (prima di partire e sulla sosta finale), in pixel
+  const rms = W => { if (W.length < 3) return null; const mx = mean(W.map(p => p.x)), my = mean(W.map(p => p.y)); return Math.sqrt(mean(W.map(p => (p.x - mx) ** 2 + (p.y - my) ** 2))); };
+  const trW = [rms(P.filter(p => p.t < onset && !p.end)), rms(P.filter(p => p.t > tArr + 50 && !p.end))].filter(x => x != null);
+  const trem = trW.length ? +mean(trW).toFixed(2) : null;
   // esitazioni: tempo con il dito quasi fermo durante il tragitto (prima dell'arrivo)
   let hes = 0; for (let i = 1; i < vs.length; i++) if (vs[i].t > onset && vs[i].t <= tArr && vs[i].s < Math.max(30, peak.s * 0.05)) hes += vs[i].t - vs[i - 1].t;
   const maxProj = Math.max(...proj), last = P[P.length - 1];
@@ -234,7 +238,7 @@ function analizza(c) {
   return {
     r: c.r, D: Math.round(c.D), avvio: Math.round(onset - t0), mt: Math.round(tArr - onset), sosta: Math.round(tEnd - tArr), vPicco: Math.round(peak.s),
     tPicco: tArr > onset ? +((peak.t - onset) / (tArr - onset)).toFixed(2) : NaN,
-    over: Math.max(0, maxProj - c.D - c.r * 0.15), under: Math.max(0, (c.D - c.r) - primProj), corr, esit: Math.round(hes),
+    over: Math.max(0, maxProj - c.D - c.r * 0.15), under: Math.max(0, (c.D - c.r) - primProj), arr: +((primProj - c.D) / c.r).toFixed(2), trem, corr, esit: Math.round(hes),
     arrivo: +(maxProj / c.D).toFixed(2), err: Math.round(err), centro: +(err / c.r).toFixed(2), hit, eff: path ? +(c.D / path).toFixed(2) : NaN,
     tp: MT > 0 ? +(ID / MT).toFixed(2) : NaN, partenze: c.false || 0,
     traccia: P.map(p => [Math.round(((p.x - c.hx) * ux + (p.y - c.hy) * uy) / c.D * 100) / 100, Math.round(((p.x - c.hx) * -uy + (p.y - c.hy) * ux) / c.D * 100) / 100])
@@ -244,7 +248,7 @@ function riassunto(T) {
   const av = T.map(t => t.avvio);
   return {
     avvio: med(av), avvioCV: sd(av) / mean(av), mt: med(T.map(t => t.mt)), vPicco: med(T.map(t => t.vPicco)), tPicco: med(T.map(t => t.tPicco)),
-    overPct: T.filter(t => t.over > 0).length / T.length * 100, underPct: T.filter(t => t.under > 0).length / T.length * 100,
+    overPct: T.filter(t => t.over > 0).length / T.length * 100, underPct: T.filter(t => t.under > 0).length / T.length * 100, arrivo: med(T.map(t => t.arr).filter(x => isFinite(x))), tremore: med(T.map(t => t.trem).filter(x => x != null && isFinite(x))),  // dove finisce il primo gesto: <0 prima del bersaglio, >0 oltre (in raggi)
     corr: mean(T.map(t => t.corr)), esit: med(T.map(t => t.esit)), centri: T.filter(t => t.centro <= 0.3).length / T.length * 100,  // centrato = dentro il cerchio interno
     err: med(T.map(t => t.centro)), eff: med(T.map(t => t.eff)), tp: med(T.map(t => t.tp)), partenze: T.reduce((a, t) => a + t.partenze, 0)
   };
@@ -347,6 +351,6 @@ const ridemo = () => requestAnimationFrame(demoFrame);
 $('go').onclick = () => { trials = []; warm = 0; annullate = 0; ripeti = 0; plan = makePlan().concat(makePlan()).slice(0, N + WARM + 6); show('vTest'); resize(); annuncia('Inizio: 3 prove di riscaldamento<small>Servono per prendere la mano, non contano</small>', 2200, newTrial); };
 }
 </script>
-<script src="pb-flusso.js?v=16" data-key="tt_sessioni" data-passo="target" data-mostra="1"></script>
+<script src="pb-flusso.js?v=21" data-key="tt_sessioni" data-passo="target" data-mostra="1"></script>
 </body>
 </html>

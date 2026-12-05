@@ -155,6 +155,7 @@ function chiusura(r) {
 }
 
 // ---------- svolgimento ----------
+let prepE = [], ultimaE = null;  // apertura geometrica dell'occhio (solo raccolta dati, per l'attivazione)
 let fase = 'idle', stream = null, timers = [], frames = [], prepC = [], tMisura = 0, tPrep = 0, corsa = 0, avviando = false, sim = false, raf = 0, ultimoT = -1, interrotto = false;
 const T = (fn, ms) => timers.push(setTimeout(fn, ms));
 function ferma() {
@@ -181,7 +182,7 @@ async function avvia() {
     stato('');
     const v = $('video'); v.srcObject = stream; try { await v.play(); } catch (e) {}
   }
-  fine0(); frames = []; prepC = []; posePrep = []; okDa = 0; partito = false; ultimaPosa = null; ultimoT = -1; show('vTest'); $('vTest').className = ''; bip(660, 120);
+  fine0(); frames = []; prepC = []; prepE = []; posePrep = []; okDa = 0; partito = false; ultimaPosa = null; ultimoT = -1; show('vTest'); $('vTest').className = ''; bip(660, 120);
   fase = 'prep'; tPrep = performance.now();
   $('fase').innerHTML = RIF() ? 'Rimettiti nella tua posizione<small>il riquadro diventa verde quando è uguale alle altre volte</small>' : 'Prima volta: trova la tua posizione<small>telefono all\'altezza degli occhi, testa dritta, viso nella sagoma. La salviamo per le prossime volte</small>';
   ciclo(mio);
@@ -235,20 +236,20 @@ function ciclo(mio) {
   if (sim) { viso = true; const t = (now - tPrep) / 1000; c = (t % 4.1 < 0.15) ? 0.9 : (t % 17 < 0.7 && t > 20 ? 0.85 : 0.08 + Math.random() * 0.05); }
   else {
     const v = $('video');
-    if (v.readyState >= 2 && v.currentTime !== ultimoT) { ultimoT = v.currentTime; try { const r = landmarker.detectForVideo(v, now); viso = !!(r.faceLandmarks && r.faceLandmarks.length); c = viso ? chiusura(r) : null; ultimaPosa = viso ? posa(r) : null; } catch (e) {} }
+    if (v.readyState >= 2 && v.currentTime !== ultimoT) { ultimoT = v.currentTime; try { const r = landmarker.detectForVideo(v, now); viso = !!(r.faceLandmarks && r.faceLandmarks.length); c = viso ? chiusura(r) : null; ultimaPosa = viso ? posa(r) : null; ultimaE = viso ? apertura(r, v) : null; } catch (e) {} }
     else { raf = requestAnimationFrame(() => ciclo(mio)); return; }
   }
   const pz = sim ? { ok: true, msg: 'Posizione giusta ✓', liv: 0 } : controlla(ultimaPosa, fase === 'misura');
   if (fase === 'prep') {
     $('cam').classList.toggle('ok', pz.ok); $('camMsg').textContent = pz.msg;
     $('livPunto').style.top = (pz.liv == null ? 50 : Math.max(4, Math.min(96, 50 + pz.liv * 3))) + '%';
-    if (pz.ok) { if (c != null) prepC.push(c); if (!okDa) okDa = now; posePrep.push(ultimaPosa); } else { okDa = 0; prepC = []; posePrep = []; }
+    if (pz.ok) { if (c != null) prepC.push(c); if (ultimaE != null) prepE.push(ultimaE); if (!okDa) okDa = now; posePrep.push(ultimaPosa); } else { okDa = 0; prepC = []; prepE = []; posePrep = []; }
     const mancano = okDa ? Math.max(0, 3 - (now - okDa) / 1000) : null;
     $('sec').textContent = mancano == null ? '' : 'Resta così: ' + Math.ceil(mancano);
     if (mancano === 0 && !partito) { partito = true; iniziaMisura(mio); }
   } else {
     const buono = viso && pz.ok;
-    frames.push({ t: now - tMisura, c: buono ? c : null, fuori: viso && !pz.ok });
+    frames.push({ t: now - tMisura, c: buono ? c : null, e: buono ? ultimaE : null, fuori: viso && !pz.ok });
     senzaViso = buono ? 0 : senzaViso + 1;
     $('avvisoViso').textContent = viso ? 'Torna in posizione: ' + pz.msg.toLowerCase() : 'Non vedo il viso: guarda il punto e resta davanti al telefono';
     $('avvisoViso').style.display = senzaViso > 15 ? 'block' : 'none';
@@ -259,6 +260,14 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 $('go').onclick = () => { sim = false; avvia(); };
 $('stop').onclick = () => { corsa++; fase = 'idle'; avviando = false; $('go').disabled = false; ferma(); show('vIntro'); requestAnimationFrame(demo); };
 
+// apertura geometrica: altezza della fessura dell'occhio divisa per la sua larghezza, media dei due occhi (punti del viso MediaPipe)
+function apertura(r, v) {
+  const lm = r && r.faceLandmarks && r.faceLandmarks[0]; if (!lm || !v || !v.videoWidth) return null;
+  const W = v.videoWidth, H = v.videoHeight, d = (a, b) => Math.hypot((lm[a].x - lm[b].x) * W, (lm[a].y - lm[b].y) * H);
+  const occhio = (su, giu, ang) => { const h = (d(su[0], giu[0]) + d(su[1], giu[1]) + d(su[2], giu[2])) / 3, w = d(ang[0], ang[1]); return w ? h / w : null; };
+  const sx = occhio([160, 159, 158], [144, 145, 153], [33, 133]), dx = occhio([385, 386, 387], [380, 374, 373], [362, 263]);
+  return sx != null && dx != null ? (sx + dx) / 2 : null;
+}
 // ---------- analisi ----------
 function analizza(F) {
   const val = F.filter(x => x.c != null), dur = F.length ? F[F.length - 1].t / 1000 : 0, fuoriPos = F.length ? F.filter(x => x.fuori).length / F.length * 100 : 0;
@@ -278,16 +287,22 @@ function analizza(F) {
   if (inizio != null) ev.push({ a: inizio, b: F[F.length - 1].t });
   const evOk = ev.filter(e => e.b - e.a >= 60);  // sotto 60 ms (2 immagini) è rumore, non un battito
   const durate = evOk.map(e => e.b - e.a), lunghe = durate.filter(d => d >= LUNGA).length;
-  return { dur, fps, copertura, perclos: tTot ? tChiuso / tTot * 100 : NaN, battiti: evOk.length / Math.max(1, tTot / 60000), durata: med(durate), lunghe, eventi: evOk.map(e => [Math.round(e.a), Math.round(e.b - e.a)]), mediaChiusura: mean(val.map(x => x.c)), ...percentili(val.map(x => x.c)), aperto, chiusoRif, soglia: CHIUSO, fuoriPos };
+  // chiusure lente: solo la parte di ogni chiusura che supera un battito normale (300 ms); i battiti normali non contano
+  // apertura dell'occhio tra un battito e l'altro (mediana), e durante il posizionamento
+  const earMis = med(F.filter(x => x.c != null && x.e != null && x.c < CHIUSO - ISTERESI).map(x => x.e)), earPrep = prepE.length ? med(prepE) : NaN;
+  const lente = tTot ? evOk.reduce((t, e) => t + Math.max(0, e.b - e.a - 300), 0) / tTot * 100 : NaN;
+  return { dur, fps, copertura, lente, ear: earMis, earPrep, perclos: tTot ? tChiuso / tTot * 100 : NaN, battiti: evOk.length / Math.max(1, tTot / 60000), durata: med(durate), lunghe, eventi: evOk.map(e => [Math.round(e.a), Math.round(e.b - e.a)]), mediaChiusura: mean(val.map(x => x.c)), ...percentili(val.map(x => x.c)), aperto, chiusoRif, soglia: CHIUSO, fuoriPos };
 }
 function percentili(a) { const q = [...a].sort((x, y) => x - y), p = k => q.length ? q[Math.min(q.length - 1, Math.floor(k * q.length))] : NaN; return { p50: p(0.5), p90: p(0.9), p97: p(0.97) }; }
 const lin = (x, buono, scarso) => Math.max(0, Math.min(100, (x - scarso) / (buono - scarso) * 100));
 function punteggi(s) {  // valori di riferimento provvisori, da tarare con le prime prove
-  const p = { perclos: lin(s.perclos, 2, 12), durata: isFinite(s.durata) ? lin(s.durata, 150, 320) : 100, lunghe: lin(s.lunghe, 0, 5) };  // tarate il 4/12 su prove reali: riposato PERCLOS 3% (~90), stanco 8,6% (~34); battiti 150-320 ms
+  const lente = s.lente != null ? s.lente : s.perclos / 4;  // le sessioni vecchie non hanno le chiusure lente: stima
+  const p = { perclos: lin(lente, 0.2, 3), durata: isFinite(s.durata) ? lin(s.durata, 200, 400) : 100, lunghe: lin(s.lunghe, 0, 5) };  // 5/12: contano le chiusure lente, non la frequenza dei battiti  // tarate il 4/12 su prove reali: riposato PERCLOS 3% (~90), stanco 8,6% (~34); battiti 150-320 ms
   for (const k in p) p[k] = Math.round(p[k]); p.totale = Math.round(p.perclos * 0.6 + p.durata * 0.2 + p.lunghe * 0.2); return p;
 }
-const NOMI = [['perclos', 'Occhi aperti', s => 'palpebre chiuse il ' + f(s.perclos, 1) + '% del tempo'], ['durata', 'Battiti rapidi', s => 'durata media ' + f(s.durata) + ' ms'], ['lunghe', 'Niente colpi di sonno', s => s.lunghe + (s.lunghe === 1 ? ' chiusura lunga' : ' chiusure lunghe') + ' (oltre mezzo secondo)']];
-const fascia = x => x >= 75 ? 'ottima' : x >= 55 ? 'buona' : x >= 40 ? 'nella media' : 'bassa';
+const NOMI = [['perclos', 'Occhi aperti', s => 'chiusure lente ' + f(s.lente != null ? s.lente : NaN, 1) + '% del tempo'], ['durata', 'Battiti rapidi', s => 'durata media ' + f(s.durata) + ' ms'], ['lunghe', 'Niente colpi di sonno', s => s.lunghe + (s.lunghe === 1 ? ' chiusura lunga' : ' chiusure lunghe') + ' (oltre mezzo secondo)']];
+const PBM = /[?&]pb=1/.test(location.search);
+const fascia = x => PBM ? '' : x >= 75 ? 'ottima' : x >= 55 ? 'buona' : x >= 40 ? 'nella media' : 'bassa';
 function standard() {
   const st = (L('occhi_sessioni') || []).filter(s => s.dev === DEV); if (st.length < 5) return null;
   const b = st.slice(2, 8), o = {}; for (const k of ['totale', 'perclos', 'durata', 'lunghe']) o[k] = med(b.map(s => s.punti[k])); o._p = med(b.map(s => s.sum.perclos)); return o;
@@ -311,17 +326,17 @@ function fine() { setTimeout(() => window.pbFine && window.pbFine(), 0);
   sess = { quando: Date.now(), dev: DEV, sim, sum: s, punti: P, posa: pv.length ? { d: mp('d'), cx: mp('cx'), cy: mp('cy'), pitch: mp('pitch'), yaw: mp('yaw') } : null };
   $('rData').textContent = new Date().toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' });
   const dd = k => { if (!B) return ''; const d = P[k] - B[k]; return '<em class="' + (Math.abs(d) < 5 ? '' : d > 0 ? 'dn' : 'up') + '">' + (Math.abs(d) < 5 ? 'come il solito' : (d > 0 ? '+' : '') + Math.round(d) + ' sul solito') + '</em>'; };
-  $('score').innerHTML = '<div class="tot"><b>' + P.totale + '</b><div>Occhi svegli: ' + fascia(P.totale) + '<small>' + (B ? 'rispetto al tuo standard' : 'il tuo standard è pronto dopo 5 test') + '</small></div></div>' +
+  $('score').innerHTML = '<div class="tot"><b>' + P.totale + '</b><div>Occhi svegli' + (fascia(P.totale) ? ': ' + fascia(P.totale) : '') + '<small>' + (B ? 'rispetto al tuo standard' : 'il tuo standard è pronto dopo 5 test') + '</small></div></div>' +
     NOMI.map(n => '<div class="sc"><div>' + n[1] + '<em>' + n[2](s) + '</em></div><div class="bar"><i style="width:' + P[n[0]] + '%"></i>' + (B ? '<u style="left:' + Math.round(B[n[0]]) + '%"></u>' : '') + '</div><span>' + P[n[0]] + dd(n[0]) + '</span></div>').join('') +
     '<p class="note" style="margin:0">Scala da 0 a 100: più alto = più sveglio' + (B ? ', la lineetta è il tuo solito' : '') + '. Valori di riferimento in fase di taratura.</p>';
   $('graf').innerHTML = grafico(s);
   let t;
-  if (s.lunghe >= 3 || s.perclos >= 15) t = '<b>Palpebre chiuse spesso o a lungo</b>: profilo compatibile con sonnolenza.';
+  if (s.lunghe >= 3 || s.lente >= 2) t = '<b>Palpebre chiuse spesso o a lungo</b>: profilo compatibile con sonnolenza.';
   else if (s.battiti > 40) t = '<b>Molti battiti di ciglia</b>: può dipendere da occhi stanchi o irritati, dalla luce o dalla tensione.';
   else t = '<b>Palpebre aperte e battiti rapidi</b>: nessun segno di sonnolenza.';
   if (B && isFinite(B._p)) { if (s.perclos - B._p > 4) t += ' Rispetto al tuo solito tieni gli occhi chiusi più a lungo.'; if (s.perclos - B._p < -4) t += ' Rispetto al tuo solito tieni gli occhi chiusi meno a lungo.'; }
   $('lettura').innerHTML = t + '<br><span class="note">Ipotesi di lavoro da verificare con la sperimentazione: non è ancora una valutazione.</span>';
-  $('tab').innerHTML = '<tr><th>Misura</th><th>Valore</th></tr>' + [['PERCLOS (tempo a palpebre chiuse)', f(s.perclos, 1) + ' %'], ['Battiti di ciglia al minuto', f(s.battiti, 1)], ['Durata media di un battito', f(s.durata) + ' ms'], ['Chiusure lunghe (oltre 500 ms)', s.lunghe], ['Chiusura media delle palpebre (0-1)', f(s.mediaChiusura, 2)], ['Chiusura: mediana / 90° / 97° percentile', f(s.p50, 2) + ' / ' + f(s.p90, 2) + ' / ' + f(s.p97, 2)], ['Occhio aperto / chiuso / soglia', f(s.aperto, 2) + ' / ' + f(s.chiusoRif, 2) + ' / ' + f(s.soglia, 2)], ['Viso riconosciuto e in posizione', f(s.copertura) + ' %'], ['Tempo fuori posizione', f(s.fuoriPos) + ' %'], ['Immagini analizzate al secondo', f(s.fps, 1)]]
+  $('tab').innerHTML = '<tr><th>Misura</th><th>Valore</th></tr>' + [['Chiusure lente (oltre un battito normale)', f(s.lente, 1) + ' %'], ['Apertura dell\'occhio (altezza/larghezza, sperimentale)', f(s.ear, 3) + ' · posizionamento ' + f(s.earPrep, 3)], ['PERCLOS (tempo a palpebre chiuse, battiti compresi)', f(s.perclos, 1) + ' %'], ['Battiti di ciglia al minuto', f(s.battiti, 1)], ['Durata media di un battito', f(s.durata) + ' ms'], ['Chiusure lunghe (oltre 500 ms)', s.lunghe], ['Chiusura media delle palpebre (0-1)', f(s.mediaChiusura, 2)], ['Chiusura: mediana / 90° / 97° percentile', f(s.p50, 2) + ' / ' + f(s.p90, 2) + ' / ' + f(s.p97, 2)], ['Occhio aperto / chiuso / soglia', f(s.aperto, 2) + ' / ' + f(s.chiusoRif, 2) + ' / ' + f(s.soglia, 2)], ['Viso riconosciuto e in posizione', f(s.copertura) + ' %'], ['Tempo fuori posizione', f(s.fuoriPos) + ' %'], ['Immagini analizzate al secondo', f(s.fps, 1)]]
     .map(r => '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('');
   $('salva').disabled = sim; $('salva').textContent = sim ? 'In simulazione non si salva' : 'Salva la sessione';
   $('ancora').hidden = true;  // conta la prima prova valida della giornata
@@ -358,6 +373,6 @@ function demo(t) {
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) demo(1000); else requestAnimationFrame(demo);
 }
 </script>
-<script src="pb-flusso.js?v=16" data-key="occhi_sessioni" data-passo="occhi"></script>
+<script src="pb-flusso.js?v=21" data-key="occhi_sessioni" data-passo="occhi" data-mostra="1"></script>
 </body>
 </html>

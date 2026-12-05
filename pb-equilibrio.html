@@ -225,8 +225,8 @@ async function avvia() {
   }
   fermo(); bip(660, 120); show('vTest');
   fase = 'prep'; $('vTest').className = ''; if (sim) { simT = 0; finto(); }
-  $('fase').innerHTML = 'Piedi in fila sulla riga<small>' + piede + ' davanti, tallone contro punta, telefono sul petto</small>';
-  parla('Metti i piedi in fila sulla riga, tallone contro punta.');
+  $('fase').innerHTML = 'Telefono al petto, piedi in fila<small>telefono al centro del petto con due mani · ' + piede + ' davanti, tallone contro punta</small>';
+  parla('Porta il telefono al centro del petto e tienilo con due mani. Poi metti i piedi in fila sulla riga, tallone contro punta.');
   conta(PREP, () => {
     fase = 'aperti'; $('vTest').className = 'aperti'; bip(); parla('Occhi aperti. Guarda un punto sul muro.');
     $('fase').innerHTML = 'Occhi aperti<small>guarda un punto sul muro, non lo schermo</small>';
@@ -266,7 +266,8 @@ function punteggi(A, C) {  // valori di riferimento provvisori, da tarare con i 
   p.totale = Math.round(!C ? p.aperti : valuta ? p.aperti * 0.4 + p.chiusi * 0.5 + p.romberg * 0.1 : (p.aperti * 0.4 + p.chiusi * 0.5) / 0.9); return p;
 }
 const NOMI = [['aperti', 'Occhi aperti', s => 'oscillazione ' + f(s.A.rms * 100) + ' cm/s²'], ['chiusi', 'Occhi chiusi', s => s.C ? 'oscillazione ' + f(s.C.rms * 100) + ' cm/s²' : 'non completata: conta la tenuta'], ['romberg', 'Senza la vista', s => !s.C ? 'non valutabile' : s.A.rms >= RUMORE && s.C.rms >= RUMORE ? 'aumento ×' + f(s.C.rms / s.A.rms, 1) : 'non valutabile: oscillazione troppo bassa']];
-const fascia = x => x >= 75 ? 'ottimo' : x >= 55 ? 'buono' : x >= 40 ? 'nella media' : 'basso';
+const PBM = /[?&]pb=1/.test(location.search);
+const fascia = x => PBM ? '' : x >= 75 ? 'ottimo' : x >= 55 ? 'buono' : x >= 40 ? 'nella media' : 'basso';
 function standard() {
   const st = (L('eq_sessioni') || []).filter(s => s.dev === DEV && s.posizione === 'tandem' && s.piede === piede); if (st.length < 5) return null;
   const b = st.slice(2, 8), o = {}; for (const k of ['totale', 'aperti', 'chiusi', 'romberg']) { const v = b.map(s => s.punti[k]).filter(x => x != null); o[k] = v.length ? med(v) : null; } const ch = b.filter(s => s.sum.C).map(s => s.sum.C.rms); o._ch = ch.length ? med(ch) : null; return o;
@@ -293,7 +294,7 @@ function fine() { setTimeout(() => window.pbFine && window.pbFine(), 0);
   sess = { quando: Date.now(), dev: DEV, sim, posizione: 'tandem', piede, sum: { hz: Math.round(A.hz), A: pulisci(A), C: C ? pulisci(C) : null, romberg: C ? C.rms / A.rms : null, ceduto, tenuta }, punti: P };
   $('rData').textContent = new Date().toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' });
   const dd = k => { if (!B) return ''; const d = P[k] - B[k]; return '<em class="' + (Math.abs(d) < 5 ? '' : d > 0 ? 'dn' : 'up') + '">' + (Math.abs(d) < 5 ? 'come il solito' : (d > 0 ? '+' : '') + Math.round(d) + ' sul solito') + '</em>'; };
-  $('score').innerHTML = '<div class="tot"><b>' + P.totale + '</b><div>Equilibrio: ' + fascia(P.totale) + '<small>' + (B ? 'rispetto al tuo standard' : 'il tuo standard è pronto dopo 5 test') + '</small></div></div>' +
+  $('score').innerHTML = '<div class="tot"><b>' + P.totale + '</b><div>Equilibrio' + (fascia(P.totale) ? ': ' + fascia(P.totale) : '') + '<small>' + (B ? 'rispetto al tuo standard' : 'il tuo standard è pronto dopo 5 test') + '</small></div></div>' +
     NOMI.map(n => '<div class="sc"><div>' + n[1] + '<em>' + n[2](sum) + '</em></div><div class="bar"><i style="width:' + (P[n[0]] || 0) + '%"></i>' + (B && B[n[0]] != null ? '<u style="left:' + Math.round(B[n[0]]) + '%"></u>' : '') + '</div><span>' + (P[n[0]] == null ? '–' : P[n[0]] + dd(n[0])) + '</span></div>').join('') +
     '<div class="sc"><div>Tenuta a occhi chiusi<em>' + (ceduto == null ? 'tutti i 30 secondi' : 'secondi tenuti su 30') + '</em></div><div class="bar"><i style="width:' + Math.round(tenuta / 30 * 100) + '%;background:#141d33"></i></div><span>' + tenuta + ' s</span></div>' +
     '<p class="note" style="margin:0">Scala da 0 a 100: più alto = più stabile' + (B ? ', la lineetta è il tuo solito' : '') + '. Valori di riferimento in fase di taratura.</p>';
@@ -383,6 +384,6 @@ function demo(t) {
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) demo(1000); else requestAnimationFrame(demo);
 }
 </script>
-<script src="pb-flusso.js?v=16" data-key="eq_sessioni" data-passo="equilibrio"></script>
+<script src="pb-flusso.js?v=21" data-key="eq_sessioni" data-passo="equilibrio" data-mostra="1"></script>
 </body>
 </html>
