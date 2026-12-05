@@ -194,7 +194,7 @@ function riassunto(R) {
 }
 const lin = (x, buono, scarso) => Math.max(0, Math.min(100, (x - scarso) / (buono - scarso) * 100));
 function punteggi(s) {  // valori di riferimento provvisori, da tarare con i dati dello studio
-  const p = { rapidita: lin(s.rt, 300, 600), costanza: lin(s.rtCV, 0.1, 0.4), attenzione: lin(s.omissPct, 0, 20), controllo: lin(s.commPct, 0, 60) };
+  const p = { rapidita: lin(s.rt, 250, 500), costanza: lin(s.rtCV, 0.08, 0.3), attenzione: lin(s.omissPct, 0, 8), controllo: lin(s.commPct, 0, 35) };
   for (const k in p) p[k] = Math.round(p[k]); p.totale = Math.round((p.rapidita + p.costanza + p.attenzione + p.controllo) / 4); return p;
 }
 const NOMI = [['rapidita', 'Rapidità', s => 'tocchi in ' + f(s.rt) + ' ms'], ['costanza', 'Costanza', s => 'variabilità ' + f(s.rtCV * 100) + '%'], ['attenzione', 'Attenzione', s => f(s.omissPct) + '% verdi mancati'], ['controllo', 'Controllo', s => f(s.commPct) + '% rossi toccati']];
@@ -271,6 +271,6 @@ intro();
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) demo(1800); else requestAnimationFrame(demo);
 }
 </script>
-<script src="pb-flusso.js?v=15" data-key="gng_sessioni" data-passo="vaifermati" data-mostra="1"></script>
+<script src="pb-flusso.js?v=16" data-key="gng_sessioni" data-passo="vaifermati" data-mostra="1"></script>
 </body>
 </html>

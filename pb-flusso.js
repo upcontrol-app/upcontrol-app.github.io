@@ -35,7 +35,7 @@
   bar.innerHTML = '<span>⚡ Test ' + (idx + 1) + ' di ' + ORDINE.length + '</span><span class="pbdots">' + ORDINE.map((o, i) => '<i class="' + (i < idx ? 'ok' : i === idx ? 'on' : '') + '"></i>').join('') + '</span><a href="power-battery.html">Esci</a>';
   document.body.prepend(bar);
 
-  const vai = () => location.href = next ? next[1] + '?pb=1&v=15' : 'power-battery.html?fine=1&v=15';
+  const vai = () => location.href = next ? next[1] + '?pb=1&v=16' : 'power-battery.html?fine=1&v=16';
   function salvaEvai() {
     const s = window.PB ? PB.sess : null;
     const simulato = (window.PB && PB.sim) || (s && s.sim);
