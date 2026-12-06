@@ -255,7 +255,17 @@ function analizzaFase(nome) {
   let jerk = 0, path = 0; for (let i = 1; i < X.length; i++) { const dt = (c[i].t - c[i - 1].t) / 1000 || 1 / hz, dx = X[i] - X[i - 1], dz = Z[i] - Z[i - 1]; jerk += (dx * dx + dz * dz) / (dt * dt); path += Math.hypot(dx, dz); }
   const picco = Math.max(...X.map((v, i) => Math.hypot(v, Z[i])));
   const perSec = []; for (let s = 0; s < Math.floor(dur); s++) { const sel = c.map((q, i) => i).filter(i => c[i].t - c[0].t >= s * 1000 && c[i].t - c[0].t < (s + 1) * 1000); perSec.push(sel.length ? Math.sqrt(mean(sel.map(i => X[i] * X[i] + Z[i] * Z[i]))) : 0); }
-  return { hz, rms, ml, ap, jerk: Math.sqrt(jerk / Math.max(1, X.length - 1)), path: path / dur, picco, mosso: picco > MOSSO, perSec };
+  // velocità di correzione (sperimentale, solo raccolta): dopo un'oscillazione più ampia del normale, quanto ci mette il corpo a rientrare
+  const M = X.map((v, i) => Math.hypot(v, Z[i])), k5 = Math.max(1, Math.round(hz * 0.05)), Ms = M.map((v, i) => mean(M.slice(Math.max(0, i - k5), i + k5 + 1)));
+  const corr = []; let i0 = 0;
+  while (i0 < Ms.length) {
+    if (Ms[i0] > 1.5 * rms) { let p = i0; while (p + 1 < Ms.length && Ms[p + 1] >= Ms[p]) p++; let r = p; while (r < Ms.length && Ms[r] > 0.5 * Ms[p]) r++; if (r < Ms.length) corr.push((c[r].t - c[p].t)); i0 = r + 1; }
+    else i0++;
+  }
+  // persistenza dell'oscillazione: dopo quanto tempo il movimento "si dimentica" di sé (autocorrelazione sotto 0,5)
+  const auto = sig => { const n = sig.length, v0 = mean(sig.map(x => x * x)); if (!v0) return null; for (let lag = 1; lag < Math.min(n / 2, hz * 3); lag++) { let s2 = 0; for (let j = 0; j + lag < n; j++) s2 += sig[j] * sig[j + lag]; if (s2 / (n - lag) / v0 < 0.5) return lag / hz * 1000; } return null; };
+  const tCorr = corr.length ? med(corr) : null, tAuto = mean([auto(X), auto(Z)].filter(x => x != null));
+  return { hz, rms, ml, ap, jerk: Math.sqrt(jerk / Math.max(1, X.length - 1)), path: path / dur, picco, mosso: picco > MOSSO, perSec, tCorr, nCorr: corr.length, tAuto };
 }
 const lin = (x, buono, scarso) => Math.max(0, Math.min(100, (x - scarso) / (buono - scarso) * 100));
 function punteggi(A, C) {  // valori di riferimento provvisori, da tarare con i dati dello studio
@@ -313,7 +323,7 @@ function fine() {
   // conta la prima prova valida della giornata: niente "rifai" se la prova è valida
   $('ancora').hidden = !(A.mosso || (C && C.mosso));
 }
-const pulisci = o => ({ rms: o.rms, ml: o.ml, ap: o.ap, jerk: o.jerk, path: o.path, picco: o.picco, mosso: o.mosso, perSec: o.perSec.map(v => Math.round(v * 1000) / 1000) });
+const pulisci = o => ({ rms: o.rms, ml: o.ml, ap: o.ap, jerk: o.jerk, path: o.path, picco: o.picco, mosso: o.mosso, tCorr: o.tCorr, nCorr: o.nCorr, tAuto: o.tAuto, perSec: o.perSec.map(v => Math.round(v * 1000) / 1000) });
 for (const k of ['E', 'T', 'S']) $('s' + k).oninput = () => $('s' + k + 'v').textContent = $('s' + k).value;
 $('salva').onclick = () => {
   if (!sess || sim) return; sess.energia = +$('sE').value; sess.tensione = +$('sT').value; sess.kss = 10 - +$('sS').value;  // scala KSS: 1 molto sveglio, 9 molto assonnato

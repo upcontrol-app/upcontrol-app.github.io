@@ -925,7 +925,9 @@ var BEN = (function () {
   function api(q) { q.t = O.token; return fetch(O.api, { method: 'POST', body: JSON.stringify(q), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit' }).then(function (r) { return r.json(); }); }
   function L(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function S(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  function carica() { STO = L('pc_bn') || []; return api({ op: 'bnLeggi' }).then(function (r) { if (r && r.sessioni) { STO = r.sessioni; S('pc_bn', STO); } pronto = true; if (O.cambiato) O.cambiato(); }).catch(function () { pronto = true; }); }
+  function carica() { STO = unisci(L('pc_pb') || []); return api({ op: 'bnPbLeggi' }).then(function (r) { if (r && r.sessioni) { S('pc_pb', r.sessioni); STO = unisci(r.sessioni); } pronto = true; if (O.cambiato) O.cambiato(); }).catch(function () { pronto = true; }); }
+  // Power Battery: sessioni dal server + quelle fatte su questo telefono (stesso sito, stessa memoria)
+  function unisci(srv) { var loc = (L('pb_sessioni') || []).map(function (s) { return { quando: s.quando }; }), v = {}; srv.concat(loc).forEach(function (s) { if (s && s.quando) v[s.quando] = s; }); return Object.keys(v).map(function (k) { return v[k]; }).sort(function (a, b) { return a.quando - b.quando; }); }
 
   // ---------- standard personale ----------
   function stessi() { return STO.filter(function (s) { return s.dev === DEV && s.sum && s.sum.punti; }); }
@@ -1079,7 +1081,7 @@ var BEN = (function () {
       .catch(function () { coda(sess); $('bnSalv') && ($('bnSalv').textContent = 'Salvato sul telefono: lo invio appena c\'è linea.'); });
   }
   function coda(s) { var c = L('pc_bn_coda') || []; c.push(s); S('pc_bn_coda', c); }
-  function svuota() { var c = L('pc_bn_coda') || []; if (!c.length) return; S('pc_bn_coda', []); c.forEach(function (s) { api({ op: 'bnSalva', sessione: s }).catch(function () { coda(s); }); }); }
+  function svuota() { return; var c = L('pc_bn_coda') || []; if (!c.length) return; S('pc_bn_coda', []); c.forEach(function (s) { api({ op: 'bnSalva', sessione: s }).catch(function () { coda(s); }); }); }
   function storico() {
     scena('<div class="bn-wrap"><div class="bn-top"><h2>I miei test</h2><button class="bn-x" data-x>Chiudi ✕</button></div>' +
       STO.slice().reverse().slice(0, 30).map(function (s) { var st = s.stato || 'ok'; return '<div class="bn-h"><span>' + new Date(s.quando).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }) + '</span><b>' + (s.sum && s.sum.punti ? s.sum.punti.totale : '–') + '</b><i style="background:' + COL[st] + '"></i></div>'; }).join('') +
@@ -1107,13 +1109,13 @@ var BEN = (function () {
   // la scheda nella pagina "Giorno"
   function schedaHtml() {
     var g = giorniDa(), dovuto = g == null || g >= 3;
-    return '<div class="bn-scheda' + (dovuto ? ' dovuto' : '') + '"><div><b>Test del benessere</b><span>' + (g == null ? '2 minuti: come stai e cosa ti conviene fare' : g === 0 ? 'Fatto oggi ✓' : 'Ultimo test: ' + (g === 1 ? 'ieri' : g + ' giorni fa') + (dovuto ? ' · è ora di rifarlo' : '')) + '</span></div><button id="bnApri" type="button">' + (g === 0 ? 'Vedi' : 'Fai il test') + '</button></div>';
+    return '<div class="bn-scheda' + (dovuto ? ' dovuto' : '') + '"><div><b>Power Battery</b><span>' + (g == null ? 'Energia, attivazione e ricarica: come stai oggi' : g === 0 ? 'Fatto oggi ✓' : 'Ultimo test: ' + (g === 1 ? 'ieri' : g + ' giorni fa') + (dovuto ? ' · è ora di rifarlo' : '')) + '</span></div><button id="bnApri" type="button">' + (g === 0 ? 'Vedi' : 'Fai il test') + '</button></div>';
   }
   return {
     avvia: function (o) { O = o; carica(); svuota(); },
     attivo: function () { return O && O.attivo(); },
     scheda: function () { return O && O.attivo() ? schedaHtml() : ''; },
-    lega: function () { var b = document.getElementById('bnApri'); if (b) b.onclick = function () { if (giorniDa() === 0) { if (!$('bn')) costruisci(); $('bn').classList.add('on'); document.body.style.overflow = 'hidden'; storico(); } else apri(); }; },
+    lega: function () { var b = document.getElementById('bnApri'); if (b) b.onclick = function () { location.href = 'power-battery.html?k=' + encodeURIComponent(O.token) + '&v=22'; }; },
     apri: apri
   };
 })();

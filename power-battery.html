@@ -137,7 +137,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 // ====================== metriche dai test ======================
 // scala di popolazione provvisoria [valore buono, valore scarso], da tarare con i dati
 const POP = {
-  pvt_rt: [260, 460], pvt_lapses: [0, 10], pvt_fs: [0, 6], pvt_lenti: [330, 650], pvt_tenuta: [1, 1.35], tt_tenuta: [0.95, 1.25], tt_trem: [0.5, 3], occ_lunghe: [0, 3], gng_tenuta: [0.95, 1.2], occ_tenuta: [0, 2],
+  pvt_rt: [260, 460], pvt_lapses: [0, 10], pvt_fs: [0, 6], pvt_lenti: [330, 650], pvt_tenuta: [1, 1.35], pvt_ripresa: [1, 1.4], gng_ripresa: [1, 1.35], gng_pes: [60, -20], eq_corr: [150, 600], pvt_ies: [260, 520], gng_ies: [280, 650], tt_avvio_ies: [220, 650], tt_tenuta: [0.95, 1.25], tt_trem: [0.5, 3], occ_lunghe: [0, 3], gng_tenuta: [0.95, 1.2], occ_tenuta: [0, 2],
   gng_rt: [250, 500], gng_cv: [0.08, 0.3], gng_comm: [0, 35], gng_omiss: [0, 8],
   tt_avvio: [200, 550], tt_mt: [300, 800], tt_tp: [7, 2.5], tt_err: [0.03, 0.4], tt_over: [0, 35], tt_corr: [0, 1], tt_esit: [0, 250], tt_part: [0, 4],
   eq_A: [0.05, 0.22], eq_C: [0.10, 0.45], eq_ten: [30, 0],
@@ -149,25 +149,46 @@ function metriche(t, q) {
   const P = t.prontezza, G = t.vaifermati, T = t.target, E = t.equilibrio, O = t.occhi;
   if (P) {
     const s = P.sum; m.pvt_rt = s.rt; m.pvt_lapses = s.lapses; m.pvt_fs = s.fs; m.pvt_lenti = s.lenti10 ? 1000 / s.lenti10 : NaN;
+    { const n = (P.risposte || []).length; if (n && ok(s.rt)) m.pvt_ies = s.rt / Math.max(0.5, 1 - ((s.lapses || 0) + (s.fs || 0)) / n); }  // indice di efficienza: tempo diviso quota di risposte buone
     const r = (P.risposte || []).filter(x => !x.fs && x.rt != null), n = r.length;
     if (n >= 9) { const a = med(r.slice(0, n / 3 | 0).map(x => x.rt)), b = med(r.slice(-(n / 3 | 0)).map(x => x.rt)); m.pvt_tenuta = b / a; }
+    // ripresa dopo un calo di attenzione (resilienza): le 2 risposte successive tornano alla velocità normale?
+    { const md = med(r.map(x => x.rt)), rp = []; r.forEach((x, i) => { if (x.rt > 355 && i + 2 < r.length) rp.push(mean([r[i + 1].rt, r[i + 2].rt]) / md); }); m.pvt_ripresa = rp.length ? med(rp) : NaN; }
   }
   if (G) {
     const s = G.sum; m.gng_rt = s.rt; m.gng_cv = s.rtCV; m.gng_comm = s.commPct; m.gng_omiss = s.omissPct;
+    { const rr0 = G.risposte || [], ng = rr0.filter(x => !x.go).length, gg = rr0.length - ng; if (rr0.length && ok(s.rt)) { const err = ((s.commPct || 0) / 100 * ng + (s.omissPct || 0) / 100 * gg) / rr0.length; m.gng_ies = s.rt / Math.max(0.5, 1 - err); } }
     const rr = G.risposte || [], h = rr.length >> 1, goRt = a => med(a.filter(x => x.go && x.rt != null && x.rt >= 150).map(x => x.rt));
     m.gng_rt1 = goRt(rr.slice(0, h)); m.gng_rt2 = goRt(rr.slice(h));
-    if (ok(m.gng_rt1) && ok(m.gng_rt2)) m.gng_tenuta = m.gng_rt2 / m.gng_rt1;
-    const comm = a => { const ng = a.filter(x => !x.go); return ng.length ? ng.filter(x => x.rt != null).length / ng.length * 100 : NaN; }; m.gng_comm1 = comm(rr.slice(0, h)); m.gng_comm2 = comm(rr.slice(h));
+    // 6/12: l'apprendimento si vede all'inizio (primo quarto → parte centrale), la tenuta alla fine (parte centrale → ultimo quarto)
+    const n4 = Math.floor(rr.length / 4), q1 = rr.slice(0, n4), mid = rr.slice(n4, rr.length - n4), q4 = rr.slice(rr.length - n4);
+    const errNg = a => { const ng = a.filter(x => !x.go); return ng.length ? ng.filter(x => x.rt != null).length / ng.length : NaN; };
+    const r1 = goRt(q1), rm = goRt(mid), r4 = goRt(q4);
+    // apprendimento su tutta la sessione: dall'inizio alla parte centrale e fino alla fine (se continua a migliorare conta di più)
+    const resto = rr.slice(n4), rR = goRt(resto);
+    if (ok(r1) && ok(rm)) m.gng_app = mean([(r1 - rm) / r1, ok(r4) ? (r1 - r4) / r1 : NaN]) + (ok(errNg(q1)) && ok(errNg(resto)) ? (errNg(q1) - errNg(resto)) * 0.5 : 0);
+    if (ok(rm) && ok(r4)) m.gng_tenuta = r4 / rm;
+    m.gng_comm1 = ok(errNg(mid)) ? errNg(mid) * 100 : NaN; m.gng_comm2 = ok(errNg(q4)) ? errNg(q4) * 100 : NaN;
+
     const dopo = []; rr.forEach((x, i) => { if (!x.go && x.rt != null) { const n = rr.slice(i + 1).find(y => y.go && y.rt != null); if (n) dopo.push(n.rt); } });
     m.gng_pes = dopo.length ? med(dopo) - s.rt : NaN;   // rallentamento dopo l'errore (ms)
+    // ripresa dopo l'errore (resilienza): le 3 risposte dopo quella immediata tornano giuste e alla velocità di prima?
+    const rip = []; rr.forEach((x, i) => { if (!x.go && x.rt != null) { const dopo3 = rr.slice(i + 2, i + 5); if (dopo3.length) { const goR = dopo3.filter(y => y.go && y.rt != null).map(y => y.rt), errori = dopo3.filter(y => !y.go && y.rt != null).length + dopo3.filter(y => y.go && y.rt == null).length;
+      rip.push((goR.length ? med(goR) / s.rt : 1) + errori * 0.15); } } });
+    m.gng_ripresa = rip.length ? med(rip) : NaN;   // 1 = tornato come prima; più alto = ripresa lenta
   }
   if (T) {
-    const s = T.sum; m.tt_arrivo = s.arrivo; m.tt_trem = s.tremore; m.tt_avvio = s.avvio; m.tt_mt = s.mt; m.tt_tp = s.tp; m.tt_err = s.err; m.tt_over = s.overPct; m.tt_corr = s.corr; m.tt_esit = s.esit; m.tt_part = s.partenze;
+    const s = T.sum; m.tt_avvio_ies = ok(s.avvio) ? s.avvio / Math.max(0.5, 1 - (s.partenze || 0) / Math.max(1, (T.prove || []).length || 12)) : NaN; m.tt_arrivo = s.arrivo; m.tt_trem = s.tremore; m.tt_avvio = s.avvio; m.tt_mt = s.mt; m.tt_tp = s.tp; m.tt_err = s.err; m.tt_over = s.overPct; m.tt_corr = s.corr; m.tt_esit = s.esit; m.tt_part = s.partenze;
     const pr = T.prove || [], h = pr.length >> 1;
     m.tt_mt1 = med(pr.slice(0, h).map(x => x.mt)); m.tt_mt2 = med(pr.slice(h).map(x => x.mt));
-    if (ok(m.tt_mt1) && ok(m.tt_mt2)) m.tt_tenuta = m.tt_mt2 / m.tt_mt1;  // >1 = il gesto rallenta verso la fine
+    { const n4 = Math.max(1, Math.floor(pr.length / 4)), a1 = med(pr.slice(0, n4).map(x => x.mt)), am = med(pr.slice(n4, pr.length - n4).map(x => x.mt)), a4 = med(pr.slice(pr.length - n4).map(x => x.mt));
+      const c1 = med(pr.slice(0, n4).map(x => x.centro)), cm = med(pr.slice(n4, pr.length - n4).map(x => x.centro));
+      const o1 = mean(pr.slice(0, n4).map(x => x.over > 0 ? 1 : 0)), om = mean(pr.slice(n4, pr.length - n4).map(x => x.over > 0 ? 1 : 0));
+      // apprendimento nel Target: gesto più rapido, più preciso, meno superamenti
+      m.tt_app = mean([ok(a1) && ok(am) ? (a1 - am) / a1 : NaN, ok(a1) && ok(a4) ? (a1 - a4) / a1 : NaN, ok(c1) && ok(cm) && c1 > 0 ? Math.max(-1, (c1 - cm) / c1) * 0.5 : NaN, ok(o1) && ok(om) ? (o1 - om) * 0.3 : NaN]);
+      if (ok(am) && ok(a4)) m.tt_tenuta = a4 / am; }  // >1 = il gesto rallenta verso la fine
   }
-  if (E) { const s = E.sum; m.eq_A = s.A ? s.A.rms : NaN; m.eq_C = s.C ? s.C.rms : NaN; m.eq_ten = s.tenuta != null ? s.tenuta : 30; m.eq_rom = s.romberg; }
+  if (E) { const s = E.sum; { const ps = s.A && s.A.perSec || [], t3 = Math.floor(ps.length / 3); if (t3 >= 2) { const q1 = mean(ps.slice(0, t3)), qm = mean(ps.slice(t3, 2 * t3)); if (q1 > 0) m.eq_app = (q1 - qm) / q1; } } /* l'oscillazione diminuisce mentre si adatta */ m.eq_A = s.A ? s.A.rms : NaN; m.eq_C = s.C ? s.C.rms : NaN; m.eq_ten = s.tenuta != null ? s.tenuta : 30; m.eq_rom = s.romberg; m.eq_corrA = s.A ? s.A.tCorr : NaN; m.eq_corrC = s.C ? s.C.tCorr : NaN; m.eq_corr = mean([m.eq_corrA, m.eq_corrC]); m.eq_autoC = s.C ? s.C.tAuto : NaN; }
   if (O) { const s = O.sum; m.occ_lente = s.lente != null ? s.lente : s.perclos / 4; m.occ_perclos = s.perclos; m.occ_dur = s.durata; m.occ_aperto = s.aperto; m.occ_ear = s.ear; m.occ_ammicc = s.battiti; m.occ_lunghe = s.lunghe;
     // tenuta degli occhi: chiusure lente nell'ultimo terzo meno nel primo terzo (in % del tempo)
     const ev = s.eventi || [], D = (s.dur || 75) * 1000, terzo = (a, b) => ev.filter(e => e[0] >= a && e[0] < b).reduce((t, e) => t + Math.max(0, e[1] - 300), 0) / (D / 3) * 100;
@@ -228,20 +249,39 @@ function indici(m, q, sonno, H, quando, run_ctx) {
   const risv = sonno ? [45, 55, 65, 75][sonno.risvegli] : null;
   I.A = wavg([[vel, .20], [arr, .20], [pep, .15], [ant, cede ? .075 : .15], [ten, .15], [occ, sonnol ? .05 : .10], [risv, .05]]);
   // apprendimento di oggi: miglioramento tra prima e seconda metà del test
-  const mg = ok(m.gng_rt1) && ok(m.gng_rt2) ? (m.gng_rt1 - m.gng_rt2) / m.gng_rt1 : NaN, mt = ok(m.tt_mt1) && ok(m.tt_mt2) ? (m.tt_mt1 - m.tt_mt2) / m.tt_mt1 : NaN;
-  m.appr = mean([mg, mt]);
+  // 6/12: apprendimento = tutto ciò che migliora nelle prime ripetizioni: velocità, errori, precisione, equilibrio
+  m.appr = wavg([[m.gng_app, .4], [m.tt_app, .4], [ok(m.eq_app) ? m.eq_app * 0.5 : null, .2]]);
   const prevA = H.map(h => h.m && h.m.appr).filter(ok).slice(-28);
   I.appr = ok(m.appr) ? (prevA.length >= 5 ? clamp(60 + 15 * (m.appr - med(prevA)) / Math.max(0.03, 1.4826 * med(prevA.map(v => Math.abs(v - med(prevA)))))) : clamp(50 + m.appr * 400)) : null;
   // ATTENZIONE
   // 6/12, deciso con Manuel: qualità della concentrazione, distinta dall'Energia (costanza 35, mele mancate 30, risposte più lente 25, cali 10)
   I.att = wavg([[s('gng_cv'), .35], [s('gng_omiss'), .30], [s('pvt_lenti'), .25], [s('pvt_lapses'), .10]]);
   // PRONTEZZA
-  I.prM = wavg([[s('pvt_rt'), .4], [s('gng_rt'), .3], [s('tt_avvio'), .3]]);
-  I.prF = wavg([[s('tt_mt'), .3], [s('tt_tp'), .3], [s('eq_A'), .2], [wavg([[eqC, 1], [s('eq_ten'), 1]]), .2]]);
+  // 6/12, deciso con Manuel: prontezza = rispondere in fretta E bene (tempi corretti per gli errori), distinta dall'attivazione
+  I.prM = wavg([[s('pvt_ies'), .40], [s('gng_ies'), .35], [s('tt_avvio_ies'), .25]]);
+  // 6/12: velocità ed efficienza 35, equilibrio aperti 20, chiusi 20, tremore 15, tempo di correzione dell'equilibrio 10 (sperimentale, peso piccolo)
+  I.prF = wavg([[wavg([[s('tt_tp'), .7], [s('tt_mt'), .3]]), .35], [s('eq_A'), .20], [wavg([[eqC, 1], [s('eq_ten'), 1]]), .20], [s('tt_trem'), .15], [s('eq_corr'), .10]]);
   // CONTROLLO e AUTOREGOLAZIONE
-  I.ctrl = wavg([[s('gng_comm'), .6], [s('pvt_fs'), .2], [s('tt_part'), .2]]);
-  if (ok(I.Esub) && ok(I.Eobj)) { const g = I.Esub - I.Eobj; I.cons = clamp(100 - Math.abs(g) * 1.6); I.consDir = g > 15 ? 'sovrastima' : g < -15 ? 'sottostima' : 'allineata'; }
-  I.auto = wavg([[I.ctrl, 1], [I.cons, 1]]);
+  // CONTROLLO (6/12, deciso con Manuel): saper dosare e frenare RISPETTO ALLA VELOCITÀ. Testa 60% (peperoncini 35, anticipi 15, riassestamento 10), corpo 40% (precisione Target 20, tremore 10, stabilità equilibrio 10)
+  const aVel = (v, vel) => v == null ? null : vel == null ? v : clamp(v + (vel - 50) * 0.3);   // chi sbaglia poco andando veloce vale di più
+  const precT = wavg([[s('tt_err'), 1], [s('tt_over'), 1]]);
+  I.ctrl = wavg([[aVel(s('gng_comm'), s('gng_rt')), .35], [aVel(precT, s('tt_mt')), .20], [aVel(wavg([[s('pvt_fs'), 1], [s('tt_part'), 1]]), s('pvt_rt')), .15],
+    [s('gng_pes'), .10], [s('tt_trem'), .10], [wavg([[s('eq_A'), 1], [eqC, 1]]), .10]]);
+  // AUTOPERCEZIONE (6/12, deciso con Manuel): quanto come ti senti corrisponde a come stai. Tre coppie percepito/misurato, media delle ultime 5 sessioni.
+  // segno: positivo = ti senti meglio di come stai (sovrastima), negativo = peggio (sottostima)
+  I.gap = {};
+  if (ok(I.Esub) && ok(I.Eobj)) I.gap.en = I.Esub - I.Eobj;
+  { const perc = s('q_kss'), mis = wavg([[s('occ_lente'), 1], [s('pvt_lapses'), 1]]); if (perc != null && mis != null) I.gap.son = perc - mis; }
+  if (H.length >= 5 && ok(m.q_ten)) { const tz = zPers('q_ten', m.q_ten, H), aObj = wavg([[vel, .2], [arr, .2], [pep, .15], [ant, .15]]); if (tz != null && aObj != null) I.gap.ten = (aObj - 50) - 12 * tz; }
+  {
+    const ult = H.slice(-4).map(h => h.ind && h.ind.gap).filter(Boolean).concat([I.gap]);
+    const media = k => { const v = ult.map(g => g[k]).filter(ok); return v.length ? { abs: mean(v.map(Math.abs)), seg: mean(v) } : null; };
+    const pz = { en: [media('en'), .4], son: [media('son'), .3], ten: [media('ten'), .3] };
+    I.autoP = wavg(Object.values(pz).map(([x, w]) => [x ? clamp(100 - x.abs * 1.6) : null, w]));
+    const seg = wavg(Object.values(pz).map(([x, w]) => [x ? x.seg : null, w]));
+    I.autoDir = !ok(seg) ? null : seg > 12 ? 'sovrastima' : seg < -12 ? 'sottostima' : 'accurata';
+    I.autoN = ult.length;
+  }
   // SONNO: qualità
   if (sonno) {
     const dur = ((hhmm(sonno.sveglia) - hhmm(sonno.letto)) + 1440) % 1440 / 60;
@@ -293,6 +333,8 @@ function indici(m, q, sonno, H, quando, run_ctx) {
   I.stress = wavg([[accumulo, .25], [seraMattina, .20], [notte, .20], [apprBlocco, .20], [ctrlVsVig, .15]]);
   // se il sonno ricarica bene, il carico pesa meno (fino a -30%)
   if (ok(I.stress) && ok(I.ricarica) && I.ricarica > 60) I.stress *= 1 - 0.3 * (I.ricarica - 60) / 40;
+  // RESILIENZA nella sessione (6/12): ripresa dopo un calo 20, dopo un errore 20, correzione nell'equilibrio 10 (conta solo se il calo o l'errore c'è stato)
+  I.resSess = wavg([[s('pvt_ripresa'), .2], [s('gng_ripresa'), .2], [s('eq_corr'), .1]]);
   I.zona = zona(I.E, I.A, I.stress);
   return I;
 }
@@ -311,6 +353,16 @@ const ZONE = {
   inscarica: { n: 'In scarica', c: '#e8670c', t: 'Sistema molto acceso ma poca energia: le riserve si stanno consumando. La priorità è abbassare il ritmo e ricaricare. Meglio rimandare le decisioni importanti.' },
   scarica: { n: 'Scarica', c: '#e0200b', t: 'Poca energia e poca spinta. Serve un recupero vero: riposo, sonno, ricarica. Non è il momento delle grandi decisioni.' }
 };
+// 6/12, deciso con Manuel: un aggettivo per ogni indice (fasce 75 / 60 / 45 / 30)
+const AGG = {
+  E: ['Molto alta', 'Alta', 'Nella norma', 'Bassa', 'Molto bassa'], sonno: ['Molto rigenerante', 'Rigenerante', 'Sufficiente', 'Poco rigenerante', 'Non rigenerante'],
+  att: ['Molto stabile', 'Stabile', 'Nella norma', 'Dispersa', 'Molto dispersa'], pr: ['Molto pronta', 'Pronta', 'Nella norma', 'Rallentata', 'Molto rallentata'],
+  ctrl: ['Molto saldo', 'Saldo', 'Nella norma', 'Fragile', 'Molto fragile'], autoP: ['Molto accurata', 'Accurata', 'Abbastanza accurata', 'Poco accurata', 'Distante'],
+  appr: ['Molto ricettivo', 'Ricettivo', 'Nella norma', 'Poco ricettivo', 'Bloccato'], res: ['Molto alta', 'Alta', 'Nella norma', 'Bassa', 'Molto bassa'] };
+const agg = (k, v) => { if (!ok(v)) return ''; if (k === 'stress') return v >= 75 ? 'Molto elevato' : v >= 60 ? 'Elevato' : v >= 45 ? 'Moderato' : v >= 30 ? 'Contenuto' : 'Basso';
+  if (k === 'A') return v > 70 ? 'Molto alta' : v > 60 ? 'Alta' : v >= 40 ? 'Giusta' : v >= 30 ? 'Bassa' : 'Molto bassa';
+  const t = AGG[k] || ['Ottimo', 'Buono', 'Nella norma', 'Sotto', 'Basso']; return v >= 75 ? t[0] : v >= 60 ? t[1] : v >= 45 ? t[2] : v >= 30 ? t[3] : t[4]; };
+const parolaHtml = (k, v, c) => ok(v) ? `<span class="w" style="color:${c || colore(v)}">${agg(k, v)}</span>` : '';
 const parola = v => !ok(v) ? '' : v >= 75 ? 'Ottimo' : v >= 60 ? 'Buono' : v >= 45 ? 'Nella norma' : v >= 30 ? 'Sotto' : 'Basso';
 const colore = v => !ok(v) ? '#9a958e' : v >= 75 ? '#1d9e55' : v >= 60 ? '#5aa832' : v >= 45 ? '#d99a00' : v >= 30 ? '#e8670c' : '#e0200b';
 
@@ -327,25 +379,38 @@ function puntiTest(t) { const o = {}; for (const [k] of TEST) { const x = t[k]; 
 function nelTempo(H) {
   const T = {}, n = H.length, perf = h => mean([h.ind.prM, h.ind.prF, h.ind.att]);
   // apprendimento nel tempo: andamento della prestazione grezza (scala generale)
-  T.curva = H.map(h => { const s = k => ok(h.m[k]) ? lin(h.m[k], ...POP[k]) : NaN; return mean([s('pvt_rt'), s('gng_rt'), s('tt_mt'), s('tt_tp'), s('eq_A')]); });
+  // curva nel tempo: tutti i parametri che possono migliorare (velocità, errori, precisione, equilibrio)
+  T.curva = H.map(h => { const s = k => ok(h.m[k]) ? lin(h.m[k], ...POP[k]) : NaN; return mean([mean([s('pvt_rt'), s('gng_rt'), s('tt_mt')]), mean([s('gng_comm'), s('gng_omiss'), s('pvt_lapses')]), mean([s('tt_err'), s('tt_over')]), mean([s('eq_A'), s('eq_C')])]); });
   if (n >= 5) { const c = T.curva.filter(ok); const a = mean(c.slice(0, 2)), b = mean(c.slice(-3)); T.apprTempo = b - a; }
+  // quanto impara e in quanto tempo: guadagno rispetto al margine che aveva, e sessioni per arrivare al 90% del guadagno
+  if (n >= 10) {
+    const c = T.curva.map(x => ok(x) ? x : null), val = c.filter(x => x != null), inizio = mean(val.slice(0, 2)), livello = med(val.slice(-5));
+    T.guadagno = inizio < 100 ? clamp((livello - inizio) / (100 - inizio) * 100, -100, 100) : 0;   // % del margine conquistato
+    const soglia = inizio + 0.9 * (livello - inizio); let k = c.findIndex((x, i) => x != null && i >= 2 && (livello >= inizio ? x >= soglia : x <= soglia)); T.sessioniPlateau = k >= 0 ? k + 1 : null;
+  }
   // resilienza: dopo un calo di energia, quante sessioni/giorni per tornare al solito
   if (n >= 8) {
     const E = H.map(h => h.ind.E), base = med(E), cali = [];
     for (let i = 0; i < n; i++) if (E[i] < base - 12) { const j = E.findIndex((v, k) => k > i && v >= base - 4); if (j > 0) cali.push((H[j].quando - H[i].quando) / 86400e3); }
     T.rimbalzo = cali.length ? med(cali) : null; T.nCali = cali.length;
+    T.stabilita = lin(sd(E.slice(-10)), 5, 20);   // quanto l'energia oscilla da un giorno all'altro
     // carico: energia ultimi 7 giorni rispetto al periodo migliore
     const rec = H.filter(h => H[n - 1].quando - h.quando < 7 * 86400e3).map(h => h.ind.E), roll = [];
     for (let i = 0; i + 5 <= n; i++) roll.push(med(E.slice(i, i + 5)));
     T.carico = Math.max(...roll) - mean(rec);
   }
   // età funzionale: solo dopo 15 sessioni (finita la confidenza con i test)
-  if (n >= 20) {
-    const age = h => mean(['pvt_rt', 'gng_rt', 'tt_tp', 'eq_A', 'eq_C', 'tt_avvio'].map(k => ok(h.m[k]) ? lin(h.m[k], ...POP[k]) : NaN));
-    const ref = mean(H.slice(10, 15).map(age)), ora = mean(H.slice(-5).map(age));
-    const rtRef = mean(H.slice(10, 15).map(h => h.m.pvt_rt)), rtOra = mean(H.slice(-5).map(h => h.m.pvt_rt));
-    T.etaDelta = ok(rtRef) && ok(rtOra) ? (rtOra - rtRef) / 2.5 : null;   // ~2.5 ms all'anno (letteratura)
-    T.etaDir = ora - ref > 4 ? 'giu' : ora - ref < -4 ? 'su' : 'stabile';
+  // ETÀ FUNZIONALE (6/12, deciso con Manuel): dalla 3a sessione, confronto con la sua fascia d'età
+  if (n >= 3) {
+    const ult = H.slice(-3), mm = k => med(ult.map(h => h.m[k]));
+    // equilibrio in tandem a occhi chiusi: tabelle per età in secondi (El Kashlan 1998: 26 s 20-49 anni, 21,3 s 50-59, 20,1 s 60-69, 16 s 70-79)
+    const P = [[30, 30], [26, 40], [21.3, 55], [20.1, 65], [16, 75], [5, 85]], ten = mm('eq_ten');
+    let etaEq = null; if (ok(ten)) { if (ten >= 30) etaEq = 30; else for (let k = 0; k < P.length - 1; k++) if (ten <= P[k][0] && ten >= P[k + 1][0]) { const [a, ea] = P[k], [b, eb] = P[k + 1]; etaEq = ea + (a - ten) / (a - b) * (eb - ea); } if (etaEq == null) etaEq = 85; }
+    // velocità a scelta (Go/No-Go): rallenta in tutta l'età adulta, circa 2,8 ms all'anno; riferimento provvisorio 420 ms a 40 anni (da tarare sul telefono)
+    const rt = mm('gng_rt'), etaRt = ok(rt) ? clamp(40 + (rt - 420) / 2.8, 20, 85) : null;
+    T.etaStima = wavg([[etaEq, .6], [etaRt, .4]]);
+    // nel tempo: dopo il plateau, il cambiamento della velocità tradotto in anni
+    if (T.sessioniPlateau && n >= T.sessioniPlateau + 5) { const rif = med(H.slice(T.sessioniPlateau - 1, T.sessioniPlateau + 2).map(h => h.m.gng_rt)), ora = med(H.slice(-3).map(h => h.m.gng_rt)); if (ok(rif) && ok(ora)) T.etaDelta = (ora - rif) / 2.8; }
   }
   return T;
 }
@@ -374,15 +439,24 @@ function prima() {
     ${scelta('eta', 'La tua fascia d\'età', ['18-29', '30-39', '40-49', '50-59', '60-69', '70+'])}
     <p class="note" style="margin:-6px 0 0">Serve solo a costruire nel tempo i valori di riferimento per età. Non chiediamo nome né data di nascita.</p>
     <div class="warn"><b>Benessere, non diagnosi.</b> Questi test danno indicazioni sul tuo stato di energia e recupero. Non sono esami medici e non sostituiscono il parere di un professionista della salute. Il test di equilibrio si fa scalzi, vicino a un appoggio sicuro.</div>
-    <p class="note" style="margin:0">I dati restano su questo telefono.</p>
+    ${token() ? consensoHtml() : '<p class="note" style="margin:0">I dati restano su questo telefono.</p>'}
     <button class="b1" id="pOk" disabled>Ho capito, continua</button>
   </div>`;
   legaSlider();
   $('eta').querySelectorAll('button').forEach(b => b.addEventListener('click', () => $('pOk').disabled = false));
-  $('pOk').onclick = () => { const v = ['18-29', '30-39', '40-49', '50-59', '60-69', '70+'][chv('eta')]; S('pb_profilo', { eta: v }); home(); };
+  $('pOk').onclick = () => { const v = ['18-29', '30-39', '40-49', '50-59', '60-69', '70+'][chv('eta')]; S('pb_profilo', { eta: v }); salvaConsenso(); home(); };
   scrollTo(0, 0);
 }
+// ---------- condivisione con chi ti segue (solo se il test è aperto dall'app, con il codice del piano) ----------
+function consensoHtml() { return `<label class="note" style="display:flex;gap:10px;align-items:flex-start;margin:0;cursor:pointer"><input type="checkbox" id="pCond" checked style="width:22px;height:22px;flex:none;margin-top:1px"><span>Condividi i risultati con chi ti segue nel percorso. Vengono salvati collegati solo al numero del tuo piano, senza nome. Puoi cambiare idea in qualsiasi momento.</span></label>`; }
+function salvaConsenso() { const c = $('pCond'); if (c) { S('pb_condividi', c.checked); if (c.checked) svuotaCoda(); } }
+function consenso() {
+  $('tHome').hidden = true; document.body.classList.remove('conFoto');
+  app.innerHTML = `<div class="card grid fade"><h2>Condivisione dei risultati</h2>${consensoHtml()}<button class="b1" id="pOk">Continua</button></div>`;
+  $('pOk').onclick = () => { salvaConsenso(); home(); };
+}
 function home() {
+  if (token() && L('pb_condividi') == null) return consenso();
   document.body.classList.remove('conFoto');
   $('tHome').hidden = true;
   const H = sessioni(), last = H[H.length - 1], prof = L('pb_profilo');
@@ -393,11 +467,13 @@ function home() {
       <p>Un breve questionario e 5 test sul telefono. Circa 12-15 minuti.</p>
       <div class="tlist" style="text-align:left"><div><span><b>Questionario</b><small>come ti senti, com'è andata la notte</small></span></div><div><span><b>Target</b><small>porta il mirino sul bersaglio</small></span></div><div><span><b>Go / No-Go</b><small>tocca la mela, non il peperoncino</small></span></div><div><span><b>Prontezza</b><small>reagisci il più in fretta possibile</small></span></div><div><span><b>Equilibrio</b><small>in piedi, piedi in fila, scalzi</small></span></div><div><span><b>Occhi</b><small>guarda lo schermo con il telefono appoggiato</small></span></div></div>
       <div class="row"><button class="b1" id="inizia">Inizia la sessione</button></div>
+      ${token() ? `<p class="note" style="margin:10px 0 0">Condivisione con chi ti segue: <b>${L('pb_condividi') ? 'attiva' : 'non attiva'}</b> · <a href="#" id="cambiaCond">cambia</a> · <a href="index.html?k=${encodeURIComponent(token())}">Torna all'app</a></p>` : ''}
       <div class="row">${last ? '<button class="b2" id="ultimo">Ultimo risultato</button><button class="b2" id="storico">Storico</button>' : ''}<button class="b3" id="demo">Guarda un esempio</button><button class="b3" id="come">Come funziona</button></div>
     </div>
     <p class="note" style="text-align:center">Benessere, non diagnosi · I dati restano su questo telefono.</p>
   </div>`;
   $('inizia').onclick = () => L('pb_profilo') ? startQuest() : prima();
+  if ($('cambiaCond')) $('cambiaCond').onclick = e => { e.preventDefault(); S('pb_condividi', !L('pb_condividi')); if (L('pb_condividi')) svuotaCoda(); home(); };
   if ($('ultimo')) $('ultimo').onclick = () => risultati(H.length - 1);
   if ($('storico')) $('storico').onclick = storico;
   $('demo').onclick = demo; $('come').onclick = copertina;
@@ -467,7 +543,7 @@ function passo() {
     }
     if (p === 'via') {
       S('pb_run', { id: 'pb' + Date.now(), inizio: Date.now(), quest: Q.dati, sonno: Q.sonno, contesto: Q.contesto, sett: Q.sett, test: {} });
-      location.href = 'pb-target.html?pb=1&v=21'; return;
+      location.href = 'pb-target.html?pb=1&v=22'; return;
     }
     STEP++; passo();
   };
@@ -482,7 +558,7 @@ function chiudi() {
   let sonno = run.sonno; if (!sonno) { const g = H.slice().reverse().find(h => h.sonno && oggi(h.quando) === oggi(Date.now())); if (g) sonno = g.sonno; }
   const quando = Date.now(), sess = { id: run.id, quando, eta: (L('pb_profilo') || {}).eta, quest: run.quest, sonno: run.sonno, sonnoUsato: sonno, contesto: run.contesto, sett: run.sett, test: run.test, saltati: run.saltati || {}, m, tp: puntiTest(t) };
   sess.ind = indici(m, run.quest, sonno, H, quando, run.contesto);
-  H.push(sess); S('pb_sessioni', H); localStorage.removeItem('pb_run');
+  H.push(sess); S('pb_sessioni', H); localStorage.removeItem('pb_run'); invia(sess);
   history.replaceState(null, '', 'power-battery.html');
   risultati(H.length - 1);
 }
@@ -493,33 +569,47 @@ function risultati(i, Hdemo) {
   const H = Hdemo || sessioni(), s = H[i], I = s.ind, Hp = H.slice(0, i + 1), T = nelTempo(Hp), prev = H[i - 1];
   const z = ZONE[I.zona] || null, fr = k => { if (!prev || !ok(I[k]) || !ok(prev.ind[k])) return ''; const d = I[k] - prev.ind[k]; return '<span class="freccia" style="color:' + (Math.abs(d) < 5 ? 'var(--soft)' : d > 0 ? 'var(--g)' : 'var(--o)') + '">' + (Math.abs(d) < 5 ? '→' : d > 0 ? '↑' : '↓') + '</span>'; };
   const nStd = Hp.length - 1, std = nStd >= 5 ? 'rispetto al tuo standard' : 'scala generale · il tuo standard è pronto tra ' + (5 - nStd) + ' sessioni';
-  const card = (titolo, k, desc, extra = '') => `<div class="card ix"><div class="ixh"><h3>${titolo}</h3><span class="v" style="color:${colore(I[k])}">${ok(I[k]) ? Math.round(I[k]) : '–'}</span>${fr(k)}</div><div class="bar"><i data-w="${ok(I[k]) ? Math.round(I[k]) : 0}" style="background:${colore(I[k])}"></i></div><div class="ixh"><span class="w" style="color:${colore(I[k])}">${ok(I[k]) ? parola(I[k]) : 'dato mancante'}</span><span class="note" style="margin-left:auto">${desc}</span></div>${extra}</div>`;
+  const card = (titolo, k, desc, extra = '') => `<div class="card ix"><div class="ixh"><h3>${titolo}</h3><span class="v" style="color:${colore(I[k])}">${ok(I[k]) ? Math.round(I[k]) : '–'}</span>${fr(k)}</div><div class="bar"><i data-w="${ok(I[k]) ? Math.round(I[k]) : 0}" style="background:${colore(I[k])}"></i></div><div class="ixh"><span class="w" style="color:${colore(I[k])}">${ok(I[k]) ? agg(k, I[k]) : 'dato mancante'}</span><span class="note" style="margin-left:auto">${desc}</span></div>${extra}</div>`;
   const costr = (titolo, testo, fatto, totale) => `<div class="card ix costr"><div class="ixh"><h3>${titolo}</h3><span class="pill" style="margin-left:auto">in costruzione</span></div><p class="note" style="margin:0">${testo}</p>${totale ? `<div class="prog"><i style="width:${clamp(fatto / totale * 100)}%"></i></div><span class="note">${fatto} di ${totale} sessioni</span>` : ''}</div>`;
   const subBar = (n, v, c) => `<span>${n}</span><div class="bar"><i data-w="${ok(v) ? Math.round(v) : 0}" style="background:${c || colore(v)}"></i></div><b>${ok(v) ? Math.round(v) : '–'}</b>`;
   // stress
   const SP = I.stressParti || {}, stressHtml = ok(I.stress) ? `<div class="card ix"><div class="ixh"><h3>Stress</h3><span class="v" style="color:${I.stress > 65 ? 'var(--o)' : I.stress > 40 ? 'var(--y)' : 'var(--g)'}">${Math.round(I.stress)}</span>${fr('stress')}</div>
-    <div class="note">Il carico che ti logora: quanto si accumula nei giorni e quanto pesa su sonno, recupero e apprendimento. Più alto = più carico.</div><div class="bar"><i data-w="${Math.round(I.stress)}" style="background:linear-gradient(90deg,#1d9e55,#d99a00,#e0200b)"></i></div>
+    <div class="note">Il carico che ti logora: quanto si accumula nei giorni e quanto pesa su sonno, recupero e apprendimento. Più alto = più carico.</div><div class="bar"><i data-w="${Math.round(I.stress)}" style="background:linear-gradient(90deg,#1d9e55,#d99a00,#e0200b)"></i></div><div class="ixh">${parolaHtml('stress', I.stress, colore(100 - I.stress))}</div>
     ${Hp.length < 5 ? `<div class="note">Si affina dopo 5 sessioni (${Hp.length} di 5): l'accumulo nei giorni ha bisogno di storico.</div>` : ''}</div>` : '';
   // apprendimento
   const apprLab = !ok(I.appr) ? '' : I.appr >= 60 ? 'Oggi è una buona giornata per imparare cose nuove' : I.appr >= 40 ? 'Giornata nella norma per imparare' : 'Oggi meglio ripetere che imparare cose nuove';
   const spark = T.curva && T.curva.filter(ok).length >= 3 ? sparkline(T.curva) : '';
-  const apprHtml = `<div class="card ix"><div class="ixh"><h3>Apprendimento</h3><span class="v" style="color:${colore(I.appr)}">${ok(I.appr) ? Math.round(I.appr) : '–'}</span>${fr('appr')}</div><div class="bar"><i data-w="${ok(I.appr) ? Math.round(I.appr) : 0}" style="background:${colore(I.appr)}"></i></div><p style="margin:0;font-weight:650">${apprLab}</p>
-    ${Hp.length >= 5 ? `<div class="note">Nel tempo: ${T.apprTempo > 3 ? 'stai migliorando sessione dopo sessione' : T.apprTempo < -3 ? 'le ultime sessioni sono sotto le prime' : 'andamento stabile'}</div>${spark}` : `<div class="note">La curva nel tempo compare dopo 5 sessioni (${Hp.length} di 5).</div>`}</div>`;
+  const apprHtml = `<div class="card ix"><div class="ixh"><h3>Apprendimento</h3><span class="v" style="color:${colore(I.appr)}">${ok(I.appr) ? Math.round(I.appr) : '–'}</span>${fr('appr')}</div><div class="bar"><i data-w="${ok(I.appr) ? Math.round(I.appr) : 0}" style="background:${colore(I.appr)}"></i></div><div class="ixh">${parolaHtml('appr', I.appr)}</div><p style="margin:0;font-weight:650">${apprLab}</p>
+    ${Hp.length >= 5 ? `<div class="note">Nel tempo: ${T.apprTempo > 3 ? 'stai migliorando sessione dopo sessione' : T.apprTempo < -3 ? 'le ultime sessioni sono sotto le prime' : 'andamento stabile'}.${ok(T.guadagno) ? ' Hai conquistato il ' + Math.max(0, Math.round(T.guadagno)) + '% del margine che avevi' + (T.sessioniPlateau ? ', arrivando al tuo livello in ' + T.sessioniPlateau + ' sessioni.' : '.') : ''}</div>${spark}` : `<div class="note">La curva nel tempo compare dopo 5 sessioni (${Hp.length} di 5).</div>`}</div>`;
   // sonno
   const lastR = ok(I.ricarica) ? null : Hp.slice(0, -1).reverse().find(h => h.ind && ok(h.ind.ricarica));
   const vR = ok(I.ricarica) ? I.ricarica : lastR ? lastR.ind.ricarica : NaN;
   const sonnoHtml = `<div class="card ix"><div class="ixh"><h3>Sonno funzionale <span class="note" style="font-weight:600">(ricarica del sonno)</span></h3><span class="v" style="color:${colore(vR)}">${ok(vR) ? Math.round(vR) : '–'}</span></div>
-    <div class="bar"><i data-w="${ok(vR) ? Math.round(vR) : 0}" style="background:${colore(vR)}"></i></div>
-    <div class="note"><b>Non basta sapere come si dorme:</b> il sonno è stato davvero rigenerante? Ha restituito lucidità e attenzione? Sta favorendo apprendimento e memoria?<br>${ok(I.ricarica) ? '' : lastR ? 'Ultimo valore del mattino: ' + new Date(lastR.quando).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + '. Si aggiorna con un test entro 5 ore dalla sveglia.' : 'Si misura con un test entro 5 ore dalla sveglia. Con un test anche la sera prima vediamo se il sonno fissa quello che hai fatto.'}
-    ${ok(I.sonnoDur) ? ' Stanotte circa ' + I.sonnoDur.toFixed(1).replace('.', ',') + ' ore.' : ''}</div></div>`;
+    <div class="bar"><i data-w="${ok(vR) ? Math.round(vR) : 0}" style="background:${colore(vR)}"></i></div><div class="ixh">${parolaHtml('sonno', vR)}</div>
+    <div class="note"><b>Non basta sapere come si dorme:</b> il sonno è stato davvero rigenerante? Ha restituito lucidità e attenzione? Sta favorendo apprendimento e memoria?<br>${ok(I.ricarica) ? '' : lastR ? 'Ultimo valore del mattino: ' + new Date(lastR.quando).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + '. Si aggiorna con un test entro 5 ore dalla sveglia.' : 'Si misura con un test entro 5 ore dalla sveglia. Con un test anche la sera prima vediamo se il sonno fissa quello che hai fatto.'}</div></div>`;
   // prontezza
   const dP = ok(I.prM) && ok(I.prF) ? I.prM - I.prF : NaN;
-  const prHtml = `<div class="card ix"><div class="ixh"><h3>Prontezza</h3></div><div class="sub">${subBar('Mentale', I.prM, '#7c5cd6')}${subBar('Fisica', I.prF, '#2f7fd1')}</div><div class="note">${!ok(dP) ? '' : Math.abs(dP) < 10 ? 'Mente e corpo sono allineati.' : dP > 0 ? 'La testa è più pronta del corpo: possibile affaticamento fisico.' : 'Il corpo è più pronto della testa: possibile affaticamento mentale.'}</div></div>`;
+  const prHtml = `<div class="card ix"><div class="ixh"><h3>Prontezza</h3></div><div class="sub">${subBar('Mentale', I.prM, '#7c5cd6')}${subBar('Fisica', I.prF, '#2f7fd1')}</div><div class="ixh small">${ok(I.prM) ? '<span>Mentale: ' + parolaHtml('pr', I.prM) + '</span>' : ''}${ok(I.prF) ? '<span style="margin-left:auto">Fisica: ' + parolaHtml('pr', I.prF) + '</span>' : ''}</div><div class="note">${!ok(dP) ? '' : Math.abs(dP) < 10 ? 'Mente e corpo sono allineati.' : dP > 0 ? 'La testa è più pronta del corpo: possibile affaticamento fisico.' : 'Il corpo è più pronto della testa: possibile affaticamento mentale.'}</div></div>`;
   // autoregolazione
-  const autoHtml = `<div class="card ix"><div class="ixh"><h3>Autoregolazione</h3><span class="v" style="color:${colore(I.auto)}">${ok(I.auto) ? Math.round(I.auto) : '–'}</span>${fr('auto')}</div><div class="sub">${subBar('Controllo', I.ctrl)}${subBar('Consapevolezza', I.cons)}</div><div class="note">${I.consDir === 'sovrastima' ? 'Ti senti meglio di come vanno i test: rischi di tirare troppo.' : I.consDir === 'sottostima' ? 'I test vanno meglio di come ti senti: hai più risorse di quanto pensi.' : I.consDir ? 'Come ti senti corrisponde a come vanno i test.' : ''}</div></div>`;
+  const autoHtml = `<div class="card ix"><div class="ixh"><h3>Autopercezione</h3><span class="v" style="color:${colore(I.autoP)}">${ok(I.autoP) ? Math.round(I.autoP) : '–'}</span>${fr('autoP')}</div><div class="bar"><i data-w="${ok(I.autoP) ? Math.round(I.autoP) : 0}" style="background:${colore(I.autoP)}"></i></div><div class="ixh">${parolaHtml('autoP', I.autoP)}</div>
+    <div class="note">Quanto come ti senti corrisponde a come stai davvero. ${I.autoDir === 'sovrastima' ? '<b>Tendi a sovrastimarti:</b> ti senti meglio di come vanno i test, con il rischio di tirare troppo.' : I.autoDir === 'sottostima' ? '<b>Tendi a sottostimarti:</b> i test vanno meglio di come ti senti, hai più risorse di quanto pensi.' : I.autoDir === 'accurata' ? '<b>Ti percepisci in modo accurato.</b>' : ''}${(I.autoN || 0) < 5 ? ' Si affina dopo 5 sessioni.' : ''}</div></div>`;
   // resilienza / età
-  const resHtml = Hp.length >= 8 ? `<div class="card ix"><div class="ixh"><h3>Resilienza</h3></div><p style="margin:0;font-weight:650">${T.rimbalzo != null ? 'Dopo un calo torni al tuo standard in circa ' + Math.max(1, Math.round(T.rimbalzo)) + (Math.round(T.rimbalzo) <= 1 ? ' giorno' : ' giorni') : 'Nessun calo importante finora'}</p><div class="note">Carico che si accumula: <b style="color:${T.carico > 10 ? 'var(--o)' : 'var(--g)'}">${T.carico > 10 ? 'in aumento ↑' : T.carico > 5 ? 'leggero ↗' : 'sotto controllo →'}</b></div></div>` : costr('Resilienza', 'Quanto in fretta torni al tuo standard dopo una giornata pesante, e se il carico si sta accumulando.', Hp.length, 8);
-  const etaHtml = Hp.length >= 20 ? `<div class="card ix"><div class="ixh"><h3>Età funzionale</h3></div><p style="margin:0;font-size:20px;font-weight:800;color:${T.etaDir === 'giu' ? 'var(--g)' : T.etaDir === 'su' ? 'var(--o)' : 'var(--ink)'}">${T.etaDir === 'giu' ? 'Stai ringiovanendo ↓' : T.etaDir === 'su' ? 'Stai invecchiando ↑' : 'Stabile →'}</p><div class="note">${ok(T.etaDelta) && Math.abs(T.etaDelta) >= 1 ? 'Circa ' + Math.abs(Math.round(T.etaDelta)) + ' anni funzionali ' + (T.etaDelta < 0 ? 'in meno' : 'in più') + ' rispetto alle tue prime sessioni stabili. ' : ''}Il valore in anni arriverà quando avremo i dati di riferimento per età.</div></div>` : costr('Età funzionale', 'Quanto sai fare rispetto alla tua età: reazione, equilibrio, controllo, movimento. Si attiva dopo le prime sessioni, quando hai preso confidenza con i test.', Hp.length, 20);
+  // RESILIENZA (6/12, deciso con Manuel): si sblocca solo con almeno 3 test a settimana in modo costante (ultime 2 settimane)
+  const sett1 = Hp.filter(h => s.quando - h.quando < 7 * 86400e3).length, sett2 = Hp.filter(h => s.quando - h.quando >= 7 * 86400e3 && s.quando - h.quando < 14 * 86400e3).length;
+  const freq = Math.min(sett1, 3) + Math.min(sett2, 3), resOk = sett1 >= 3 && sett2 >= 3;   // almeno 3 test in ciascuna delle ultime 2 settimane
+  const resGiorni = T.rimbalzo != null ? lin(T.rimbalzo, 1, 6) : null;
+  const resV = resOk ? wavg([[resGiorni, .4], [I.resSess, .5], [Hp.length >= 8 ? T.stabilita : null, .1]]) : null;
+  const resHtml = resOk ? `<div class="card ix"><div class="ixh"><h3>Resilienza</h3><span class="v" style="color:${colore(resV)}">${ok(resV) ? Math.round(resV) : '–'}</span></div><div class="bar"><i data-w="${ok(resV) ? Math.round(resV) : 0}" style="background:${colore(resV)}"></i></div><div class="ixh">${parolaHtml('res', resV)}</div>
+    <div class="note">La capacità di tornare forte dopo un errore o un calo, nella sessione e nei giorni. ${T.rimbalzo != null ? 'Dopo una giornata storta torni al tuo solito in circa ' + Math.max(1, Math.round(T.rimbalzo)) + (Math.round(T.rimbalzo) <= 1 ? ' giorno.' : ' giorni.') : 'Nessun calo importante finora.'}</div></div>`
+    : costr('Resilienza', 'La capacità di tornare forte dopo un errore o un calo. Si sblocca facendo almeno 3 test a settimana in modo costante, per 2 settimane di fila.', freq, 6);
+  const CENTRO = { '18-29': 24, '30-39': 35, '40-49': 45, '50-59': 55, '60-69': 65, '70+': 75 }, fascia = s.eta || (L('pb_profilo') || {}).eta, centro = CENTRO[fascia];
+  const off = ok(T.etaStima) && centro ? clamp(T.etaStima - centro, -15, 15) : null;
+  const etaHtml = Hp.length >= 3 && off != null ? `<div class="card ix"><div class="ixh"><h3>Età funzionale</h3><span class="pill" style="margin-left:auto">stima</span></div>
+    <div style="position:relative;margin:18px 0 4px"><div class="gauge" style="background:linear-gradient(90deg,#1d9e55,#a3c94a 40%,#d8d3cc 50%,#f0a35c 60%,#e8670c)"><u data-l="${50 + off / 15 * 48}" style="left:50%"></u></div>
+    <div style="position:absolute;left:50%;top:-18px;transform:translateX(-50%);font-size:12px;font-weight:700">${centro} anni</div></div>
+    <div class="gscale"><span>più giovane</span><span>la tua fascia (${fascia})</span><span>più vecchio</span></div>
+    <div class="note">${Math.abs(off) < 3 ? 'In linea con la tua fascia d\'età.' : off < 0 ? 'Funzioni come una persona più giovane della tua fascia d\'età.' : 'Funzioni come una persona un po\' più grande della tua fascia d\'età.'}${ok(T.etaDelta) && Math.abs(T.etaDelta) >= 2 ? ' Rispetto al tuo livello di partenza: circa ' + Math.abs(Math.round(T.etaDelta)) + ' anni funzionali ' + (T.etaDelta < 0 ? 'in meno.' : 'in più.') : ''} Si basa soprattutto sull'equilibrio a occhi chiusi e sulla velocità di risposta.</div></div>`
+    : costr('Età funzionale', 'Quanto sai fare rispetto alla tua età: compare dalla terza sessione.', Hp.length, 3);
 
   const zonaKey = I.zona, A = I.A;
   app.innerHTML = `<div class="grid fade">
@@ -529,16 +619,16 @@ function risultati(i, Hdemo) {
       <div class="zona" style="color:${z ? z.c : 'var(--ink)'}">${z ? z.n : 'Dati incompleti'}</div>
       <p class="consiglio">${z ? z.t : 'Completa più test per calcolare la tua batteria.'}</p>
       <div style="text-align:left;display:grid;gap:4px;margin-top:4px">
-        <div class="ixh"><b>Energia</b><span class="v" style="font-size:22px;color:${colore(I.E)}">${R(I.E) ?? '–'}</span></div>
+        <div class="ixh"><b>Energia</b>${parolaHtml('E', I.E)}<span class="v" style="font-size:22px;color:${colore(I.E)}">${R(I.E) ?? '–'}</span></div>
         <div class="bar"><i data-w="${R(I.E) || 0}" style="background:${colore(I.E)}"></i></div>
-        <div class="ixh" style="margin-top:10px"><b>Attivazione</b><span class="v" style="font-size:22px">${R(A) ?? '–'}</span></div>
+        <div class="ixh" style="margin-top:10px"><b>Attivazione</b>${parolaHtml('A', A, ok(A) && A >= 40 && A <= 60 ? '#1d9e55' : ok(A) && A > 60 ? '#e8670c' : '#2f7fd1')}<span class="v" style="font-size:22px">${R(A) ?? '–'}</span></div>
         <div class="gauge"><u data-l="${ok(A) ? clamp(A, 2, 98) : 50}" style="left:50%"></u></div>
         <div class="gscale"><span>bassa</span><span>giusta</span><span>alta</span></div>
       </div>
       <p class="note" style="margin:0">${std}</p>
     </div>
     ${stressHtml}
-    <div class="g2">${sonnoHtml}${card('Attenzione', 'att', 'qualità e costanza della concentrazione')}${prHtml}${card('Controllo', 'ctrl', 'frenare gli impulsi')}${autoHtml}${apprHtml}${resHtml}${etaHtml}</div>
+    <div class="g2">${sonnoHtml}${card('Attenzione', 'att', 'qualità e costanza della concentrazione')}${prHtml}${card('Controllo', 'ctrl', 'controllo degli impulsi: saper frenare')}${autoHtml}${apprHtml}${resHtml}${etaHtml}</div>
     ${testOggi(s, prev)}
     <details><summary>Dati per il professionista</summary>${dettagli(s, T)}</details>
     <div class="row">${Hdemo ? '<button class="b1" id="esci">Torna alla home</button>' : '<button class="b2" id="sto">Storico</button><button class="b2" id="copia">Copia i dati</button>'}</div>
@@ -566,9 +656,9 @@ function sparkline(c) {
 function dettagli(s, T) {
   const I = s.ind, m = s.m, f = (x, d = 0) => ok(x) ? (+x).toFixed(d).replace('.', ',') : '–';
   const tipo = (() => { const c = I.ctrl, a = I.att; if (!ok(c) || !ok(a)) return '–'; return c < a - 12 ? 'cala più il controllo: tipico dello stress' : a < c - 12 ? 'cala più la vigilanza: tipico del debito di sonno' : 'nessuna prevalenza'; })();
-  const rows = [['Energia oggettiva / percepita', f(I.Eobj) + ' / ' + f(I.Esub)], ['Tipo di calo', tipo], ['Consapevolezza', (I.consDir || '–')],
+  const rows = [['Energia oggettiva / percepita', f(I.Eobj) + ' / ' + f(I.Esub)], ['Tipo di calo', tipo], ['Autopercezione: direzione · scarto energia · sonnolenza · tensione', (I.autoDir || '–') + ' · ' + f(I.gap && I.gap.en) + ' · ' + f(I.gap && I.gap.son) + ' · ' + f(I.gap && I.gap.ten)],
     ['Rallentamento dopo l\'errore (Go/No-Go)', f(m.gng_pes) + ' ms'], ['Apertura occhio a riposo (più basso = più aperto)', f(m.occ_aperto, 2)], ['Apertura geometrica dell\'occhio (sperimentale)', f(m.occ_ear, 3)], ['Ore dal risveglio', f(I.oreSveglio, 1)],
-    ['Sonno funzionale · riparazione · fissaggio', f(I.ricarica) + ' · ' + f(I.ripar) + ' · ' + f(I.fiss)], ['Notte: ore · fabbisogno · punteggio questionario', f(I.sonnoDur, 1) + ' · ' + f(I.fabbisogno, 1) + ' · ' + f(I.sonnoQ)], ['Tremore nel Target (px)', f(m.tt_trem, 2)], ['Apprendimento in sessione (grezzo)', ok(m.appr) ? f(m.appr * 100, 1) + '%' : '–'],
+    ['Sonno funzionale · riparazione · fissaggio', f(I.ricarica) + ' · ' + f(I.ripar) + ' · ' + f(I.fiss)], ['Notte: ore · fabbisogno · punteggio questionario', f(I.sonnoDur, 1) + ' · ' + f(I.fabbisogno, 1) + ' · ' + f(I.sonnoQ)], ['Tremore nel Target (px)', f(m.tt_trem, 2)], ['Resilienza nella sessione · ripresa dopo un calo · dopo un errore', f(I.resSess) + ' · ' + f(m.pvt_ripresa, 2) + ' · ' + f(m.gng_ripresa, 2)], ['Equilibrio, tempo di correzione aperti · chiusi (ms, sperimentale)', f(m.eq_corrA) + ' · ' + f(m.eq_corrC)], ['Apprendimento in sessione (grezzo)', ok(m.appr) ? f(m.appr * 100, 1) + '%' : '–'],
     ['PVT: tempo, cali, anticipi, tenuta', f(m.pvt_rt) + ' ms · ' + f(m.pvt_lapses) + ' · ' + f(m.pvt_fs) + ' · ' + f(m.pvt_tenuta, 2)],
     ['Tenuta nella sessione (punteggio) · Target · Go/No-Go · Occhi', f(I.tenuta) + ' · ' + f(m.tt_tenuta, 2) + ' · ' + f(m.gng_tenuta, 2) + ' · ' + f(m.occ_tenuta, 1)],
     ['Go/No-Go: tempo, errori, omissioni', f(m.gng_rt) + ' ms · ' + f(m.gng_comm) + '% · ' + f(m.gng_omiss) + '%'],
@@ -601,6 +691,8 @@ function demo() {
       tt_avvio: g(420 - 40 * imp + 40 * stanco, 20), tt_mt: g(800 - 120 * imp + 120 * stanco, 50), tt_tp: g(2.6 + .5 * imp - .5 * stanco, .15), tt_err: g(.45, .06), tt_over: g(25 + 15 * stanco, 6), tt_corr: g(.9 + .5 * stanco, .15), tt_esit: g(120 + 80 * stanco, 30), tt_part: Math.max(0, Math.round(g(.5, .6))),
       eq_A: g(.09 + .02 * stanco, .01), eq_C: g(.2 + .06 * stanco, .025), eq_ten: stanco && rnd() < .5 ? 18 : 30, occ_lente: Math.max(0, g(.4 + 1.6 * stanco, .2)), occ_perclos: Math.max(.5, g(3.5 + 4 * stanco, 1)), occ_dur: g(190 + 50 * stanco, 15), occ_aperto: g(.3 + .05 * stanco, .02),
       q_cam: Math.round(clamp(g(7 - 2 * stanco, 1), 0, 10)), q_lav: Math.round(clamp(g(6 - 2 * stanco, 1), 0, 10)), q_ten: Math.round(clamp(g(3 + 4 * stanco, 1), 0, 10)), q_kss: Math.round(clamp(g(3 + 3 * stanco, 1), 1, 9)) };
+    m.gng_app = g(.04 - .05 * stanco, .02); m.tt_app = g(.05 - .05 * stanco, .03); m.gng_tenuta = g(1.01 + .08 * stanco, .02); m.tt_tenuta = g(1.0 + .1 * stanco, .03);
+    m.pvt_ies = m.pvt_rt / (1 - (m.pvt_lapses + m.pvt_fs) / 40); m.gng_ies = m.gng_rt / (1 - (m.gng_comm * .25 + m.gng_omiss * .75) / 100); m.tt_avvio_ies = m.tt_avvio;
     m.gng_rt1 = m.gng_rt * (1 + .04 - .03 * stanco); m.gng_rt2 = m.gng_rt * (1 - .04 + .03 * stanco); m.tt_mt1 = m.tt_mt * 1.05; m.tt_mt2 = m.tt_mt * (.95 + .08 * stanco); if (i === 23) { m.gng_rt1 = H[22].m.gng_rt2 * .96; m.tt_mt1 = H[22].m.tt_mt2 * .95; m.gng_rt2 = m.gng_rt1 * .95; m.tt_mt2 = m.tt_mt1 * .93; }
     const sonno = { letto: stanco ? '00:40' : '23:10', sveglia: new Date(quando).getHours() < 12 ? '07:00' : '07:10', latenza: stanco ? 2 : 0, risvegli: stanco ? 2 : rnd() < .3 ? 1 : 0 };
     const s = { quando, m, sonno, sonnoUsato: sonno, contesto: { caffe: 0, allenamento: 0 } };
@@ -615,6 +707,32 @@ function demo() {
 
 // ====================== avvio ======================
 const NUOVO = /[?&]nuovo=1/.test(location.search);
+// ---------- invio al server (Google), solo con il codice del piano e il consenso ----------
+const API = 'https://script.google.com/macros/s/AKfycbw_arUeUKxe_7lbKZEecvM3NSuxmOjnrnlP8JHRk8NMN1rLZpQ3117xoSfOiZyrYq5P/exec';
+{ const k = (new URLSearchParams(location.search).get('k') || '').trim(); if (k) S('pb_token', k); }
+function token() { return L('pb_token'); }
+function compatta(s) { return { quando: s.quando, eta: s.eta, quest: s.quest, sonno: s.sonno, sonnoUsato: s.sonnoUsato, contesto: s.contesto, sett: s.sett, saltati: s.saltati, m: s.m, ind: s.ind, tp: s.tp }; }
+function invia(s) { if (!token() || L('pb_condividi') !== true) return; const c = L('pb_coda') || []; c.push(compatta(s)); S('pb_coda', c); svuotaCoda(); }
+function svuotaCoda() {
+  const c = L('pb_coda') || []; if (!c.length || !token() || L('pb_condividi') !== true || !navigator.onLine) return;
+  const s = c[0];
+  fetch(API, { method: 'POST', body: JSON.stringify({ op: 'bnPbSalva', t: token(), sessione: s }), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit' })
+    .then(r => r.json()).then(r => { if (r && (r.ok || r.errore === 'dati' || r.errore === 'troppo')) { S('pb_coda', (L('pb_coda') || []).filter(x => x.quando !== s.quando)); svuotaCoda(); } }).catch(() => {});
+}
+addEventListener('online', svuotaCoda); setTimeout(svuotaCoda, 1500);
+// storico dal server: recupera le sessioni che mancano su questo telefono (es. telefono nuovo)
+function recupera() {
+  if (!token() || L('pb_condividi') !== true || !navigator.onLine) return;
+  fetch(API, { method: 'POST', body: JSON.stringify({ op: 'bnPbLeggi', t: token(), tutto: 1 }), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit' })
+    .then(r => r.json()).then(r => {
+      if (!r || !Array.isArray(r.sessioni)) return;
+      const H = sessioni(), gia = new Set(H.map(h => h.quando)), nuove = r.sessioni.filter(x => x && x.quando && x.ind && !gia.has(x.quando));
+      if (!nuove.length || L('pb_run')) return;
+      S('pb_sessioni', H.concat(nuove).sort((a, b) => a.quando - b.quando));
+      if ($('inizia')) home();
+    }).catch(() => {});
+}
+setTimeout(recupera, 800);
 if (/[?&]fine=1/.test(location.search)) chiudi(); else if (!L('pb_cover') || NUOVO) copertina(); else home();
 </script>
 </body>
