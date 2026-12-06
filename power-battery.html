@@ -448,7 +448,7 @@ function prima() {
   scrollTo(0, 0);
 }
 // ---------- condivisione con chi ti segue (solo se il test è aperto dall'app, con il codice del piano) ----------
-function consensoHtml() { return `<label class="note" style="display:flex;gap:10px;align-items:flex-start;margin:0;cursor:pointer"><input type="checkbox" id="pCond" checked style="width:22px;height:22px;flex:none;margin-top:1px"><span>Condividi i risultati con chi ti segue nel percorso. Vengono salvati collegati solo al numero del tuo piano, senza nome. Puoi cambiare idea in qualsiasi momento.</span></label>`; }
+function consensoHtml() { return `<p class="note" style="margin:0">I risultati vengono condivisi con chi ti segue nel percorso, collegati solo al numero del tuo piano, senza nome.</p>`; }
 function salvaConsenso() { const c = $('pCond'); if (c) { S('pb_condividi', c.checked); if (c.checked) svuotaCoda(); } }
 function consenso() {
   $('tHome').hidden = true; document.body.classList.remove('conFoto');
@@ -456,7 +456,6 @@ function consenso() {
   $('pOk').onclick = () => { salvaConsenso(); home(); };
 }
 function home() {
-  if (token() && L('pb_condividi') == null) return consenso();
   document.body.classList.remove('conFoto');
   $('tHome').hidden = true;
   const H = sessioni(), last = H[H.length - 1], prof = L('pb_profilo');
@@ -467,13 +466,12 @@ function home() {
       <p>Un breve questionario e 5 test sul telefono. Circa 12-15 minuti.</p>
       <div class="tlist" style="text-align:left"><div><span><b>Questionario</b><small>come ti senti, com'è andata la notte</small></span></div><div><span><b>Target</b><small>porta il mirino sul bersaglio</small></span></div><div><span><b>Go / No-Go</b><small>tocca la mela, non il peperoncino</small></span></div><div><span><b>Prontezza</b><small>reagisci il più in fretta possibile</small></span></div><div><span><b>Equilibrio</b><small>in piedi, piedi in fila, scalzi</small></span></div><div><span><b>Occhi</b><small>guarda lo schermo con il telefono appoggiato</small></span></div></div>
       <div class="row"><button class="b1" id="inizia">Inizia la sessione</button></div>
-      ${token() ? `<p class="note" style="margin:10px 0 0">Condivisione con chi ti segue: <b>${L('pb_condividi') ? 'attiva' : 'non attiva'}</b> · <a href="#" id="cambiaCond">cambia</a> · <a href="index.html?k=${encodeURIComponent(token())}">Torna all'app</a></p>` : ''}
+      ${token() ? `<p class="note" style="margin:10px 0 0"><a href="index.html?k=${encodeURIComponent(token())}">Torna all'app</a></p>` : ''}
       <div class="row">${last ? '<button class="b2" id="ultimo">Ultimo risultato</button><button class="b2" id="storico">Storico</button>' : ''}<button class="b3" id="demo">Guarda un esempio</button><button class="b3" id="come">Come funziona</button></div>
     </div>
     <p class="note" style="text-align:center">Benessere, non diagnosi · I dati restano su questo telefono.</p>
   </div>`;
   $('inizia').onclick = () => L('pb_profilo') ? startQuest() : prima();
-  if ($('cambiaCond')) $('cambiaCond').onclick = e => { e.preventDefault(); S('pb_condividi', !L('pb_condividi')); if (L('pb_condividi')) svuotaCoda(); home(); };
   if ($('ultimo')) $('ultimo').onclick = () => risultati(H.length - 1);
   if ($('storico')) $('storico').onclick = storico;
   $('demo').onclick = demo; $('come').onclick = copertina;
@@ -709,7 +707,7 @@ function demo() {
 const NUOVO = /[?&]nuovo=1/.test(location.search);
 // ---------- invio al server (Google), solo con il codice del piano e il consenso ----------
 const API = 'https://script.google.com/macros/s/AKfycbw_arUeUKxe_7lbKZEecvM3NSuxmOjnrnlP8JHRk8NMN1rLZpQ3117xoSfOiZyrYq5P/exec';
-{ const k = (new URLSearchParams(location.search).get('k') || '').trim(); if (k) S('pb_token', k); }
+{ const k = (new URLSearchParams(location.search).get('k') || '').trim(); if (k) S('pb_token', k); if (L('pb_token')) S('pb_condividi', true); }
 function token() { return L('pb_token'); }
 function compatta(s) { return { quando: s.quando, eta: s.eta, quest: s.quest, sonno: s.sonno, sonnoUsato: s.sonnoUsato, contesto: s.contesto, sett: s.sett, saltati: s.saltati, m: s.m, ind: s.ind, tp: s.tp }; }
 function invia(s) { if (!token() || L('pb_condividi') !== true) return; const c = L('pb_coda') || []; c.push(compatta(s)); S('pb_coda', c); svuotaCoda(); }
