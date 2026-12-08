@@ -1158,15 +1158,31 @@ var BEN = (function () {
     addEventListener('resize', function () { if ($('bnT').style.display === 'block') resize(); });
   }
   // la scheda nella pagina "Giorno"
+  // frequenza scelta dal cliente (giorni tra un test e l'altro prima del promemoria): 1, 3 o 7
+  var FREQ = { 1: 'tutti i giorni', 3: '3 volte a settimana', 7: '1 volta a settimana' };
+  function freq() { var v = L('pc_pb_freq'); return FREQ[v] ? v : 3; }
+  function sceltaFreq() {
+    var x = document.createElement('div'); x.id = 'bnFreqOv';
+    x.style.cssText = 'position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center';
+    var op = [[1, 'Tutti i giorni', 'Ti ricordo il test ogni giorno. Vedi tutti i valori, compresa la resilienza.'],
+      [3, '3 volte a settimana (consigliato)', 'Ti ricordo il test ogni 3 giorni. Vedi tutti i valori, compresa la resilienza.'],
+      [7, '1 volta a settimana', 'Ti ricordo il test una volta a settimana. Vedi il quadro generale, ma non la resilienza, che si sblocca solo con almeno 3 test a settimana per 2 settimane.']];
+    x.innerHTML = '<div style="background:#fff;border-radius:18px 18px 0 0;max-width:520px;width:100%;padding:18px 16px 24px;font:15px/1.45 system-ui,-apple-system,sans-serif;color:#1a1a1a"><b style="font-size:18px;display:block;margin-bottom:4px">Ogni quanto vuoi fare il test?</b><p style="margin:0 0 12px;color:#7a6a5e;font-size:13px">Puoi cambiarlo quando vuoi. Il test lo puoi fare comunque tutte le volte che vuoi.</p>' +
+      op.map(function (o) { var on = o[0] === freq(); return '<button type="button" data-fq="' + o[0] + '" style="display:block;width:100%;text-align:left;margin:0 0 8px;padding:12px 14px;border-radius:12px;font:inherit;cursor:pointer;background:' + (on ? '#fff3ef' : '#f6f2ec') + ';border:2px solid ' + (on ? '#e0200b' : 'transparent') + '"><b>' + o[1] + '</b><span style="display:block;font-size:13px;color:#7a6a5e">' + o[2] + '</span></button>'; }).join('') +
+      '<p style="margin:6px 0 12px;font-size:13px;color:#7a6a5e">In più: se ogni tanto fai il test la sera e poi di nuovo la mattina dopo, entro 5 ore dal risveglio, vedi anche come ti ricarica la notte.</p><button type="button" data-fq="x" style="width:100%;min-height:44px;border-radius:12px;border:0;background:#1a1a1a;color:#fff;font:inherit;font-weight:800">Chiudi</button></div>';
+    document.body.appendChild(x);
+    x.onclick = function (e) { var b = e.target.closest('[data-fq]'); if (!b && e.target !== x) return; if (b && b.dataset.fq !== 'x') S('pc_pb_freq', +b.dataset.fq); x.remove(); var c = document.querySelector('.bn-scheda'); if (c) { c.outerHTML = schedaHtml(); lega(); } };
+  }
+  function lega() { var b = document.getElementById('bnApri'); if (b) b.onclick = function () { location.href = 'power-battery.html?k=' + encodeURIComponent(O.token) + '&v=22'; }; var fq = document.getElementById('bnFreq'); if (fq) fq.onclick = function (e) { e.preventDefault(); sceltaFreq(); }; }
   function schedaHtml() {
-    var g = giorniDa(), dovuto = g == null || g >= 3;
-    return '<div class="bn-scheda' + (dovuto ? ' dovuto' : '') + '"><div><b>Power Battery</b><span>' + (g == null ? 'Energia, attivazione e ricarica: come stai oggi' : g === 0 ? 'Fatto oggi ✓' : 'Ultimo test: ' + (g === 1 ? 'ieri' : g + ' giorni fa') + (dovuto ? ' · è ora di rifarlo' : '')) + '</span></div><button id="bnApri" type="button">' + (g === 0 ? 'Vedi' : 'Fai il test') + '</button></div>';
+    var g = giorniDa(), fr = freq(), dovuto = g == null || g >= fr;
+    return '<div class="bn-scheda' + (dovuto ? ' dovuto' : '') + '"><div><b>Power Battery</b><span>' + (g == null ? 'Energia, attivazione e ricarica: come stai oggi' : g === 0 ? 'Fatto oggi ✓' : 'Ultimo test: ' + (g === 1 ? 'ieri' : g + ' giorni fa') + (dovuto ? ' · è ora di rifarlo' : '')) + '</span><a href="#" id="bnFreq" style="font-size:12px;color:#7a6a5e;text-decoration:underline">Frequenza: ' + FREQ[fr] + ' · cambia</a></div><button id="bnApri" type="button">' + (g === 0 ? 'Vedi' : 'Fai il test') + '</button></div>';
   }
   return {
     avvia: function (o) { O = o; carica(); svuota(); },
     attivo: function () { return O && O.attivo(); },
     scheda: function () { return O && O.attivo() ? schedaHtml() : ''; },
-    lega: function () { var b = document.getElementById('bnApri'); if (b) b.onclick = function () { location.href = 'power-battery.html?k=' + encodeURIComponent(O.token) + '&v=22'; }; },
+    lega: lega,
     apri: apri
   };
 })();
@@ -2077,7 +2093,7 @@ var BEN = (function () {
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-12-08c', ultimoControllo = Date.now();
+  var VERSIONE = '2026-12-08d', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
