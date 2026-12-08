@@ -659,8 +659,15 @@ var GIOCO = (function () {
   function calcola() { C = GC.calcola(G, SEME, Date.now()); return C; }
   function quando(t) { var g = Math.round((new Date(GC.key(Date.now()) + 'T12:00').getTime() - new Date(GC.key(t) + 'T12:00').getTime()) / 864e5), h = new Date(t); var hh = h.getHours() + ':' + ('0' + h.getMinutes()).slice(-2); return g <= 0 ? 'oggi alle ' + hh : g === 1 ? 'ieri alle ' + hh : g + ' giorni fa'; }
   function likesRow(p) { var l = (p.mioLike ? ['Tu'] : []).concat(p.likes, p.likesFissi || []); if (!l.length) return ''; var t = l.length <= 3 ? l.join(', ').replace(/, ([^,]*)$/, ' e $1') : l.slice(0, 2).join(', ') + ' e altri ' + (l.length - 2); return '<div class="g-likes">' + HEART + '<span>' + l.length + ' · ' + esc(t) + '</span></div>'; }
+  // in cima alla bacheca le cose che riguardano il cliente (suoi post, benvenuto, post dove ha scritto) degli ultimi 2 giorni
+  function perTe(p) {
+    var t = p.at;
+    if (!p.mio && p.id !== 'benvMio') { var mie = (p.cm || []).filter(function (c) { return c.chi === 'Tu'; }); if (!mie.length) return false; t = Math.max.apply(null, mie.map(function (c) { return +String(c.id).replace(/\D/g, '').slice(0, 13) || p.at; })); }
+    return Date.now() - t < 2 * 86400000;
+  }
+  function bacheca() { var a = C.bacheca.filter(perTe), b = C.bacheca.filter(function (p) { return !perTe(p); }); return a.concat(b); }
   function postHtml(p) {
-    return '<div class="g-post"><div class="g-who">' + face(p.mio ? ME : p.chi) + '<div><b>' + esc(p.mio ? 'Tu' : p.chi.n) + '</b> ' + esc(io(p.txt)) + '<div class="g-when">' + quando(p.at) + '</div></div></div>' + likesRow(p) +
+    return '<div class="g-post"><div class="g-who">' + face(p.mio ? ME : p.chi) + '<div>' + (perTe(p) ? '<span style="display:inline-block;background:#e0200b;color:#fff;border-radius:99px;font-size:11px;font-weight:800;padding:1px 8px;margin-right:6px;vertical-align:1px">Per te</span>' : '') + '<b>' + esc(p.mio ? 'Tu' : p.chi.n) + '</b> ' + esc(io(p.txt)) + '<div class="g-when">' + quando(p.at) + '</div></div></div>' + likesRow(p) +
       p.cm.map(function (c) { return '<div class="g-cm"><span><b>' + esc(c.chi) + ':</b> ' + esc(io(c.txt)) + '</span>' + (c.cuore ? '<span class="h">' + HEART + esc(c.cuore) + '</span>' : '') + '</div>'; }).join('') +
       (p.mio ? '' : '<div class="g-rx"><button data-like="' + esc(p.id) + '" class="' + (p.mioLike ? 'on' : '') + '">' + HEART + (p.mioLike ? 'Ti piace' : 'Mi piace') + '</button><button data-cm="' + esc(p.id) + '">' + (p.cosa === 'arrivo' ? 'Dai il benvenuto' : p.cosa === 'traguardo' ? 'Fai i complimenti' : p.cosa === 'aiuto' ? (p.chi.f ? 'Incoraggiala' : 'Incoraggialo') : p.cosa === 'benvenutoMio' ? 'Ringrazia' : 'Scrivi una frase') + '</button></div>') + '</div>';
   }
@@ -684,7 +691,7 @@ var GIOCO = (function () {
       [{ me: 1, p: ME, punti: C.contatore }].concat(C.compagne).map(function (m) { return '<div class="g-mate" data-prof="' + (m.me ? 'me' : esc(m.id)) + '">' + face(m.me ? ME : m.p) + '<div><div class="g-nm">' + esc(m.me ? 'Tu' + (nome() ? ' (' + nome() + ')' : '') : m.p.n) + '</div><div class="g-br"><i style="width:' + Math.min(100, (m.me ? m.punti : m.punti) / 90 * 100) + '%"></i></div></div><div class="g-pt">' + fmt(m.punti) + '</div></div>'; }).join('') + '</div>' +
       '<div class="g-card"><h3>Classifica di ' + GC.nomeMese(mese.m) + ' <span>squadre</span></h3>' + T.map(function (t, i) { return '<div class="g-rk' + (t.me ? ' me' : '') + '"><span class="n">' + (i + 1) + '</span>' + crest(t.c, t.l) + '<span class="nm">' + esc(t.n) + '</span><span class="bar"><i style="width:' + Math.round(t.p / max * 100) + '%;background:' + t.c + '"></i></span><span class="p">' + fmt(t.p) + '</span></div>'; }).join('') +
       '<div style="margin-top:10px;font-size:13px;font-weight:800;color:#7a6a5e">' + coppe() + '</div></div>' +
-      '<div class="g-card"><h3>Bacheca della squadra <span>le ultime notizie</span></h3>' + C.bacheca.slice(0, 3).map(postHtml).join('') + (C.bacheca.length ? '<button class="g-wide ghost" id="gmAll">Apri tutta la bacheca · ' + C.bacheca.length + ' notizie</button>' : '<p class="g-note">Ancora nessuna notizia: le compagne scrivono a pranzo e la sera.</p>') + '</div>' +
+      '<div class="g-card"><h3>Bacheca della squadra <span>le ultime notizie</span></h3>' + bacheca().slice(0, 3).map(postHtml).join('') + (C.bacheca.length ? '<button class="g-wide ghost" id="gmAll">Apri tutta la bacheca · ' + C.bacheca.length + ' notizie</button>' : '<p class="g-note">Ancora nessuna notizia: le compagne scrivono a pranzo e la sera.</p>') + '</div>' +
       '<div class="g-card"><h3>Impostazioni</h3>' + notificheHtml('gioco') + '<button class="g-wide ghost" id="gmCome" style="margin-top:10px">Come funziona il gioco</button></div><div style="height:30px"></div>';
   }
   function ieriHtml() {
@@ -794,7 +801,7 @@ var GIOCO = (function () {
     [].forEach.call($('gmSheet').querySelectorAll('[data-f]'), function (b) { b.onclick = function () { fai({ op: 'frase', grp: grp, i: +b.dataset.f, nome: p.chi.n, f: p.chi.f, post: postId }); if (FULL) openAll(); else chiudiFin(); render(); }; });
   }
   var FULL = false;
-  function openAll() { FULL = true; calcola(); apriFin('<h3>Bacheca della squadra</h3><div>' + C.bacheca.slice(0, 40).map(postHtml).join('') + '</div><button class="g-wide" id="gmOkAll">Chiudi</button>'); $('gmOkAll').onclick = function () { FULL = false; chiudiFin(); }; }
+  function openAll() { FULL = true; calcola(); apriFin('<h3>Bacheca della squadra</h3><div>' + bacheca().slice(0, 40).map(postHtml).join('') + '</div><button class="g-wide" id="gmOkAll">Chiudi</button>'); $('gmOkAll').onclick = function () { FULL = false; chiudiFin(); }; }
   function profilo(id) {
     var me = id === 'me', m = me ? null : C.compagne.filter(function (c) { return c.id === id; })[0]; if (!me && !m) return;
     var mese = C.mesi[C.mesi.length - 1], k0 = mese.m, st = { giorni: 0, pasti: 0, quasi: 0, menu: 0, acqua: 0, msg: 0, quiz: 0, audio: 0, sp: 0 };
@@ -2093,7 +2100,7 @@ var BEN = (function () {
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-12-08d', ultimoControllo = Date.now();
+  var VERSIONE = '2026-12-08e', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
