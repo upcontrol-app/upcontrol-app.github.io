@@ -1246,7 +1246,7 @@ var BEN = (function () {
     AUDIO.forEach(function (a, i) {
       h += '<div class="card audiocard"><h2>' + (i === 0 ? 'L\u2019ULTIMO AUDIO' : 'AUDIO') + (nuovi[a.id] ? ' <span class="nuovo">NUOVO</span>' : '') + '</h2>' +
         '<div class="msgtesta" style="margin:6px 0 2px"><img class="msgfoto" src="' + FOTO + '" alt=""><h3 style="margin:0">' + esc(a.t) + '</h3></div><div class="quando">Arrivato ' + esc(quandoAudio(a.quando)) + ' \u00b7 ' + a.min + ' min \u00b7 ' + restaAudio(a.quando) + '</div>' +
-        '<div class="lettorebox"><iframe class="lettore" src="https://clyp.it/' + esc(a.id) + '/widget" allow="autoplay" scrolling="no" title="' + esc(a.t) + '"></iframe></div><a class="ascoltaqui" href="https://clyp.it/' + esc(a.id) + '" target="_blank" rel="noopener">Non si sente? Ascolta qui</a>' +
+        '<div class="lettorebox"><iframe class="lettore" src="https://clyp.it/' + esc(a.id) + '/widget" allow="autoplay" scrolling="no" title="' + esc(a.t) + '"></iframe></div><a class="ascoltaqui" href="https://clyp.it/' + esc(a.id) + '/widget" target="_blank" rel="noopener">Non si sente? Ascolta qui</a>' +
         '<label class="ascoltato"><input type="checkbox" data-a="' + esc(a.id) + '"' + (st.ascoltati[a.id] ? ' checked' : '') + '> L\u2019ho ascoltato</label></div>';
     });
     h += hf;
@@ -1262,7 +1262,7 @@ var BEN = (function () {
     var h = '<div class="card audiocard"><h2>DA ASCOLTARE ALL\u2019INIZIO</h2>';
     AUDIO_FISSI.forEach(function (a, i) {
       h += (i ? '<div style="height:14px"></div>' : '') + '<div class="msgtesta" style="margin:6px 0 2px"><img class="msgfoto" src="' + FOTO + '" alt=""><h3 style="margin:0">' + esc(a.t) + '</h3></div><div class="quando">' + a.min + ' min</div>' +
-        '<div class="lettorebox"><iframe class="lettore" src="https://clyp.it/' + esc(a.id) + '/widget" allow="autoplay" scrolling="no" title="' + esc(a.t) + '"></iframe></div><a class="ascoltaqui" href="https://clyp.it/' + esc(a.id) + '" target="_blank" rel="noopener">Non si sente? Ascolta qui</a>';
+        '<div class="lettorebox"><iframe class="lettore" src="https://clyp.it/' + esc(a.id) + '/widget" allow="autoplay" scrolling="no" title="' + esc(a.t) + '"></iframe></div><a class="ascoltaqui" href="https://clyp.it/' + esc(a.id) + '/widget" target="_blank" rel="noopener">Non si sente? Ascolta qui</a>';
     });
     return h + '</div>';
   }
@@ -2077,7 +2077,7 @@ var BEN = (function () {
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-12-08a', ultimoControllo = Date.now();
+  var VERSIONE = '2026-12-08b', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
