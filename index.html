@@ -78,8 +78,10 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
 .audiocard h3{margin:2px 0;font-size:1em}
 .audiocard .quando{font-size:.75em;color:var(--soft);margin-bottom:10px}
 .nuovo{display:inline-block;background:var(--red);color:#fff;border-radius:6px;padding:1px 8px;font-size:.85em;font-weight:800;letter-spacing:.05em;margin-left:6px}
-.lettorebox{height:108px;overflow:hidden;border-radius:10px;background:var(--grey)}
-.lettore{display:block;width:100%;height:160px;margin-top:-51px;border:0}
+.lettorebox{height:108px;overflow:hidden;border-radius:10px;background:var(--grey);position:relative}
+.lettorebox::before{content:'Sto caricando l\2019audio\2026';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--soft);font-size:.85em}
+.lettore{display:block;width:100%;height:160px;margin-top:-51px;border:0;position:relative;z-index:1;overflow:hidden;pointer-events:auto}
+.ascoltaqui{display:inline-block;margin-top:6px;font-size:.8em;color:var(--soft)}
 .ascoltato{margin-top:10px;display:flex;gap:8px;align-items:center;font-size:.8em;color:var(--soft)}
 .ascoltato input{width:22px;height:22px;accent-color:var(--red)}
 .prossimoaudio{background:var(--grey);border-radius:12px;padding:10px 12px;font-size:.8em;color:var(--soft);margin-bottom:12px}
@@ -413,6 +415,8 @@ var GC = (function () {
     var ev = [], posts = {}, mesi = {}, ricetteVinte = (g.ricette || []).length, contatore = 0, cumul = 0, medaglieMie = [];
     var squadraMese = {}, rivMese = {}, mieiMese = {}, precMese = {}, regaliMese = {};
     var matesPunti = {};   // punti verso la ricetta di ogni compagna (id -> punti)
+    // ogni 7-10 giorni un compagno chiede un incoraggiamento alla squadra
+    var giorniAiuto = {}; (function () { var ra = R(seed, 'aiuto'), d = 4 + Math.floor(ra() * 4); while (d < giorni.length) { giorniAiuto[d] = 1; d += 7 + Math.floor(ra() * 4); } })();
     function post(o) { posts[o.id] = o; o.likes = o.likes || []; o.cm = o.cm || []; return o; }
     function evento(o) { ev.push(o); return o; }
     function reazioni(o, rr, mie) {   // cuori e commenti sotto un post, con i loro tempi
@@ -447,6 +451,13 @@ var GC = (function () {
       }
       compagneOggi = compagne(seed, sq, gi);
       var r = R(seed, 'g' + k), regali = 0;
+      if (gi === 0) {   // il primo giorno la squadra dà il benvenuto al cliente
+        var t0 = (g.entrato || at(k, 9, 0)) + 20000, rw = R(seed, 'benvMio'), cw = compagneOggi[0];
+        var o8 = post({ id: 'benvMio', at: t0, autore: cw.p.n, chi: cw.p, txt: '🎉 Nuovo arrivo in squadra: un caloroso saluto, {io}!', cosa: 'benvenutoMio' });
+        evento({ id: o8.id, at: o8.at, tipo: 'post', post: o8.id, chi: cw.p, txt: o8.txt });
+        var ordw = shuf(rw, compagneOggi.filter(function (c) { return c.id !== cw.id; })).concat([cw]), frw = shuf(rw, BENV_MIO).slice(0, 4).concat([BENV_SPIEGA]), tw = [2, 9, 21, 38, 60];
+        frw.forEach(function (tx, j) { var c = ordw[j % ordw.length]; tx = tx.split('{nome}').join('{io}'); evento({ id: o8.id + 'C' + j, at: t0 + (tw[j] + Math.floor(rw() * 3)) * 60000, tipo: 'cm', post: o8.id, chi: c.p, txt: tx, like: 1, imp: 1, avviso: 'ti ha scritto: "' + tx + '"' }); });
+      }
       // le compagne: quasi sempre giornata precisa
       compagneOggi.forEach(function (c) {
         if (matesPunti[c.id] == null) matesPunti[c.id] = Math.floor(R(seed, 'pm' + c.id)() * 60);
@@ -462,6 +473,26 @@ var GC = (function () {
       reazioni(o2, R(seed, 'r' + o2.id));
       if (speciale) { regali += 0.5; squadraMese[m] += 2; }
       postMezzodi(k, gi);
+      // 2 giorni su 3 un compagno fa tutte le piccole cose: mezzo punto anche al cliente
+      var rpc = R(seed, 'pc' + k);
+      if (rpc() < 2 / 3) {
+        var cpc = compagneOggi[Math.floor(rpc() * 4)], tpc = at(k, 17, 0) + Math.floor(rpc() * 180) * 60000;
+        var o6 = post({ id: 'pc' + k, at: tpc, autore: cpc.p.n, chi: cpc.p, txt: 'ha fatto tutte le piccole cose di oggi: +½ anche a te!', cosa: 'impresa' });
+        evento({ id: o6.id, at: o6.at, tipo: 'post', post: o6.id, chi: cpc.p, txt: o6.txt, imp: 0, avviso: 'ha fatto tutte le piccole cose di oggi: +½ anche a te!' });
+        reazioni(o6, R(seed, 'r' + o6.id));
+        var dgx = (g.giorni || {})[k] || {};   // il mezzo punto arriva solo nei giorni in cui il cliente ha giocato
+        if (tpc <= ora && ((dgx.p || []).some(function (x) { return x; }) || Object.keys(dgx.a || {}).length)) regali += 0.5;
+      }
+      // ogni tanto un compagno chiede un incoraggiamento: gli altri gli scrivono, poi ringrazia
+      if (giorniAiuto[gi]) {
+        var ra2 = R(seed, 'ai' + k), cai = compagneOggi[Math.floor(ra2() * 4)], tai = at(k, 18, 30) + Math.floor(ra2() * 60) * 60000, lei = cai.p.f;
+        var o7 = post({ id: 'ai' + k, at: tai, autore: cai.p.n, chi: cai.p, txt: 'ha chiesto un incoraggiamento: ' + (lei ? 'facciamole' : 'facciamogli') + ' sentire che siamo con ' + (lei ? 'lei' : 'lui') + '!', cosa: 'aiuto' });
+        evento({ id: o7.id, at: o7.at, tipo: 'post', post: o7.id, chi: cai.p, txt: o7.txt, imp: 1, avviso: 'ha chiesto un incoraggiamento: ' + (lei ? 'scrivile' : 'scrivigli') + ' due righe!' });
+        var altri = shuf(ra2, compagneOggi.filter(function (c) { return c.id !== cai.id; })).slice(0, 2 + Math.floor(ra2() * 2)), frr = shuf(ra2, FR_C7);
+        altri.forEach(function (c, j) { evento({ id: o7.id + 'L' + j, at: tai + (5 + j * 9) * 60000, tipo: 'like', post: o7.id, chi: c.p }); evento({ id: o7.id + 'C' + j, at: tai + (15 + j * 35 + Math.floor(ra2() * 25)) * 60000, tipo: 'cm', post: o7.id, chi: c.p, txt: frr[j % frr.length].split('{nome}').join(cai.p.n) }); });
+        var grz = FR_C8A.filter(function (t) { return t.indexOf('{nome}') < 0; });
+        if (grz.length) evento({ id: o7.id + 'G', at: tai + (190 + Math.floor(ra2() * 60)) * 60000, tipo: 'cm', post: o7.id, chi: cai.p, txt: pick(ra2, grz) });
+      }
       // chi finisce il percorso
       compagneOggi.forEach(function (c) { if (gi === c.fino - 1 && c.fino > 0) { var o = post({ id: 'fine' + c.id, at: at(k, 19, 0), autore: c.p.n, chi: c.p, txt: 'ha finito il percorso ed entra in mantenimento!', cosa: 'traguardo', fine: 1 }); evento({ id: o.id, at: o.at, tipo: 'post', post: o.id, chi: c.p, txt: o.txt, imp: 1, avviso: 'ce l\'ha fatta: ha finito il percorso! ' + (c.p.f ? 'Falle' : 'Fagli') + ' i complimenti.', festa: 'fine' }); reazioni(o, R(seed, 'r' + o.id)); } });
       // chi arriva al posto di chi ha finito
@@ -488,7 +519,7 @@ var GC = (function () {
     (g.azioni || []).forEach(function (a, i) {
       var rr = R(seed, 'az' + i + '_' + a.t);
       if (a.k === 'help') { var o = post({ id: 'h' + a.t, at: a.t, autore: 'Tu', mio: 1, txt: 'chiede un po\' di incoraggiamento alla squadra', cosa: 'richiesta' }); evento({ id: o.id, at: a.t, tipo: 'post', post: o.id, mio: 1, txt: o.txt }); var cc = shuf(rr, compagne(seed, sq, giorni.indexOf(key(a.t)) < 0 ? giorni.length - 1 : giorni.indexOf(key(a.t)))), fr = shuf(rr, FR_C7); cc.forEach(function (c, j) { var tx = fr[j].split('{nome}').join('{io}'); evento({ id: o.id + 'H' + j, at: a.t + (10 + j * 30 + Math.floor(rr() * 50)) * 60000, tipo: 'cm', post: o.id, chi: c.p, txt: tx, like: 1, imp: 1, avviso: 'ti ha scritto: "' + tx + '"' }); }); }
-      if (a.k === 'cm' || a.k === 'benv' || a.k === 'compl') { var p = posts[a.post]; if (!p) return; var chi = p.chi; evento({ id: 'mc' + a.t, at: a.t, tipo: 'cm', post: a.post, mio: 1, txt: a.txt }); if (chi) { evento({ id: 'mc' + a.t + 'H', at: a.t + (10 + Math.floor(rr() * 50)) * 60000, tipo: 'cuore', post: a.post, rif: 'mc' + a.t, chi: chi, txt: 'ha messo un cuore alla tua frase' }); var th = pick(rr, a.k === 'benv' ? FR_C8B : a.k === 'compl' ? FR_C8D : FR_C4); evento({ id: 'mc' + a.t + 'R', at: a.t + (40 + Math.floor(rr() * 140)) * 60000, tipo: 'cm', post: a.post, chi: chi, txt: th, avviso: 'ti ha risposto: "' + th + '"' }); } }
+      if (a.k === 'cm' || a.k === 'benv' || a.k === 'compl' || a.k === 'inc') { var p = posts[a.post]; if (!p) return; var chi = p.chi; evento({ id: 'mc' + a.t, at: a.t, tipo: 'cm', post: a.post, mio: 1, txt: a.txt }); if (chi) { evento({ id: 'mc' + a.t + 'H', at: a.t + (10 + Math.floor(rr() * 50)) * 60000, tipo: 'cuore', post: a.post, rif: 'mc' + a.t, chi: chi, txt: 'ha messo un cuore alla tua frase' }); var th = pick(rr, a.k === 'benv' ? FR_C8B : a.k === 'compl' ? FR_C8D : a.k === 'inc' && FR_C8A.length ? FR_C8A : FR_C4); evento({ id: 'mc' + a.t + 'R', at: a.t + (40 + Math.floor(rr() * 140)) * 60000, tipo: 'cm', post: a.post, chi: chi, txt: th, avviso: 'ti ha risposto: "' + th + '"' }); } }
       if (a.k === 'like') { var q = posts[a.post]; if (q) q.mioLike = !q.mioLike; }
     });
     ev.sort(function (a, b) { return a.at - b.at; });
@@ -504,8 +535,11 @@ var GC = (function () {
     return { sq: sq, oggi: oggi, inizio: inizio, compagne: compagneOggi.map(function (c) { return { p: c.p, id: c.id, punti: matesPunti[c.id] || 0 }; }), contatore: Math.max(0, contatore), ricetteVinte: ricetteVinte, medaglia: contatore >= 45, medaglieMie: medaglieMie, mesi: Object.keys(mesi).sort().map(function (m) { return mesi[m]; }), eventi: ev, bacheca: bacheca, oggiPunti: oggiPunti, nomeMese: nomeMese };
   }
   // frasi (riempite dal file frasi)
-  var FR_C3 = [], FR_C8C = [], FR_C4 = [], FR_C5 = [], FR_C6 = [], FR_C6R = [], FR_C7 = [], FR_C8B = [], FR_C8D = [];
-  function frasi(F) { FR_C3 = F.C3 || []; FR_C8C = (F.C8C || []).map(function (t) { return t; }); FR_C4 = F.C4; FR_C5 = F.C5; FR_C6 = F.C6; FR_C6R = F.C6R; FR_C7 = F.C7; FR_C8B = F.C8B; FR_C8D = F.C8D; }
+  var FR_C3 = [], FR_C8C = [], FR_C4 = [], FR_C5 = [], FR_C6 = [], FR_C6R = [], FR_C7 = [], FR_C8A = [], FR_C8B = [], FR_C8D = [];
+  function frasi(F) { FR_C3 = F.C3 || []; FR_C8C = (F.C8C || []).map(function (t) { return t; }); FR_C4 = F.C4; FR_C5 = F.C5; FR_C6 = F.C6; FR_C6R = F.C6R; FR_C7 = F.C7; FR_C8A = F.C8A || []; FR_C8B = F.C8B; FR_C8D = F.C8D; }
+  // benvenuto al cliente il primo giorno di gioco (frasi senza maschile/femminile: non sappiamo se è un uomo o una donna)
+  var BENV_MIO = ['Che bello averti in squadra, {nome}!', 'Che bello, un nuovo arrivo! Ciao, {nome}!', 'Ciao, {nome}! Qui ci si aiuta sempre.', 'Ciao, {nome}! Un pasto alla volta, insieme si arriva.', 'Finalmente un rinforzo! Ciao, {nome} 💪', 'Ciao, {nome}! Ogni pasto preciso che segni porta punti a tutta la squadra.', 'Ciao, {nome}! I primi giorni sono i più strani, poi diventa un\'abitudine.', 'Che bello, siamo al completo! Ciao, {nome}!'];
+  var BENV_SPIEGA = 'Ciao, {nome}! Funziona così: segni i pasti precisi e ognuno vale punti per tutta la squadra. Se hai dubbi chiedi pure, siamo qui 😊';
   return { sportFatto: sportFatto, calcola: calcola, squadra: squadra, key: key, at: at, addDays: addDays, frasi: frasi, hash: hash, nomeMese: nomeMese, puntiGiorno: puntiGiorno };
 })();
 
@@ -600,7 +634,7 @@ var GIOCO = (function () {
     if (q.op === 'cosa') { gg.a = gg.a || {}; if (q.togli) delete gg.a[q.cosa]; else if (!gg.a[q.cosa]) gg.a[q.cosa] = ora; gg.lista = q.lista; }
     if (q.op === 'aiuto') G.azioni.push({ k: 'help', t: ora });
     if (q.op === 'like') G.azioni.push({ k: 'like', t: ora, post: q.post });
-    if (q.op === 'frase') G.azioni.push({ k: q.grp === 'C8C' ? 'benv' : q.grp === 'C3' ? 'compl' : 'cm', t: ora, post: q.post, txt: (function (t) { return q.f ? t.replace(/Benvenuto/g, 'Benvenuta') : t; })(FR[q.grp][q.i].split('{nome}').join(q.nome || '')) });
+    if (q.op === 'frase') G.azioni.push({ k: q.grp === 'C8C' ? 'benv' : q.grp === 'C3' ? 'compl' : q.grp === 'C2' ? 'inc' : 'cm', t: ora, post: q.post, txt: (function (t) { return q.f ? t.replace(/Benvenuto/g, 'Benvenuta') : t; })(FR[q.grp][q.i].split('{nome}').join(q.nome || '')) });
     if (q.op === 'ricetta') G.ricette.push({ t: ora, scelta: q.scelta });
     if (q.op === 'visto') G.visti[q.cosa] = ora;
   }
@@ -626,9 +660,9 @@ var GIOCO = (function () {
   function quando(t) { var g = Math.round((new Date(GC.key(Date.now()) + 'T12:00').getTime() - new Date(GC.key(t) + 'T12:00').getTime()) / 864e5), h = new Date(t); var hh = h.getHours() + ':' + ('0' + h.getMinutes()).slice(-2); return g <= 0 ? 'oggi alle ' + hh : g === 1 ? 'ieri alle ' + hh : g + ' giorni fa'; }
   function likesRow(p) { var l = (p.mioLike ? ['Tu'] : []).concat(p.likes, p.likesFissi || []); if (!l.length) return ''; var t = l.length <= 3 ? l.join(', ').replace(/, ([^,]*)$/, ' e $1') : l.slice(0, 2).join(', ') + ' e altri ' + (l.length - 2); return '<div class="g-likes">' + HEART + '<span>' + l.length + ' · ' + esc(t) + '</span></div>'; }
   function postHtml(p) {
-    return '<div class="g-post"><div class="g-who">' + face(p.mio ? ME : p.chi) + '<div><b>' + esc(p.mio ? 'Tu' : p.chi.n) + '</b> ' + esc(p.txt) + '<div class="g-when">' + quando(p.at) + '</div></div></div>' + likesRow(p) +
+    return '<div class="g-post"><div class="g-who">' + face(p.mio ? ME : p.chi) + '<div><b>' + esc(p.mio ? 'Tu' : p.chi.n) + '</b> ' + esc(io(p.txt)) + '<div class="g-when">' + quando(p.at) + '</div></div></div>' + likesRow(p) +
       p.cm.map(function (c) { return '<div class="g-cm"><span><b>' + esc(c.chi) + ':</b> ' + esc(io(c.txt)) + '</span>' + (c.cuore ? '<span class="h">' + HEART + esc(c.cuore) + '</span>' : '') + '</div>'; }).join('') +
-      (p.mio ? '' : '<div class="g-rx"><button data-like="' + esc(p.id) + '" class="' + (p.mioLike ? 'on' : '') + '">' + HEART + (p.mioLike ? 'Ti piace' : 'Mi piace') + '</button><button data-cm="' + esc(p.id) + '">' + (p.cosa === 'arrivo' ? 'Dai il benvenuto' : p.cosa === 'traguardo' ? 'Fai i complimenti' : 'Scrivi una frase') + '</button></div>') + '</div>';
+      (p.mio ? '' : '<div class="g-rx"><button data-like="' + esc(p.id) + '" class="' + (p.mioLike ? 'on' : '') + '">' + HEART + (p.mioLike ? 'Ti piace' : 'Mi piace') + '</button><button data-cm="' + esc(p.id) + '">' + (p.cosa === 'arrivo' ? 'Dai il benvenuto' : p.cosa === 'traguardo' ? 'Fai i complimenti' : p.cosa === 'aiuto' ? (p.chi.f ? 'Incoraggiala' : 'Incoraggialo') : p.cosa === 'benvenutoMio' ? 'Ringrazia' : 'Scrivi una frase') + '</button></div>') + '</div>';
   }
   function render() {
     calcola(); var k = oggiK(), gg = G.giorni[k] || {}, p = gg.p || [null, null, null], a = gg.a || {}, mese = C.mesi[C.mesi.length - 1] || { miei: 0, precise: 0, squadra: 0, rivali: [0, 0, 0], m: k.slice(0, 7) };
@@ -651,7 +685,7 @@ var GIOCO = (function () {
       '<div class="g-card"><h3>Classifica di ' + GC.nomeMese(mese.m) + ' <span>squadre</span></h3>' + T.map(function (t, i) { return '<div class="g-rk' + (t.me ? ' me' : '') + '"><span class="n">' + (i + 1) + '</span>' + crest(t.c, t.l) + '<span class="nm">' + esc(t.n) + '</span><span class="bar"><i style="width:' + Math.round(t.p / max * 100) + '%;background:' + t.c + '"></i></span><span class="p">' + fmt(t.p) + '</span></div>'; }).join('') +
       '<div style="margin-top:10px;font-size:13px;font-weight:800;color:#7a6a5e">' + coppe() + '</div></div>' +
       '<div class="g-card"><h3>Bacheca della squadra <span>le ultime notizie</span></h3>' + C.bacheca.slice(0, 3).map(postHtml).join('') + (C.bacheca.length ? '<button class="g-wide ghost" id="gmAll">Apri tutta la bacheca · ' + C.bacheca.length + ' notizie</button>' : '<p class="g-note">Ancora nessuna notizia: le compagne scrivono a pranzo e la sera.</p>') + '</div>' +
-      '<div class="g-card"><h3>Impostazioni</h3>' + notificheHtml('gioco') + '</div><div style="height:30px"></div>';
+      '<div class="g-card"><h3>Impostazioni</h3>' + notificheHtml('gioco') + '<button class="g-wide ghost" id="gmCome" style="margin-top:10px">Come funziona il gioco</button></div><div style="height:30px"></div>';
   }
   function ieriHtml() {
     var y = GC.addDays(oggiK(), -1), d = G.giorni[y]; if (!d || d.ok || !(d.p || []).some(function (x) { return x; })) return '';
@@ -703,6 +737,22 @@ var GIOCO = (function () {
       return;
     }
   }
+  // presentazione del gioco (la prima volta che si apre, poi da "Come funziona")
+  var INTRO = [
+    ['Benvenuta/o!', 'Questo gioco ti aiuta a seguire il percorso giorno per giorno. Ogni volta che rispetti il menù lo segni qui, e così vedi da solo quanto sei costante. Ci vogliono pochi secondi al giorno.'],
+    ['La tua squadra', 'Fai parte di una squadra che gioca con te. I punti che fai tu si sommano a quelli dei compagni: insieme cercate di farne il più possibile per vincere le ricette premio e salire in classifica. In bacheca vedi cosa fanno gli altri e puoi mettere un cuore o scrivere un commento.'],
+    ['Segna i tuoi pasti', 'Dopo colazione, pranzo e cena tocca <b>Sì</b> se hai seguito il menù (1 punto) o <b>Quasi</b> se l\'hai seguito solo in parte (mezzo punto). La sera conferma <b>“oggi niente sgarri”</b> se non hai mangiato altro fuori dal menù: senza questa conferma i punti dei pasti valgono la metà.'],
+    ['Le piccole cose di ogni giorno', 'Ogni giorno trovi anche qualche piccola azione: aprire il menù, bere la giusta quantità d\'acqua, leggere il messaggio del giorno, ascoltare l\'audio, fare attività fisica… Se le completi tutte guadagni <b>mezzo punto tu e tutta la tua squadra</b>. E quando lo fa un tuo compagno, il mezzo punto arriva anche a te.'],
+    ['Ricette premio e classifica', 'Ogni volta che arrivi a <b>90 punti</b> vinci una <b>ricetta premio</b>: la scegli tra quelle che ti vengono proposte e ti spieghiamo come inserirla nel tuo menù. A fine mese la tua squadra va in classifica con le altre.'],
+    ['Se ti serve una mano', 'Se fai fatica a seguire il menù tocca <b>“Mi serve una mano”</b>: la tua squadra ti manderà qualche messaggio di incoraggiamento. A volte potrebbe essere chiesto anche a te di scrivere qualche parola per incoraggiare un compagno. Puoi rivedere queste spiegazioni quando vuoi da <b>“Come funziona”</b>.']
+  ];
+  function intro(i) {
+    var x = INTRO[i], ultimo = i === INTRO.length - 1;
+    apriFin('<div style="text-align:center;font-size:13px;font-weight:800;color:#7a6a5e">' + (i + 1) + ' di ' + INTRO.length + '</div><h3>' + x[0] + '</h3><p style="text-align:center;color:#4a423c;font-size:15px;line-height:1.5">' + x[1] + '</p>' +
+      '<button class="g-wide" id="gmIntroAv">' + (ultimo ? 'Inizio!' : 'Avanti') + '</button>' + (i > 0 ? '<button class="g-wide ghost" id="gmIntroInd">Indietro</button>' : ''), true);
+    $('gmIntroAv').onclick = function () { if (!ultimo) { intro(i + 1); return; } S('pc_g_intro', '1'); S('pc_g_ultima', String(Date.now())); chiudiFin(); render(); };
+    if ($('gmIntroInd')) $('gmIntroInd').onclick = function () { intro(i - 1); };
+  }
   // novità mentre l'app era chiusa
   function mentreEriVia() {
     var ultima = +(L('pc_g_ultima') || 0), ora = Date.now(); S('pc_g_ultima', String(ora));
@@ -726,6 +776,7 @@ var GIOCO = (function () {
     if ((b = t.closest('#gmSp')) && (G.giorni[oggiK()] || {}).sp) { var p3 = C.contatore; fai({ op: 'speciale', togli: true }); calcola(); roll(p3, C.contatore); render(); toast('Pasto speciale tolto.'); return; }
     if ((b = t.closest('#gmSp')) && !(G.giorni[oggiK()] || {}).sp) { var p2 = C.contatore; fai({ op: 'speciale' }); punti(p2, b); render(); burst(60); toast('<svg viewBox="0 0 40 40">' + COIN + '</svg> Pasto speciale rispettato: +½ a tutta la squadra'); return; }
     if ((b = t.closest('[data-cosa]'))) { var k = b.dataset.cosa; if (((G.giorni[oggiK()] || {}).a || {})[k]) { if (k === 'quiz') return; var p4 = C.contatore; fai({ op: 'cosa', cosa: k, lista: lista(), togli: true }); calcola(); roll(p4, C.contatore); render(); toast('Tolto: puoi segnarlo di nuovo quando l\'hai fatto.'); return; } if (k === 'quiz') { quiz(b); return; } cosa(k, b); return; }
+    if (t.closest('#gmCome')) { intro(0); return; }
     if (t.closest('#gmHelp')) { apriFin('<h3>Ti serve una mano?</h3><p style="text-align:center;color:#7a6a5e">Chiedi un po\' di incoraggiamento alla tua squadra: le compagne ti scriveranno nelle prossime ore.</p><button class="g-wide" id="gmSi">Sì, chiedo incoraggiamento</button><button class="g-wide ghost" id="gmNo">Non ora</button>'); $('gmNo').onclick = chiudiFin; $('gmSi').onclick = function () { fai({ op: 'aiuto' }); chiudiFin(); render(); toast('Fatto: la squadra lo saprà presto.'); }; return; }
     if ((b = t.closest('[data-like]'))) { fai({ op: 'like', post: b.dataset.like }); if (FULL) openAll(); render(); return; }
     if ((b = t.closest('[data-cm]'))) { frase(b.dataset.cm); return; }
@@ -737,9 +788,9 @@ var GIOCO = (function () {
   function giornata() { burst(160); fanfare(true, 1.4); vibra([60, 40, 60]); }
   function frase(postId) {
     var p = C.bacheca.filter(function (x) { return x.id === postId; })[0]; if (!p || !p.chi) return;
-    var grp = p.cosa === 'arrivo' ? 'C8C' : p.cosa === 'traguardo' ? 'C3' : 'C1', fx = function (t) { t = t.split('{nome}').join(p.chi.n); return p.chi.f ? t.replace(/Benvenuto/g, 'Benvenuta') : t; };
+    var grp = p.cosa === 'arrivo' ? 'C8C' : p.cosa === 'traguardo' ? 'C3' : p.cosa === 'aiuto' ? 'C2' : p.cosa === 'benvenutoMio' ? 'C8B' : 'C1', fx = function (t) { t = t.split('{nome}').join(p.chi.n); return p.chi.f ? t.replace(/Benvenuto/g, 'Benvenuta') : t; };
     var ch = shuf(FR[grp].map(function (t, i) { return [t, i]; })).slice(0, 6);
-    apriFin('<h3>' + (grp === 'C8C' ? 'Dai il benvenuto a ' : grp === 'C3' ? 'I tuoi complimenti a ' : 'Una frase per ') + esc(p.chi.n) + '</h3><div class="g-chips">' + ch.map(function (x) { return '<button data-f="' + x[1] + '">' + esc(fx(x[0])) + '</button>'; }).join('') + '</div>');
+    apriFin('<h3>' + (grp === 'C8C' ? 'Dai il benvenuto a ' : grp === 'C3' ? 'I tuoi complimenti a ' : grp === 'C2' ? 'Incoraggia ' : grp === 'C8B' ? 'Ringrazia ' : 'Una frase per ') + esc(p.chi.n) + '</h3><div class="g-chips">' + ch.map(function (x) { return '<button data-f="' + x[1] + '">' + esc(fx(x[0])) + '</button>'; }).join('') + '</div>');
     [].forEach.call($('gmSheet').querySelectorAll('[data-f]'), function (b) { b.onclick = function () { fai({ op: 'frase', grp: grp, i: +b.dataset.f, nome: p.chi.n, f: p.chi.f, post: postId }); if (FULL) openAll(); else chiudiFin(); render(); }; });
   }
   var FULL = false;
@@ -794,7 +845,7 @@ var GIOCO = (function () {
   function apri() {
     if (!G) return; if (mant()) { finale(); return; } aperto = true; $('gm').classList.add('on'); document.body.style.overflow = 'hidden'; render(); $('gm').scrollTop = 0;
     var k = oggiK(); if (lista().length && !((G.giorni[k] || {}).a || {}).menu) fai({ op: 'cosa', cosa: 'menu', lista: lista() });
-    render(); mentreEriVia(); setTimeout(feste, 600);
+    render(); if (!L('pc_g_intro')) intro(0); else { mentreEriVia(); setTimeout(feste, 600); }
     api({ op: 'leggi' }).then(function () { if (aperto && !$('gmOv').classList.contains('on')) render(); }).catch(function () {});
   }
   // mentre il gioco è aperto arrivano le reazioni della squadra
@@ -1195,7 +1246,7 @@ var BEN = (function () {
     AUDIO.forEach(function (a, i) {
       h += '<div class="card audiocard"><h2>' + (i === 0 ? 'L\u2019ULTIMO AUDIO' : 'AUDIO') + (nuovi[a.id] ? ' <span class="nuovo">NUOVO</span>' : '') + '</h2>' +
         '<div class="msgtesta" style="margin:6px 0 2px"><img class="msgfoto" src="' + FOTO + '" alt=""><h3 style="margin:0">' + esc(a.t) + '</h3></div><div class="quando">Arrivato ' + esc(quandoAudio(a.quando)) + ' \u00b7 ' + a.min + ' min \u00b7 ' + restaAudio(a.quando) + '</div>' +
-        '<div class="lettorebox"><iframe class="lettore" src="https://clyp.it/' + esc(a.id) + '/widget" allow="autoplay" loading="lazy" title="' + esc(a.t) + '"></iframe></div>' +
+        '<div class="lettorebox"><iframe class="lettore" src="https://clyp.it/' + esc(a.id) + '/widget" allow="autoplay" scrolling="no" title="' + esc(a.t) + '"></iframe></div><a class="ascoltaqui" href="https://clyp.it/' + esc(a.id) + '" target="_blank" rel="noopener">Non si sente? Ascolta qui</a>' +
         '<label class="ascoltato"><input type="checkbox" data-a="' + esc(a.id) + '"' + (st.ascoltati[a.id] ? ' checked' : '') + '> L\u2019ho ascoltato</label></div>';
     });
     h += hf;
@@ -1211,7 +1262,7 @@ var BEN = (function () {
     var h = '<div class="card audiocard"><h2>DA ASCOLTARE ALL\u2019INIZIO</h2>';
     AUDIO_FISSI.forEach(function (a, i) {
       h += (i ? '<div style="height:14px"></div>' : '') + '<div class="msgtesta" style="margin:6px 0 2px"><img class="msgfoto" src="' + FOTO + '" alt=""><h3 style="margin:0">' + esc(a.t) + '</h3></div><div class="quando">' + a.min + ' min</div>' +
-        '<div class="lettorebox"><iframe class="lettore" src="https://clyp.it/' + esc(a.id) + '/widget" allow="autoplay" loading="lazy" title="' + esc(a.t) + '"></iframe></div>';
+        '<div class="lettorebox"><iframe class="lettore" src="https://clyp.it/' + esc(a.id) + '/widget" allow="autoplay" scrolling="no" title="' + esc(a.t) + '"></iframe></div><a class="ascoltaqui" href="https://clyp.it/' + esc(a.id) + '" target="_blank" rel="noopener">Non si sente? Ascolta qui</a>';
     });
     return h + '</div>';
   }
@@ -1722,7 +1773,7 @@ var BEN = (function () {
     return '<section class="card' + (piccola ? ' piccola' : '') + '"><h2><span>' + esc(titolo) + (extra && extra.spostato ? '<span class="spostato">(spostato)</span>' : '') + '</span>' + (tipo ? '<span class="tipo">' + esc(tipo) + '</span>' : '') + '</h2><p>' + esc(testo) + '</p>' + (extra && extra.appunto ? boxAppunto(extra.m, extra.d) : '') + '</section>';
   }
   function vistaGiorno() {
-    var h = (msgAttivi() ? boxNome('home') : '') + (typeof BEN !== 'undefined' ? BEN.scheda() : '') + guidaHome() + bannerAudio() + bannerFoto() + bannerProssimo() + validita() + richiamo() + '<div class="giorni" role="group" aria-label="Giorno della settimana">';
+    var h = bannerAudio() + bannerFoto() + (msgAttivi() ? boxNome('home') : '') + (typeof BEN !== 'undefined' ? BEN.scheda() : '') + guidaHome() + bannerProssimo() + validita() + richiamo() + '<div class="giorni" role="group" aria-label="Giorno della settimana">';
     for (var d = 0; d < 7; d++) h += '<button type="button" data-d="' + d + '" aria-pressed="' + (d === giorno) + '" class="' + (d === oggi ? 'oggi' : '') + '"><b>' + (d + 1) + '</b>' + BREVI[d] + '</button>';
     h += '</div><h2 style="margin:0 0 10px;font-size:1.05em">' + GIORNI[giorno] + (giorno === oggi ? ' \u00b7 oggi' : '') + '</h2>';
     if (puo('scambi')) h += '<div class="barra"><button type="button" id="scGiorno">\u21c4 Scambia tutto il giorno</button>' + (modificato() ? '<button type="button" class="ripri" id="ripri">Ripristina ordine originale</button>' : '') + '</div>' + notaScambi();
@@ -2026,7 +2077,7 @@ var BEN = (function () {
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-12-07a', ultimoControllo = Date.now();
+  var VERSIONE = '2026-12-08a', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
