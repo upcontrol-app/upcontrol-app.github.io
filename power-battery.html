@@ -346,12 +346,12 @@ function zona(E, A, S) {
   return E < 45 ? 'scarica' : 'ottimale';
 }
 const ZONE = {
-  pieno: { n: 'Pieno potenziale', c: '#0f7c6c', t: 'Energia alta e sistema acceso, senza logoramento. Si può spingere e dare il massimo, ma bisogna fare attenzione a non bruciare tutto in una volta.' },
-  ottimale: { n: 'Carica ottimale', c: '#1d9e55', t: 'Energia piena e attivazione giusta: energia da usare al meglio. Situazione buona per prendere decisioni.' },
-  sovra: { n: 'Sovraccarico', c: '#d99a00', t: 'Energia e spinta ci sono, ma il carico si sta accumulando. Utile scaricare l\'eccesso con movimento breve e stacchi mentali, e alleggerire le richieste.' },
-  spenta: { n: 'Carica ma spenta', c: '#2f7fd1', t: 'L\'energia c\'è ma manca la spinta. Utile cercare attività che stimolano e interessano. Buon momento per capire cosa fare, senza fretta.' },
-  inscarica: { n: 'In scarica', c: '#e8670c', t: 'Sistema molto acceso ma poca energia: le riserve si stanno consumando. La priorità è abbassare il ritmo e ricaricare. Meglio rimandare le decisioni importanti.' },
-  scarica: { n: 'Scarica', c: '#e0200b', t: 'Poca energia e poca spinta. Serve un recupero vero: riposo, sonno, ricarica. Non è il momento delle grandi decisioni.' }
+  pieno: { n: 'Pieno potenziale', c: '#0f7c6c', t: 'Energia alta e sistema acceso, senza segni di logoramento.' },
+  ottimale: { n: 'Carica ottimale', c: '#1d9e55', t: 'Energia piena e attivazione giusta.' },
+  sovra: { n: 'Sovraccarico', c: '#d99a00', t: 'Energia e spinta ci sono, ma il carico si sta accumulando.' },
+  spenta: { n: 'Carica ma spenta', c: '#2f7fd1', t: 'L\'energia c\'è ma manca la spinta.' },
+  inscarica: { n: 'In scarica', c: '#e8670c', t: 'Sistema molto acceso ma poca energia: le riserve si stanno consumando.' },
+  scarica: { n: 'Scarica', c: '#e0200b', t: 'Poca energia e poca spinta: batteria da ricaricare.' }
 };
 // 6/12, deciso con Manuel: un aggettivo per ogni indice (fasce 75 / 60 / 45 / 30)
 const AGG = {
@@ -424,9 +424,8 @@ function copertina() {
     <div class="claim">Come ti senti non sempre corrisponde a <em>come stai davvero</em>.</div>
     <p>Power Battery misura, con test semplici sul telefono basati su prove usate nella ricerca scientifica, come stai davvero e qual è la tua energia di oggi:</p>
     <div class="chips"><span>Energia</span><span>Attivazione</span><span>Attenzione</span><span>Prontezza</span><span>Equilibrio</span><span class="x">Resilienza</span><span class="x">Età funzionale</span></div>
-    <p>Ti dice in che stato è la tua batteria e cosa ti conviene fare:</p>
-    <div class="azioni"><div><small>🚀</small>Spingere</div><div><small>🐢</small>Rallentare</div><div><small>🔋</small>Ricaricarti</div></div>
-    <p class="soft">Con il tempo impara a conoscerti sempre meglio, per darti dati e indicazioni sempre più accurati.</p>
+    <p>Ti dice in che stato è la tua batteria.</p>
+    <p class="soft">Con il tempo impara a conoscerti sempre meglio, per darti dati sempre più accurati.</p>
     <button class="b1" id="cIn">Inizia</button>
   </div>`;
   $('cIn').onclick = () => { S('pb_cover', 1); (L('pb_profilo') && !NUOVO) ? home() : prima(); };
@@ -575,9 +574,9 @@ function risultati(i, Hdemo) {
     <div class="note">Il carico che ti logora: quanto si accumula nei giorni e quanto pesa su sonno, recupero e apprendimento. Più alto = più carico.</div><div class="bar"><i data-w="${Math.round(I.stress)}" style="background:linear-gradient(90deg,#1d9e55,#d99a00,#e0200b)"></i></div><div class="ixh">${parolaHtml('stress', I.stress, colore(100 - I.stress))}</div>
     ${Hp.length < 5 ? `<div class="note">Si affina dopo 5 sessioni (${Hp.length} di 5): l'accumulo nei giorni ha bisogno di storico.</div>` : ''}</div>` : '';
   // apprendimento
-  const apprLab = !ok(I.appr) ? '' : I.appr >= 60 ? 'Oggi è una buona giornata per imparare cose nuove' : I.appr >= 40 ? 'Giornata nella norma per imparare' : 'Oggi meglio ripetere che imparare cose nuove';
+  const apprLab = !ok(I.appr) ? '' : I.appr >= 75 ? 'Ottima capacità di apprendimento' : I.appr >= 60 ? 'Buona capacità di apprendimento' : I.appr >= 45 ? 'Discreta capacità di apprendimento' : '';
   const spark = T.curva && T.curva.filter(ok).length >= 3 ? sparkline(T.curva) : '';
-  const apprHtml = `<div class="card ix"><div class="ixh"><h3>Apprendimento</h3><span class="v" style="color:${colore(I.appr)}">${ok(I.appr) ? Math.round(I.appr) : '–'}</span>${fr('appr')}</div><div class="bar"><i data-w="${ok(I.appr) ? Math.round(I.appr) : 0}" style="background:${colore(I.appr)}"></i></div><div class="ixh">${parolaHtml('appr', I.appr)}</div><p style="margin:0;font-weight:650">${apprLab}</p>
+  const apprHtml = `<div class="card ix"><div class="ixh"><h3>Apprendimento</h3><span class="v" style="color:${colore(I.appr)}">${ok(I.appr) ? Math.round(I.appr) : '–'}</span>${fr('appr')}</div><div class="bar"><i data-w="${ok(I.appr) ? Math.round(I.appr) : 0}" style="background:${colore(I.appr)}"></i></div><div class="ixh">${ok(I.appr) && I.appr >= 45 ? parolaHtml('appr', I.appr) : ''}</div><p style="margin:0;font-weight:650">${apprLab}</p>
     ${Hp.length >= 5 ? `<div class="note">Nel tempo: ${T.apprTempo > 3 ? 'stai migliorando sessione dopo sessione' : T.apprTempo < -3 ? 'le ultime sessioni sono sotto le prime' : 'andamento stabile'}.${ok(T.guadagno) ? ' Hai conquistato il ' + Math.max(0, Math.round(T.guadagno)) + '% del margine che avevi' + (T.sessioniPlateau ? ', arrivando al tuo livello in ' + T.sessioniPlateau + ' sessioni.' : '.') : ''}</div>${spark}` : `<div class="note">La curva nel tempo compare dopo 5 sessioni (${Hp.length} di 5).</div>`}</div>`;
   // sonno
   const lastR = ok(I.ricarica) ? null : Hp.slice(0, -1).reverse().find(h => h.ind && ok(h.ind.ricarica));
@@ -587,10 +586,10 @@ function risultati(i, Hdemo) {
     <div class="note"><b>Non basta sapere come si dorme:</b> il sonno è stato davvero rigenerante? Ha restituito lucidità e attenzione? Sta favorendo apprendimento e memoria?<br>${ok(I.ricarica) ? '' : lastR ? 'Ultimo valore del mattino: ' + new Date(lastR.quando).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + '. Si aggiorna con un test entro 5 ore dalla sveglia.' : 'Si misura con un test entro 5 ore dalla sveglia. Con un test anche la sera prima vediamo se il sonno fissa quello che hai fatto.'}</div></div>`;
   // prontezza
   const dP = ok(I.prM) && ok(I.prF) ? I.prM - I.prF : NaN;
-  const prHtml = `<div class="card ix"><div class="ixh"><h3>Prontezza</h3></div><div class="sub">${subBar('Mentale', I.prM, '#7c5cd6')}${subBar('Fisica', I.prF, '#2f7fd1')}</div><div class="ixh small">${ok(I.prM) ? '<span>Mentale: ' + parolaHtml('pr', I.prM) + '</span>' : ''}${ok(I.prF) ? '<span style="margin-left:auto">Fisica: ' + parolaHtml('pr', I.prF) + '</span>' : ''}</div><div class="note">${!ok(dP) ? '' : Math.abs(dP) < 10 ? 'Mente e corpo sono allineati.' : dP > 0 ? 'La testa è più pronta del corpo: possibile affaticamento fisico.' : 'Il corpo è più pronto della testa: possibile affaticamento mentale.'}</div></div>`;
+  const prHtml = `<div class="card ix"><div class="ixh"><h3>Prontezza</h3></div><div class="sub">${subBar('Mentale', I.prM, '#7c5cd6')}${subBar('Fisica', I.prF, '#2f7fd1')}</div><div class="ixh small">${ok(I.prM) ? '<span>Mentale: ' + parolaHtml('pr', I.prM) + '</span>' : ''}${ok(I.prF) ? '<span style="margin-left:auto">Fisica: ' + parolaHtml('pr', I.prF) + '</span>' : ''}</div><div class="note">${!ok(dP) ? '' : Math.abs(dP) < 10 ? 'Mente e corpo sono allineati.' : dP > 0 ? 'La testa è più pronta del corpo.' : 'Il corpo è più pronto della testa.'}</div></div>`;
   // autoregolazione
   const autoHtml = `<div class="card ix"><div class="ixh"><h3>Autopercezione</h3><span class="v" style="color:${colore(I.autoP)}">${ok(I.autoP) ? Math.round(I.autoP) : '–'}</span>${fr('autoP')}</div><div class="bar"><i data-w="${ok(I.autoP) ? Math.round(I.autoP) : 0}" style="background:${colore(I.autoP)}"></i></div><div class="ixh">${parolaHtml('autoP', I.autoP)}</div>
-    <div class="note">Quanto come ti senti corrisponde a come stai davvero. ${I.autoDir === 'sovrastima' ? '<b>Tendi a sovrastimarti:</b> ti senti meglio di come vanno i test, con il rischio di tirare troppo.' : I.autoDir === 'sottostima' ? '<b>Tendi a sottostimarti:</b> i test vanno meglio di come ti senti, hai più risorse di quanto pensi.' : I.autoDir === 'accurata' ? '<b>Ti percepisci in modo accurato.</b>' : ''}${(I.autoN || 0) < 5 ? ' Si affina dopo 5 sessioni.' : ''}</div></div>`;
+    <div class="note">Quanto come ti senti corrisponde a come stai davvero. ${I.autoDir === 'sovrastima' ? '<b>Tendi a sovrastimarti:</b> ti senti meglio di come vanno i test.' : I.autoDir === 'sottostima' ? '<b>Tendi a sottostimarti:</b> i test vanno meglio di come ti senti.' : I.autoDir === 'accurata' ? '<b>Ti percepisci in modo accurato.</b>' : ''}${(I.autoN || 0) < 5 ? ' Si affina dopo 5 sessioni.' : ''}</div></div>`;
   // resilienza / età
   // RESILIENZA (6/12, deciso con Manuel): si sblocca solo con almeno 3 test a settimana in modo costante (ultime 2 settimane)
   const sett1 = Hp.filter(h => s.quando - h.quando < 7 * 86400e3).length, sett2 = Hp.filter(h => s.quando - h.quando >= 7 * 86400e3 && s.quando - h.quando < 14 * 86400e3).length;
