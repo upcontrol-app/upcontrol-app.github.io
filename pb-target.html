@@ -56,7 +56,7 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 </div>
 
 <style>
-#vTest{position:fixed;inset:0;background:var(--bg);display:none;touch-action:none;user-select:none;-webkit-user-select:none}
+#vTest{position:fixed;inset:0;background:var(--bg);display:none;touch-action:none;user-select:none;-webkit-user-select:none}#vTest,#vTest *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#cv{touch-action:none;display:block}.pbbar{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #vTest canvas{position:absolute;inset:0;width:100%;height:100%}
 #annuncio{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;background:var(--bg);font-size:clamp(28px,8vw,40px);font-weight:700;line-height:1.15;z-index:2}#annuncio small{display:block;font-size:17px;font-weight:600;color:var(--soft);margin-top:10px}
 #tbar{position:absolute;left:0;right:0;top:max(10px,env(safe-area-inset-top));text-align:center;color:var(--soft);font-size:14px;pointer-events:none}
@@ -131,21 +131,22 @@ const sd = a => { const m = mean(a); return Math.sqrt(mean(a.map(x => (x - m) **
 const f = (x, d = 0) => isFinite(x) ? x.toLocaleString('it-IT', { maximumFractionDigits: d, minimumFractionDigits: d }) : '–';
 
 function resize() { dpr = devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); draw(); }
-addEventListener('resize', resize);
+addEventListener('resize', resize); if (window.visualViewport) visualViewport.addEventListener('resize', resize);
 
 function makePlan() { // 12 prove: 3 dimensioni x 3 distanze bilanciate, direzioni casuali nella metà alta
   const p = []; for (let i = 0; i < N; i++) p.push({ r: SIZES[i % 3], d: DISTS[Math.floor(i / 3) % 3] });
   for (let i = p.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
   return p;
 }
-function home() { return { x: W / 2, y: H - Math.max(90, H * 0.14) - OFF }; }
+// punto di partenza alzato: su iPhone (iOS 26) la barra di Safari galleggia sopra il fondo della pagina e copriva il punto rosso
+function home() { const vh = (window.visualViewport && visualViewport.height) || H; return { x: W / 2, y: Math.min(H, vh) - Math.max(150, vh * 0.2) - OFF }; }
 function annuncia(h, ms, poi) { const a = $('annuncio'); a.innerHTML = '<div>' + h + '</div>'; a.style.display = 'flex'; state = 'gap'; setTimeout(() => { a.style.display = 'none'; poi(); }, ms); }
 function newTrial() {
   const pl = plan[warm + trials.length], h = home(), reach = Math.min(W * 0.9, H * 0.75);
   let ang, tx, ty, tries = 0;
   do { ang = (-Math.PI / 2) + (Math.random() - 0.5) * Math.PI * 0.8; tx = h.x + Math.cos(ang) * pl.d * reach; ty = h.y + Math.sin(ang) * pl.d * reach; tries++; }
   while ((tx < pl.r + 12 || tx > W - pl.r - 12 || ty < pl.r + 50) && tries < 50);
-  cur = { r: pl.r, tx, ty, hx: h.x, hy: h.y, D: Math.hypot(tx - h.x, ty - h.y), pts: [], shown: 0, fore: 600 + Math.random() * 900 };
+  avviso(''); cur = { off: OFF, r: pl.r, tx, ty, hx: h.x, hy: h.y, D: Math.hypot(tx - h.x, ty - h.y), pts: [], shown: 0, fore: 600 + Math.random() * 900 };
   state = 'wait'; draw(); $('tbar').textContent = (warm < WARM ? 'Riscaldamento ' + (warm + 1) + ' di ' + WARM : 'Prova ' + (trials.length + 1) + ' di ' + N) + ' · appoggia il dito sul punto rosso';
 }
 function draw() {
@@ -166,24 +167,29 @@ function draw() {
   }
   mir(fx.x, fx.y, state === 'move' ? '#e0200b' : ink);
 }
+function avviso(t) { const b = $('tbar'); if (t) { b.textContent = t; b.style.color = '#e0200b'; b.style.fontSize = '18px'; b.style.fontWeight = '700'; } else { b.style.color = ''; b.style.fontSize = ''; b.style.fontWeight = ''; } }
 cv.addEventListener('pointerdown', e => {
   if (state !== 'wait' || !cur) return; e.preventDefault();
-  if (Math.hypot(e.clientX - cur.hx, e.clientY - OFF - cur.hy) > 46) { $('tbar').textContent = 'Appoggia il dito proprio sul punto rosso'; return; }
+  // si parte toccando il punto rosso (il mirino resta sopra il dito) o anche il mirino stesso
+  const dPad = Math.hypot(e.clientX - cur.hx, e.clientY - OFF - cur.hy), dMir = Math.hypot(e.clientX - cur.hx, e.clientY - cur.hy);
+  if (dPad > 60 && dMir > 50) { avviso('Appoggia il dito sul punto rosso, sotto il mirino'); return; }
+  cur.off = dPad <= 60 ? OFF : e.clientY - cur.hy; avviso('');
   try { cv.setPointerCapture(e.pointerId); } catch (x) {}
   state = 'hold'; $('tbar').textContent = 'Tieni fermo…';
-  timer = setTimeout(() => { if (state !== 'hold') return; cur.shown = performance.now(); state = 'move'; cur.pts.push({ x: e.clientX, y: e.clientY - OFF, t: cur.shown }); $('tbar').textContent = 'Porta il mirino al centro e lascia'; draw(); }, cur.fore);
+  timer = setTimeout(() => { if (state !== 'hold') return; cur.shown = performance.now(); state = 'move'; cur.pts.push({ x: e.clientX, y: e.clientY - cur.off, t: cur.shown }); $('tbar').textContent = 'Porta il mirino al centro e lascia'; draw(); }, cur.fore);
 });
 cv.addEventListener('pointermove', e => {
-  if (state === 'hold') { if (Math.hypot(e.clientX - cur.hx, e.clientY - OFF - cur.hy) > 30) { clearTimeout(timer); state = 'wait'; cur.false = (cur.false || 0) + 1; $('tbar').textContent = 'Troppo presto: aspetta il bersaglio. Riappoggia il dito.'; } return; }
+  if (state === 'hold') { if (Math.hypot(e.clientX - cur.hx, e.clientY - cur.off - cur.hy) > 30) { clearTimeout(timer); state = 'wait'; cur.false = (cur.false || 0) + 1; $('tbar').textContent = 'Troppo presto: aspetta il bersaglio. Riappoggia il dito.'; } return; }
   if (state !== 'move') return;
-  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-  for (const c of evs) cur.pts.push({ x: c.clientX, y: c.clientY - OFF, t: c.timeStamp || performance.now() });
+  // su alcuni iPhone getCoalescedEvents esiste ma restituisce una lista vuota: allora si usa l'evento stesso
+  let evs = []; try { evs = e.getCoalescedEvents ? e.getCoalescedEvents() : []; } catch (x) {} if (!evs || !evs.length) evs = [e];
+  for (const c of evs) cur.pts.push({ x: c.clientX, y: c.clientY - cur.off, t: c.timeStamp || performance.now() });
   draw();
 });
 const up = e => {
   if (state === 'hold') { clearTimeout(timer); state = 'wait'; cur.false = (cur.false || 0) + 1; $('tbar').textContent = 'Troppo presto: aspetta il bersaglio. Riappoggia il dito.'; return; }
   if (state !== 'move') return;
-  cur.pts.push({ x: e.clientX, y: e.clientY - OFF, t: e.timeStamp || performance.now(), end: 1 });
+  cur.pts.push({ x: e.clientX, y: e.clientY - cur.off, t: e.timeStamp || performance.now(), end: 1 });
   state = 'gap'; const a = analizza(cur), c0 = cur; cur = null; draw();
   // prova annullata: dito staccato a metà strada, interrotta o troppo lunga
   const valida = e.type !== 'pointercancel' && a.arrivo >= 0.6 && a.mt < 3000;
@@ -196,6 +202,9 @@ const up = e => {
 };
 window.__bersaglio = () => cur && cur.shown ? { x: cur.tx, y: cur.ty } : null; // per le prove automatiche
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+// iPhone: tenendo premuto il dito, iOS avviava la selezione del testo (o lo scorrimento) e annullava il tocco: il bersaglio spariva appena si muoveva il dito
+for (const ev of ['touchstart', 'touchmove']) cv.addEventListener(ev, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+for (const ev of ['selectstart', 'contextmenu', 'gesturestart']) $('vTest').addEventListener(ev, e => e.preventDefault());
 
 // ---------- analisi di una prova ----------
 function analizza(c) {
