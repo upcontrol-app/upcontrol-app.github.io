@@ -148,6 +148,7 @@ function newTrial() {
   while ((tx < pl.r + 12 || tx > W - pl.r - 12 || ty < pl.r + 50) && tries < 50);
   avviso(''); cur = { off: OFF, r: pl.r, tx, ty, hx: h.x, hy: h.y, D: Math.hypot(tx - h.x, ty - h.y), pts: [], shown: 0, fore: 600 + Math.random() * 900 };
   state = 'wait'; draw(); $('tbar').textContent = (warm < WARM ? 'Riscaldamento ' + (warm + 1) + ' di ' + WARM : 'Prova ' + (trials.length + 1) + ' di ' + N) + ' · appoggia il dito sul punto rosso';
+  if (dito) setTimeout(() => { if (state === 'wait' && cur && dito) avvia(dito.x, dito.y, dito.id); }, 80);
 }
 function draw() {
   cx.clearRect(0, 0, W, H); if (!cur) return;
@@ -172,19 +173,26 @@ function avviso(t) { const b = $('tbar'); if (t) { b.textContent = t; b.style.co
 function tempo(e) { const n = performance.now(), t = e && e.timeStamp; return (t && Math.abs(t - n) < 5000) ? t : n; }
 // se il telefono "perde" il dito (nessun pointerup), il test non deve restare bloccato: la prova si annulla e si ripete
 function perso(x, y) { if (state === 'hold' || state === 'move') up({ type: 'pointercancel', clientX: x, clientY: y, timeStamp: performance.now() }); }
-cv.addEventListener('pointerdown', e => {
-  if ((state === 'hold' || state === 'move') && cur) perso(e.clientX, e.clientY);
-  if (state !== 'wait' || !cur) return; e.preventDefault();
-  // si parte toccando il punto rosso (il mirino resta sopra il dito) o anche il mirino stesso
-  const dPad = Math.hypot(e.clientX - cur.hx, e.clientY - OFF - cur.hy), dMir = Math.hypot(e.clientX - cur.hx, e.clientY - cur.hy);
+// il dito si può appoggiare quando si vuole: se è già giù quando compare il mirino, la prova parte da sola
+let dito = null;
+function avvia(x, y, pid) {
+  const dPad = Math.hypot(x - cur.hx, y - OFF - cur.hy), dMir = Math.hypot(x - cur.hx, y - cur.hy);
   if (dPad > 60 && dMir > 50) { avviso('Appoggia il dito sul punto rosso, sotto il mirino'); return; }
-  cur.off = dPad <= 60 ? OFF : e.clientY - cur.hy; avviso('');
-  try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+  cur.off = dPad <= 60 ? OFF : y - cur.hy; avviso('');
+  if (pid != null) { try { cv.setPointerCapture(pid); } catch (x) {} }
   state = 'hold'; $('tbar').textContent = 'Tieni fermo…';
-  timer = setTimeout(() => { if (state !== 'hold') return; cur.shown = performance.now(); state = 'move'; cur.pts.push({ x: e.clientX, y: e.clientY - cur.off, t: cur.shown }); $('tbar').textContent = 'Porta il mirino al centro e lascia'; draw(); }, cur.fore);
+  timer = setTimeout(() => { if (state !== 'hold') return; const px = dito ? dito.x : x, py = dito ? dito.y : y; cur.shown = performance.now(); state = 'move'; cur.pts.push({ x: px, y: py - cur.off, t: cur.shown }); $('tbar').textContent = 'Porta il mirino al centro e lascia'; draw(); }, cur.fore);
+}
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if ((state === 'hold' || state === 'move') && cur) perso(e.clientX, e.clientY);
+  dito = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  if (state !== 'wait' || !cur) return;
+  avvia(e.clientX, e.clientY, e.pointerId);
 });
 cv.addEventListener('pointermove', e => {
-  if (state === 'hold') { if (Math.hypot(e.clientX - cur.hx, e.clientY - cur.off - cur.hy) > 30) { clearTimeout(timer); state = 'wait'; cur.false = (cur.false || 0) + 1; $('tbar').textContent = 'Troppo presto: aspetta il bersaglio. Riappoggia il dito.'; } return; }
+  if (dito && e.pointerId === dito.id) { dito.x = e.clientX; dito.y = e.clientY; }
+  if (state === 'hold') { if (Math.hypot(e.clientX - cur.hx, e.clientY - cur.off - cur.hy) > 45) { clearTimeout(timer); state = 'wait'; cur.false = (cur.false || 0) + 1; $('tbar').textContent = 'Troppo presto: aspetta il bersaglio. Riappoggia il dito.'; } return; }
   if (state !== 'move') return;
   // su alcuni iPhone getCoalescedEvents esiste ma restituisce una lista vuota: allora si usa l'evento stesso
   let evs = []; try { evs = e.getCoalescedEvents ? e.getCoalescedEvents() : []; } catch (x) {} if (!evs || !evs.length) evs = [e];
@@ -192,6 +200,7 @@ cv.addEventListener('pointermove', e => {
   draw();
 });
 const up = e => {
+  if (e && (e.type === 'pointerup' || e.type === 'pointercancel')) dito = null;
   if (state === 'hold') { clearTimeout(timer); state = 'wait'; cur.false = (cur.false || 0) + 1; $('tbar').textContent = 'Troppo presto: aspetta il bersaglio. Riappoggia il dito.'; return; }
   if (state !== 'move') return;
   cur.pts.push({ x: e.clientX, y: e.clientY - cur.off, t: tempo(e), end: 1 });
@@ -209,7 +218,7 @@ window.__bersaglio = () => cur && cur.shown ? { x: cur.tx, y: cur.ty } : null; /
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 cv.addEventListener('lostpointercapture', e => { if (state === 'move' || state === 'hold') setTimeout(() => perso(e.clientX, e.clientY), 60); });
 // riserva per iPhone: se il dito si stacca ma il pointerup non arriva, chiude la prova con l'evento touch
-for (const ev of ['touchend', 'touchcancel']) cv.addEventListener(ev, e => { if (e.touches && e.touches.length) return; const t = e.changedTouches && e.changedTouches[0]; if (!t) return; setTimeout(() => { if (state === 'hold' || state === 'move') up({ type: ev === 'touchcancel' ? 'pointercancel' : 'pointerup', clientX: t.clientX, clientY: t.clientY, timeStamp: performance.now() }); }, 30); });
+for (const ev of ['touchend', 'touchcancel']) cv.addEventListener(ev, e => { if (e.touches && e.touches.length) return; dito = null; const t = e.changedTouches && e.changedTouches[0]; if (!t) return; setTimeout(() => { if (state === 'hold' || state === 'move') up({ type: ev === 'touchcancel' ? 'pointercancel' : 'pointerup', clientX: t.clientX, clientY: t.clientY, timeStamp: performance.now() }); }, 30); });
 // iPhone: tenendo premuto il dito, iOS avviava la selezione del testo (o lo scorrimento) e annullava il tocco: il bersaglio spariva appena si muoveva il dito
 for (const ev of ['touchstart', 'touchmove']) cv.addEventListener(ev, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
 for (const ev of ['selectstart', 'contextmenu', 'gesturestart']) $('vTest').addEventListener(ev, e => e.preventDefault());
@@ -267,7 +276,7 @@ function riassunto(T) {
     avvio: med(av), avvioCV: sd(av) / mean(av), mt: med(T.map(t => t.mt)), vPicco: med(T.map(t => t.vPicco)), tPicco: med(T.map(t => t.tPicco)),
     overPct: T.filter(t => t.over > 0).length / T.length * 100, underPct: T.filter(t => t.under > 0).length / T.length * 100, arrivo: med(T.map(t => t.arr).filter(x => isFinite(x))), tremore: med(T.map(t => t.trem).filter(x => x != null && isFinite(x))),  // dove finisce il primo gesto: <0 prima del bersaglio, >0 oltre (in raggi)
     corr: mean(T.map(t => t.corr)), esit: med(T.map(t => t.esit)), centri: T.filter(t => t.centro <= 0.3).length / T.length * 100,  // centrato = dentro il cerchio interno
-    err: med(T.map(t => t.centro)), eff: med(T.map(t => t.eff)), tp: med(T.map(t => t.tp)), partenze: T.reduce((a, t) => a + t.partenze, 0)
+    err: med(T.map(t => t.centro)), arrAbs: med(T.map(t => Math.abs(t.arr)).filter(x => isFinite(x))), eff: med(T.map(t => t.eff)), tp: med(T.map(t => t.tp)), partenze: T.reduce((a, t) => a + t.partenze, 0)
   };
 }
 const VOCI = [ // chiave, nome, unità, decimali, "su = peggio?"
@@ -281,8 +290,12 @@ function baseline() { const st = (L('tt_sessioni') || []).filter(s => !s.dev || 
 // ---------- scala di prontezza (0-100): valori di riferimento provvisori, da tarare con i dati dello studio ----------
 const lin = (x, buono, scarso) => Math.max(0, Math.min(100, (x - scarso) / (buono - scarso) * 100));
 function punteggi(s) {
-  const p = { prontezza: 0.7 * lin(s.avvio, 200, 550) + 0.3 * lin(s.avvioCV, 0.08, 0.45), velocita: lin(s.mt, 300, 800),
-    precisione: 0.3 * s.centri + 0.7 * lin(s.err, 0.03, 0.4), controllo: 0.5 * lin(s.overPct, 0, 35) + 0.25 * lin(s.corr, 0, 1) + 0.25 * lin(s.esit, 0, 250) };
+  // scale più severe (dic 2026): 100 solo con una prova davvero concentrata
+  // precisione: conta soprattutto dove arriva il PRIMO gesto (senza correzioni), poi la posizione finale
+  const prec = isFinite(s.arrAbs) ? 0.4 * lin(s.arrAbs, 0.07, 0.6) + 0.3 * lin(s.err, 0.02, 0.22) + 0.3 * lin(s.centri, 98, 50)
+    : 0.3 * lin(s.centri, 98, 50) + 0.7 * lin(s.err, 0.02, 0.22);
+  const p = { prontezza: 0.7 * lin(s.avvio, 170, 420) + 0.3 * lin(s.avvioCV, 0.05, 0.3), velocita: lin(s.mt, 220, 600),
+    precisione: prec, controllo: 0.5 * lin(s.overPct, 0, 18) + 0.25 * lin(s.corr, 0, 0.4) + 0.25 * lin(s.esit, 0, 100) };
   for (const k in p) p[k] = Math.round(p[k]); p.totale = Math.round((p.prontezza + p.velocita + p.precisione + p.controllo) / 4); return p;
 }
 const NOMI_P = [['prontezza', 'Prontezza', 'quanto parti in fretta e con regolarità', s => 'parti in ' + f(s.avvio) + ' ms'], ['velocita', 'Velocità', 'quanto è rapido il gesto', s => 'gesto in ' + f(s.mt) + ' ms'], ['precisione', 'Precisione', 'quanto arrivi al centro', s => f(s.centri) + '% centrati'], ['controllo', 'Controllo', 'gesto fluido, senza superare il bersaglio né correggere', s => f(s.overPct) + '% oltre il bersaglio']];
@@ -293,7 +306,9 @@ function fine() { setTimeout(() => window.pbFine && window.pbFine(), 0);
   const sum = riassunto(trials), b = baseline(); sess = { quando: Date.now(), mano: $('mano').value, dev: DEV, annullate, sum, prove: trials };
   $('rData').textContent = new Date().toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' });
   const P = punteggi(sum); sum.punti = P;
-  const st = (L('tt_sessioni') || []).filter(x => (!x.dev || x.dev === DEV) && x.sum.punti), base = st.length >= 3 ? st.slice(0, 5) : null;
+  // le sessioni vecchie si ricalcolano con le scale nuove, così il confronto resta giusto
+  const ricalc = x => { const s2 = Object.assign({}, x.sum); if (!isFinite(s2.arrAbs) && Array.isArray(x.prove) && x.prove.length) s2.arrAbs = med(x.prove.map(t => Math.abs(t.arr)).filter(v => isFinite(v))); return Object.assign({}, x, { sum: Object.assign(s2, { punti: punteggi(s2) }) }); };
+  const st = (L('tt_sessioni') || []).filter(x => (!x.dev || x.dev === DEV) && x.sum && x.sum.punti).map(ricalc), base = st.length >= 3 ? st.slice(0, 5) : null;
   const bp = base ? Object.fromEntries(['totale', ...NOMI_P.map(n => n[0])].map(k => [k, mean(base.map(x => x.sum.punti[k]))])) : null;
   const dd = k => { if (!bp) return ''; const d = P[k] - bp[k]; return '<em class="' + (Math.abs(d) < 5 ? '' : d > 0 ? 'dn' : 'up') + '">' + (Math.abs(d) < 5 ? 'come il solito' : (d > 0 ? '+' : '') + Math.round(d) + ' sul solito') + '</em>'; };
   $('score').innerHTML = '<div class="tot"><b>' + P.totale + '</b><div>Prontezza psicomotoria' + (fascia(P.totale) ? ': ' + fascia(P.totale) : '') + dd('totale').replace('<em', '<small').replace('</em>', '</small>') + '<small>' + (bp ? 'rispetto al tuo standard di ' + base.length + ' sessioni' : 'il tuo standard personale si forma dopo 3 sessioni') + '</small></div></div>' +
@@ -368,6 +383,6 @@ const ridemo = () => requestAnimationFrame(demoFrame);
 $('go').onclick = () => { trials = []; warm = 0; annullate = 0; ripeti = 0; plan = makePlan().concat(makePlan()).slice(0, N + WARM + 6); show('vTest'); resize(); annuncia('Inizio: 3 prove di riscaldamento<small>Servono per prendere la mano, non contano</small>', 2200, newTrial); };
 }
 </script>
-<script src="pb-flusso.js?v=22" data-key="tt_sessioni" data-passo="target" data-mostra="1"></script>
+<script src="pb-flusso.js?v=25" data-key="tt_sessioni" data-passo="target" data-mostra="1"></script>
 </body>
 </html>

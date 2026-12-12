@@ -194,7 +194,9 @@ function riassunto(R) {
 }
 const lin = (x, buono, scarso) => Math.max(0, Math.min(100, (x - scarso) / (buono - scarso) * 100));
 function punteggi(s) {  // valori di riferimento provvisori, da tarare con i dati dello studio
-  const p = { rapidita: lin(s.rt, 250, 500), costanza: lin(s.rtCV, 0.08, 0.3), attenzione: lin(s.omissPct, 0, 8), controllo: lin(s.commPct, 0, 35) };
+  // scale un po' più severe (dic 2026): attenzione conta anche la regolarità, controllo anche la velocità a cui non si sbaglia
+  const p = { rapidita: lin(s.rt, 240, 490), costanza: lin(s.rtCV, 0.075, 0.28),
+    attenzione: 0.9 * lin(s.omissPct, 0, 7) + 0.1 * lin(s.rtCV, 0.075, 0.28), controllo: 0.9 * lin(s.commPct, 0, 30) + 0.1 * lin(s.rt, 240, 490) };
   for (const k in p) p[k] = Math.round(p[k]); p.totale = Math.round((p.rapidita + p.costanza + p.attenzione + p.controllo) / 4); return p;
 }
 const NOMI = [['rapidita', 'Rapidità', s => 'tocchi in ' + f(s.rt) + ' ms'], ['costanza', 'Costanza', s => 'variabilità ' + f(s.rtCV * 100) + '%'], ['attenzione', 'Attenzione', s => f(s.omissPct) + '% verdi mancati'], ['controllo', 'Controllo', s => f(s.commPct) + '% rossi toccati']];
@@ -202,7 +204,7 @@ const PBM = /[?&]pb=1/.test(location.search);
 const fascia = x => PBM ? '' : x >= 75 ? 'ottima' : x >= 55 ? 'buona' : x >= 40 ? 'nella media' : 'bassa';
 function standard() {
   const st = (L('gng_sessioni') || []).filter(s => s.dev === DEV && (s.tema || 'forme') === tema); if (st.length < 5) return null;
-  const b = st.slice(2, 8), o = {}; for (const k of ['totale', 'rapidita', 'costanza', 'attenzione', 'controllo', 'commPct', 'omissPct', 'rt']) o[k] = med(b.map(s => k in s.punti ? s.punti[k] : s.sum[k])); o.n = b.length; return o;
+  const b = st.slice(2, 8), o = {}; for (const k of ['totale', 'rapidita', 'costanza', 'attenzione', 'controllo', 'commPct', 'omissPct', 'rt']) o[k] = med(b.map(s => { const P = s.sum ? punteggi(s.sum) : s.punti; return k in P ? P[k] : s.sum[k]; })); o.n = b.length; return o;
 }
 function fine() { setTimeout(() => window.pbFine && window.pbFine(), 0);
   show('vRes');
@@ -271,6 +273,6 @@ intro();
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) demo(1800); else requestAnimationFrame(demo);
 }
 </script>
-<script src="pb-flusso.js?v=22" data-key="gng_sessioni" data-passo="vaifermati" data-mostra="1"></script>
+<script src="pb-flusso.js?v=25" data-key="gng_sessioni" data-passo="vaifermati" data-mostra="1"></script>
 </body>
 </html>

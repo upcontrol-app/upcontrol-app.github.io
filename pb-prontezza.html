@@ -167,7 +167,8 @@ function riassunto(R) {
 }
 const lin = (x, buono, scarso) => Math.max(0, Math.min(100, (x - scarso) / (buono - scarso) * 100));
 function punteggi(s) {  // valori di riferimento provvisori, da tarare con i dati dello studio
-  const p = { prestazione: lin(s.prestazione, 100, 70), velocita: lin(s.velocita, 4, 2.2), costanza: lin(s.lenti10, 3, 1.5) };
+  // scale un po' più severe (dic 2026)
+  const p = { prestazione: lin(s.prestazione, 100, 72.5), velocita: lin(s.velocita, 4.1, 2.3), costanza: lin(s.lenti10, 3.1, 1.6) };
   for (const k in p) p[k] = Math.round(p[k]); p.totale = Math.round(p.prestazione * 0.5 + p.velocita * 0.3 + p.costanza * 0.2); return p;
 }
 const NOMI = [['prestazione', 'Attenzione', s => s.lapses + ' cali · ' + s.fs + ' anticipi'], ['velocita', 'Velocità', s => 'tocchi in ' + f(s.rt) + ' ms'], ['costanza', 'Tenuta', s => 'risposte più lente ' + f(1000 / s.lenti10) + ' ms']];
@@ -175,7 +176,7 @@ const PBM = /[?&]pb=1/.test(location.search);
 const fascia = x => PBM ? '' : x >= 75 ? 'ottima' : x >= 55 ? 'buona' : x >= 40 ? 'nella media' : 'bassa';
 function standard() {
   const st = (L('pvt_sessioni') || []).filter(s => s.dev === DEV); if (st.length < 5) return null;
-  const b = st.slice(2, 8), o = {}; for (const k of ['totale', 'prestazione', 'velocita', 'costanza']) o[k] = med(b.map(s => s.punti[k])); for (const k of ['rt', 'lapses']) o['_' + k] = med(b.map(s => s.sum[k])); return o;
+  const b = st.slice(2, 8), o = {}; for (const k of ['totale', 'prestazione', 'velocita', 'costanza']) o[k] = med(b.map(s => (s.sum ? punteggi(s.sum) : s.punti)[k])); for (const k of ['rt', 'lapses']) o['_' + k] = med(b.map(s => s.sum[k])); return o;
 }
 function grafico(R) {
   const W = 340, H = 130, P = 8, max = 700, x = t => P + t / DUR * (W - 2 * P), y = v => H - P - Math.min(v, max) / max * (H - 2 * P);
@@ -247,6 +248,6 @@ function demo(t) {
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) demo(2500); else requestAnimationFrame(demo);
 }
 </script>
-<script src="pb-flusso.js?v=22" data-key="pvt_sessioni" data-passo="prontezza" data-mostra="1"></script>
+<script src="pb-flusso.js?v=25" data-key="pvt_sessioni" data-passo="prontezza" data-mostra="1"></script>
 </body>
 </html>
