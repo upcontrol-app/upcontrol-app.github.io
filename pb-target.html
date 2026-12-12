@@ -168,7 +168,12 @@ function draw() {
   mir(fx.x, fx.y, state === 'move' ? '#e0200b' : ink);
 }
 function avviso(t) { const b = $('tbar'); if (t) { b.textContent = t; b.style.color = '#e0200b'; b.style.fontSize = '18px'; b.style.fontWeight = '700'; } else { b.style.color = ''; b.style.fontSize = ''; b.style.fontWeight = ''; } }
+// orario dell'evento: se il telefono lo dà in una scala diversa si usa l'orologio della pagina
+function tempo(e) { const n = performance.now(), t = e && e.timeStamp; return (t && Math.abs(t - n) < 5000) ? t : n; }
+// se il telefono "perde" il dito (nessun pointerup), il test non deve restare bloccato: la prova si annulla e si ripete
+function perso(x, y) { if (state === 'hold' || state === 'move') up({ type: 'pointercancel', clientX: x, clientY: y, timeStamp: performance.now() }); }
 cv.addEventListener('pointerdown', e => {
+  if ((state === 'hold' || state === 'move') && cur) perso(e.clientX, e.clientY);
   if (state !== 'wait' || !cur) return; e.preventDefault();
   // si parte toccando il punto rosso (il mirino resta sopra il dito) o anche il mirino stesso
   const dPad = Math.hypot(e.clientX - cur.hx, e.clientY - OFF - cur.hy), dMir = Math.hypot(e.clientX - cur.hx, e.clientY - cur.hy);
@@ -183,13 +188,13 @@ cv.addEventListener('pointermove', e => {
   if (state !== 'move') return;
   // su alcuni iPhone getCoalescedEvents esiste ma restituisce una lista vuota: allora si usa l'evento stesso
   let evs = []; try { evs = e.getCoalescedEvents ? e.getCoalescedEvents() : []; } catch (x) {} if (!evs || !evs.length) evs = [e];
-  for (const c of evs) cur.pts.push({ x: c.clientX, y: c.clientY - cur.off, t: c.timeStamp || performance.now() });
+  for (const c of evs) cur.pts.push({ x: c.clientX, y: c.clientY - cur.off, t: tempo(c) });
   draw();
 });
 const up = e => {
   if (state === 'hold') { clearTimeout(timer); state = 'wait'; cur.false = (cur.false || 0) + 1; $('tbar').textContent = 'Troppo presto: aspetta il bersaglio. Riappoggia il dito.'; return; }
   if (state !== 'move') return;
-  cur.pts.push({ x: e.clientX, y: e.clientY - cur.off, t: e.timeStamp || performance.now(), end: 1 });
+  cur.pts.push({ x: e.clientX, y: e.clientY - cur.off, t: tempo(e), end: 1 });
   state = 'gap'; const a = analizza(cur), c0 = cur; cur = null; draw();
   // prova annullata: dito staccato a metà strada, interrotta o troppo lunga
   const valida = e.type !== 'pointercancel' && a.arrivo >= 0.6 && a.mt < 3000;
@@ -202,6 +207,9 @@ const up = e => {
 };
 window.__bersaglio = () => cur && cur.shown ? { x: cur.tx, y: cur.ty } : null; // per le prove automatiche
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('lostpointercapture', e => { if (state === 'move' || state === 'hold') setTimeout(() => perso(e.clientX, e.clientY), 60); });
+// riserva per iPhone: se il dito si stacca ma il pointerup non arriva, chiude la prova con l'evento touch
+for (const ev of ['touchend', 'touchcancel']) cv.addEventListener(ev, e => { if (e.touches && e.touches.length) return; const t = e.changedTouches && e.changedTouches[0]; if (!t) return; setTimeout(() => { if (state === 'hold' || state === 'move') up({ type: ev === 'touchcancel' ? 'pointercancel' : 'pointerup', clientX: t.clientX, clientY: t.clientY, timeStamp: performance.now() }); }, 30); });
 // iPhone: tenendo premuto il dito, iOS avviava la selezione del testo (o lo scorrimento) e annullava il tocco: il bersaglio spariva appena si muoveva il dito
 for (const ev of ['touchstart', 'touchmove']) cv.addEventListener(ev, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
 for (const ev of ['selectstart', 'contextmenu', 'gesturestart']) $('vTest').addEventListener(ev, e => e.preventDefault());
