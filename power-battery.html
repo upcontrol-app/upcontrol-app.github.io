@@ -468,7 +468,7 @@ function home() {
       ${token() ? `<p class="note" style="margin:10px 0 0"><a href="index.html?k=${encodeURIComponent(token())}">Torna all'app</a></p>` : ''}
       <div class="row">${last ? '<button class="b2" id="ultimo">Ultimo risultato</button><button class="b2" id="storico">Storico</button>' : ''}<button class="b3" id="demo">Guarda un esempio</button><button class="b3" id="come">Come funziona</button></div>
     </div>
-    <p class="note" style="text-align:center">Benessere, non diagnosi · I dati restano su questo telefono.</p>
+    <p class="note" style="text-align:center">Benessere, non diagnosi · ${token() ? 'I risultati vengono condivisi con chi ti segue, collegati solo al numero del tuo piano, senza nome.' : 'I dati restano su questo telefono.'}</p>
   </div>`;
   $('inizia').onclick = () => L('pb_profilo') ? startQuest() : prima();
   if ($('ultimo')) $('ultimo').onclick = () => risultati(H.length - 1);
