@@ -20,6 +20,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px so
 .top{display:flex;align-items:center;gap:10px}
 .top h1{font-size:1.15em;margin:0;flex:1;line-height:1.2}
 .top h1 small{display:block;font-size:.62em;color:var(--soft);font-weight:500}
+.top h1 small.app{color:var(--red);font-weight:700}
 .cat{color:var(--red);font-weight:800;font-size:.8em;text-align:right}
 .aa{border:1px solid var(--line);background:var(--bg);border-radius:10px;min-width:48px;min-height:44px;font-size:.85em;font-weight:700;color:var(--ink)}
 nav{display:flex;gap:2px;margin-top:10px}
@@ -2044,7 +2045,9 @@ var BEN = (function () {
   }
   Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { b.onclick = function () { vista = b.getAttribute('data-v'); mostra(); }; });
 
-  function errore(msg) { $('sotto').textContent = ''; $('nav').hidden = true; $('main').innerHTML = '<div class="vuoto">' + msg + '</div>'; }
+  // prossimo appuntamento sotto il numero della scheda: «Appuntamento: LUN 01/02/27 · 17:30» (Manuel, 29/12/2026)
+  function appuntamentoTxt(t) { t = Number(t); if (!(t > Date.now() - 3 * 3600000)) return ''; var d = new Date(t), p = function (n) { return (n < 10 ? '0' : '') + n; }; return 'Appuntamento: ' + ['DOM', 'LUN', 'MAR', 'MER', 'GIO', 'VEN', 'SAB'][d.getDay()] + ' ' + p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + String(d.getFullYear()).slice(2) + ' \u00b7 ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+  function errore(msg) { $('sotto').textContent = ''; $('sotto').className = ''; $('nav').hidden = true; $('main').innerHTML = '<div class="vuoto">' + msg + '</div>'; }
   var API = 'https://script.google.com/macros/s/AKfycbw_arUeUKxe_7lbKZEecvM3NSuxmOjnrnlP8JHRk8NMN1rLZpQ3117xoSfOiZyrYq5P/exec';
   var token = (new URLSearchParams(location.search).get('k') || '').trim();
   var ultimo = 0, firma = '';
@@ -2078,10 +2081,10 @@ var BEN = (function () {
         var f = JSON.stringify(r);
         if (silenzioso && f === firma) return;
         firma = f; prossimo = r.prossimo; SPORTG = r.sportGiorno || ''; FUN = r.funzioni || {}; AUDIO = r.audio || []; MSG = r.messaggi || []; PERS = r.personale || null; MIS = r.misure || []; if (r.fissi) AUDIO_FISSI = r.fissi;
-        if (!r.piano) { errore(prossimo ? 'Il tuo men\u00f9 d\u2019esempio sar\u00e0 disponibile da <b>' + esc(data(prossimo)) + '</b>.' : 'Il men\u00f9 d\u2019esempio non \u00e8 ancora disponibile.'); return; }
+        if (!r.piano) { errore((prossimo ? 'Men\u00f9 disponibile nei prossimi giorni.' : 'Il men\u00f9 d\u2019esempio non \u00e8 ancora disponibile.') + (appuntamentoTxt(r.appuntamento) ? '<br><br><span style="color:var(--red);font-weight:700">' + esc(appuntamentoTxt(r.appuntamento)) + '</span>' : '')); return; }
         var nuovo = P && P.codice !== r.piano.codice;
         P = r.piano; caricaScambi(); pulisciNote();
-        $('titolo').firstChild.nodeValue = 'Men\u00f9 d\u2019esempio n\u00b0 ' + P.codice; $('sotto').textContent = '';
+        $('titolo').firstChild.nodeValue = 'Men\u00f9 d\u2019esempio n\u00b0 ' + P.codice; $('sotto').textContent = appuntamentoTxt(r.appuntamento); $('sotto').className = appuntamentoTxt(r.appuntamento) ? 'app' : '';
         avviaGioco();
         $('nav').hidden = false;
         if (nuovo) { vista = 'giorno'; }
@@ -2093,7 +2096,7 @@ var BEN = (function () {
         // copia di riserva: se Google non risponde o non c'è connessione, mostra l'ultimo menù scaricato
         var r = null; try { r = JSON.parse(localStorage.getItem('pc_ultimo') || 'null'); } catch (e) {}
         if (r && r.piano && !P) { firma = 'riserva'; FUN = r.funzioni || {}; AUDIO = []; MSG = r.messaggi || []; PERS = r.personale || null; MIS = r.misure || []; if (r.fissi) AUDIO_FISSI = r.fissi; P = r.piano; prossimo = null; caricaScambi();
-          $('titolo').firstChild.nodeValue = 'Men\u00f9 d\u2019esempio n\u00b0 ' + P.codice; $('sotto').textContent = '';
+          $('titolo').firstChild.nodeValue = 'Men\u00f9 d\u2019esempio n\u00b0 ' + P.codice; $('sotto').textContent = appuntamentoTxt(r.appuntamento); $('sotto').className = appuntamentoTxt(r.appuntamento) ? 'app' : '';
           $('nav').hidden = false; $('riserva').hidden = false; avviaGioco(); oggi = (new Date().getDay() + 6) % 7; giorno = oggi; mostra(); return; }
         if (!P) errore('Non riesco a caricare il men\u00f9 d\u2019esempio. Controlla la connessione e riprova.');
       });
