@@ -138,6 +138,7 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
 .rcard img,.rcard .nofoto{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:var(--grey)}
 .rcard span{display:block;padding:10px 14px 12px;font-weight:700}
 .rcard small{display:block;color:var(--soft);font-weight:600;font-size:.8em;margin-top:3px}
+.nomeok{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1a1a1a;color:#fff;padding:10px 16px;border-radius:10px;font-weight:700;z-index:9999;max-width:90vw;text-align:center}
 .ricnuove{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:11px 14px;border:2px solid var(--red);border-radius:12px;background:none;color:var(--ink,inherit);font:inherit;font-weight:700;text-align:left;cursor:pointer}.ricnuove b{color:var(--red)}.ricnuove span:last-child{white-space:nowrap}
 .ricm{display:inline;border:0;background:none;padding:0;font:inherit;color:var(--red);font-weight:700;text-decoration:underline;cursor:pointer;text-align:left}
 .dett h2{font-size:1.1em;margin:4px 0 10px;line-height:1.25}
@@ -1226,19 +1227,30 @@ var BEN = (function () {
     t = t.replace(/^([,.!?;:])\s*/, '');
     return '<div class="msgtesta"><img class="msgfoto" src="' + FOTO + '" alt="">' + (inizio ? '<b>' + esc(inizio) + '</b>' : '') + '</div>' + esc(t).replace(/\n/g, '<br>');
   }
-  var nomeApri = false;
+  var nomeApri = false, nomeErr = '', nomeFatto = '';
+  // dal 02/01/2027: salvataggio del nome più robusto su iPhone (invio da tastiera, conferma visibile, avviso se il telefono non salva)
+  function salvaNome() {
+    var i = $('nomeIn'); if (!i) return; var v = i.value.trim().slice(0, 30);
+    nomeErr = ''; nomeFatto = '';
+    if (v) { scrivi('pc_nome', v); if (leggi('pc_nome') !== v) { nomeErr = 'Il telefono non lascia salvare il nome: apri l\u2019app dall\u2019icona sulla schermata Home (non dal link di WhatsApp) e, su iPhone, controlla che Safari non sia in navigazione privata.'; mostra(); return; } nomeFatto = v; }
+    else { try { localStorage.removeItem('pc_nome'); } catch (e) {} }
+    nomeApri = false; try { document.activeElement && document.activeElement.blur(); } catch (e) {}
+    mostra();
+    if (nomeFatto) { var t = document.createElement('div'); t.className = 'nomeok'; t.textContent = 'Fatto: ti chiameremo ' + nomeFatto; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3000); }
+  }
   function boxNome(dove) {
     var n = nomeCliente();
     if (dove === 'info' && !nomeApri) return '<p class="disc" style="text-align:center;margin:18px 0 0">' + (n ? 'Nei messaggi ti chiamiamo <b>' + esc(n) + '</b> \u00b7 ' : '') + '<button type="button" class="linknome" id="nomeCambia" style="margin:0">' + (n ? 'Cambia' : 'Scegli come farti chiamare nei messaggi') + '</button></p>';
     if (dove !== 'info' && (n || leggi('pc_nome_no'))) return '';
     return '<div class="card nomecard"><h2>IL TUO NOME</h2>' +
       '<p class="disc" style="margin:0 0 8px">Scrivi il tuo nome di battesimo o come vuoi farti chiamare da noi. Resta solo su questo telefono.</p>' +
-      '<div class="nomeriga"><input type="text" id="nomeIn" maxlength="30" autocomplete="given-name" value="' + esc(n) + '" placeholder="Il tuo nome"><button type="button" class="btnnome" id="nomeOk">Salva</button></div>' +
+      '<form class="nomeriga" id="nomeForm" action="#" autocomplete="off"><input type="text" id="nomeIn" maxlength="30" autocomplete="off" autocorrect="off" enterkeyhint="done" value="' + esc(n) + '" placeholder="Il tuo nome"><button type="submit" class="btnnome" id="nomeOk">Salva</button></form>' +
+      (nomeErr ? '<p class="disc" style="color:var(--red);margin:8px 0 0">' + esc(nomeErr) + '</p>' : '') +
       (dove !== 'info' ? '<button type="button" class="linknome" id="nomeNo">Preferisco di no</button>' : '') + '</div>';
   }
   function legaNome() {
     if ($('nomeCambia')) $('nomeCambia').onclick = function () { nomeApri = true; mostra(); setTimeout(function () { var i = $('nomeIn'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } }, 50); };
-    if ($('nomeOk')) $('nomeOk').onclick = function () { nomeApri = false; var v = $('nomeIn').value.trim().slice(0, 30); scrivi('pc_nome', v); if (!v) { try { localStorage.removeItem('pc_nome'); } catch (e) {} } mostra(); };
+    if ($('nomeForm')) $('nomeForm').onsubmit = function (e) { e.preventDefault(); salvaNome(); return false; };
     if ($('nomeNo')) $('nomeNo').onclick = function () { scrivi('pc_nome_no', '1'); mostra(); };
   }
   function sezioneMsg() {
