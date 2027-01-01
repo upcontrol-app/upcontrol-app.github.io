@@ -1244,13 +1244,15 @@ var BEN = (function () {
     if (dove !== 'info' && (n || leggi('pc_nome_no'))) return '';
     return '<div class="card nomecard"><h2>IL TUO NOME</h2>' +
       '<p class="disc" style="margin:0 0 8px">Scrivi il tuo nome di battesimo o come vuoi farti chiamare da noi. Resta solo su questo telefono.</p>' +
-      '<form class="nomeriga" id="nomeForm" action="#" autocomplete="off"><input type="text" id="nomeIn" maxlength="30" autocomplete="off" autocorrect="off" enterkeyhint="done" value="' + esc(n) + '" placeholder="Il tuo nome"><button type="submit" class="btnnome" id="nomeOk">Salva</button></form>' +
+      '<div class="nomeriga"><input type="text" id="nomeIn" maxlength="30" autocomplete="off" autocorrect="off" enterkeyhint="done" value="' + esc(n) + '" placeholder="Il tuo nome"><button type="button" class="btnnome" id="nomeOk">Salva</button></div>' +
       (nomeErr ? '<p class="disc" style="color:var(--red);margin:8px 0 0">' + esc(nomeErr) + '</p>' : '') +
       (dove !== 'info' ? '<button type="button" class="linknome" id="nomeNo">Preferisco di no</button>' : '') + '</div>';
   }
   function legaNome() {
     if ($('nomeCambia')) $('nomeCambia').onclick = function () { nomeApri = true; mostra(); setTimeout(function () { var i = $('nomeIn'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } }, 50); };
-    if ($('nomeForm')) $('nomeForm').onsubmit = function (e) { e.preventDefault(); salvaNome(); return false; };
+    // niente <form>: su iPhone l'invio del modulo ricaricava la pagina senza il codice del link (02/01/2027)
+    if ($('nomeOk')) $('nomeOk').onclick = function (e) { e.preventDefault(); salvaNome(); };
+    if ($('nomeIn')) $('nomeIn').onkeydown = function (e) { if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); salvaNome(); } };
     if ($('nomeNo')) $('nomeNo').onclick = function () { scrivi('pc_nome_no', '1'); mostra(); };
   }
   function sezioneMsg() {
