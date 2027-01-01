@@ -1227,10 +1227,10 @@ var BEN = (function () {
     t = t.replace(/^([,.!?;:])\s*/, '');
     return '<div class="msgtesta"><img class="msgfoto" src="' + FOTO + '" alt="">' + (inizio ? '<b>' + esc(inizio) + '</b>' : '') + '</div>' + esc(t).replace(/\n/g, '<br>');
   }
-  var nomeApri = false, nomeErr = '', nomeFatto = '';
+  var nomeApri = false, nomeErr = '', nomeFatto = '', nomeBozza = null, nomeScrive = false;   // nomeBozza: quello che sta scrivendo, non si perde se la pagina si ridisegna
   // dal 02/01/2027: salvataggio del nome più robusto su iPhone (invio da tastiera, conferma visibile, avviso se il telefono non salva)
   function salvaNome() {
-    var i = $('nomeIn'); if (!i) return; var v = i.value.trim().slice(0, 30);
+    var i = $('nomeIn'); var v = String(i ? i.value : (nomeBozza || '')).trim().slice(0, 30); nomeBozza = null; nomeScrive = false;
     nomeErr = ''; nomeFatto = '';
     if (v) { scrivi('pc_nome', v); if (leggi('pc_nome') !== v) { nomeErr = 'Il telefono non lascia salvare il nome: apri l\u2019app dall\u2019icona sulla schermata Home (non dal link di WhatsApp) e, su iPhone, controlla che Safari non sia in navigazione privata.'; mostra(); return; } nomeFatto = v; }
     else { try { localStorage.removeItem('pc_nome'); } catch (e) {} }
@@ -1240,11 +1240,11 @@ var BEN = (function () {
   }
   function boxNome(dove) {
     var n = nomeCliente();
-    if (dove === 'info' && !nomeApri) return '<p class="disc" style="text-align:center;margin:18px 0 0">' + (n ? 'Nei messaggi ti chiamiamo <b>' + esc(n) + '</b> \u00b7 ' : '') + '<button type="button" class="linknome" id="nomeCambia" style="margin:0">' + (n ? 'Cambia' : 'Scegli come farti chiamare nei messaggi') + '</button></p>';
+    if (dove === 'info' && !nomeApri) return '<p class="disc" style="text-align:center;margin:18px 0 0">' + (n ? 'Nei messaggi ti chiamiamo <b>' + esc(n) + '</b> \u00b7 ' : '') + '<button type="button" class="linknome" id="nomeCambia" style="margin:0">' + (n ? 'Cambia' : 'Scegli come farti chiamare nei messaggi') + '</button></p><p class="disc" style="text-align:center;margin:6px 0 0;opacity:.55;font-size:.75em">versione app ' + (typeof VERSIONE !== 'undefined' ? VERSIONE : '') + '</p>';
     if (dove !== 'info' && (n || leggi('pc_nome_no'))) return '';
     return '<div class="card nomecard"><h2>IL TUO NOME</h2>' +
       '<p class="disc" style="margin:0 0 8px">Scrivi il tuo nome di battesimo o come vuoi farti chiamare da noi. Resta solo su questo telefono.</p>' +
-      '<div class="nomeriga"><input type="text" id="nomeIn" maxlength="30" autocomplete="off" autocorrect="off" enterkeyhint="done" value="' + esc(n) + '" placeholder="Il tuo nome"><button type="button" class="btnnome" id="nomeOk">Salva</button></div>' +
+      '<div class="nomeriga"><input type="text" id="nomeIn" maxlength="30" autocomplete="off" autocorrect="off" enterkeyhint="done" value="' + esc(nomeBozza !== null ? nomeBozza : n) + '" placeholder="Il tuo nome"><button type="button" class="btnnome" id="nomeOk">Salva</button></div>' +
       (nomeErr ? '<p class="disc" style="color:var(--red);margin:8px 0 0">' + esc(nomeErr) + '</p>' : '') +
       (dove !== 'info' ? '<button type="button" class="linknome" id="nomeNo">Preferisco di no</button>' : '') + '</div>';
   }
@@ -1252,7 +1252,10 @@ var BEN = (function () {
     if ($('nomeCambia')) $('nomeCambia').onclick = function () { nomeApri = true; mostra(); setTimeout(function () { var i = $('nomeIn'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } }, 50); };
     // niente <form>: su iPhone l'invio del modulo ricaricava la pagina senza il codice del link (02/01/2027)
     if ($('nomeOk')) $('nomeOk').onclick = function (e) { e.preventDefault(); salvaNome(); };
-    if ($('nomeIn')) $('nomeIn').onkeydown = function (e) { if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); salvaNome(); } };
+    if ($('nomeIn')) { $('nomeIn').onkeydown = function (e) { if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); salvaNome(); } };
+      $('nomeIn').oninput = function () { nomeBozza = this.value; };
+      if (nomeBozza !== null && nomeScrive) { var i = $('nomeIn'); try { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } catch (e) {} }
+      $('nomeIn').onfocus = function () { nomeScrive = true; }; $('nomeIn').onblur = function () { setTimeout(function () { if (document.activeElement !== $('nomeIn')) nomeScrive = false; }, 0); }; }
     if ($('nomeNo')) $('nomeNo').onclick = function () { scrivi('pc_nome_no', '1'); mostra(); };
   }
   function sezioneMsg() {
@@ -2115,7 +2118,15 @@ var BEN = (function () {
   function appuntamentoTxt(t) { t = Number(t); if (!(t > Date.now() - 3 * 3600000)) return ''; var d = new Date(t), p = function (n) { return (n < 10 ? '0' : '') + n; }; return 'Appuntamento: ' + ['DOM', 'LUN', 'MAR', 'MER', 'GIO', 'VEN', 'SAB'][d.getDay()] + ' ' + p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + String(d.getFullYear()).slice(2) + ' \u00b7 ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
   function errore(msg) { $('sotto').textContent = ''; $('sotto').className = ''; $('nav').hidden = true; $('main').innerHTML = '<div class="vuoto">' + msg + '</div>'; }
   var API = 'https://script.google.com/macros/s/AKfycbw_arUeUKxe_7lbKZEecvM3NSuxmOjnrnlP8JHRk8NMN1rLZpQ3117xoSfOiZyrYq5P/exec';
+  // il codice del link si ricorda sul telefono: se la pagina si apre senza codice (icona salvata male, ricarica) usa quello ricordato (Manuel, 02/01/2027)
   var token = (new URLSearchParams(location.search).get('k') || '').trim();
+  (function () {
+    var ok = /^[a-f0-9]{20}$/;
+    try {
+      if (ok.test(token)) localStorage.setItem('pc_token', token);
+      else { var t = localStorage.getItem('pc_token') || ''; if (ok.test(t)) { token = t; var u = new URL(location.href); u.searchParams.set('k', t); history.replaceState(null, '', u.toString()); } }
+    } catch (e) {}
+  })();
   var ultimo = 0, firma = '';
   var benAvviato = false;
   function avviaBen() { if (benAvviato || typeof BEN === 'undefined' || FUN.benessere !== true) return; benAvviato = true; BEN.avvia({ token: token, api: API, attivo: function () { return FUN.benessere === true; }, cambiato: function () { if (vista === 'giorno') mostra(); } }); }
@@ -2169,7 +2180,7 @@ var BEN = (function () {
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2026-12-08e', ultimoControllo = Date.now();
+  var VERSIONE = '2027-01-02a', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
