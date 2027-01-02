@@ -20,7 +20,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px so
 .top{display:flex;align-items:center;gap:10px}
 .top h1{font-size:1.15em;margin:0;flex:1;line-height:1.2}
 .top h1 small{display:block;font-size:.62em;color:var(--soft);font-weight:500}
-.top h1 small.app{color:var(--red);font-weight:800;font-size:.78em;margin-top:3px}
+.top h1 small.app{color:var(--red);font-weight:700}
 .cat{color:var(--red);font-weight:800;font-size:.8em;text-align:right}
 .aa{border:1px solid var(--line);background:var(--bg);border-radius:10px;min-width:48px;min-height:44px;font-size:.85em;font-weight:700;color:var(--ink)}
 nav{display:flex;gap:2px;margin-top:10px}
@@ -138,8 +138,6 @@ h2.sez{font-size:.85em;letter-spacing:.04em;color:#666;margin:18px 4px 8px}
 .rcard img,.rcard .nofoto{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:var(--grey)}
 .rcard span{display:block;padding:10px 14px 12px;font-weight:700}
 .rcard small{display:block;color:var(--soft);font-weight:600;font-size:.8em;margin-top:3px}
-.nomeok{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1a1a1a;color:#fff;padding:10px 16px;border-radius:10px;font-weight:700;z-index:9999;max-width:90vw;text-align:center}
-.ricnuove{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:11px 14px;border:2px solid var(--red);border-radius:12px;background:none;color:var(--ink,inherit);font:inherit;font-weight:700;text-align:left;cursor:pointer}.ricnuove b{color:var(--red)}.ricnuove span:last-child{white-space:nowrap}
 .ricm{display:inline;border:0;background:none;padding:0;font:inherit;color:var(--red);font-weight:700;text-decoration:underline;cursor:pointer;text-align:left}
 .dett h2{font-size:1.1em;margin:4px 0 10px;line-height:1.25}
 .dett h3{font-size:.85em;color:var(--red);margin:18px 0 6px;letter-spacing:.03em}
@@ -1227,35 +1225,19 @@ var BEN = (function () {
     t = t.replace(/^([,.!?;:])\s*/, '');
     return '<div class="msgtesta"><img class="msgfoto" src="' + FOTO + '" alt="">' + (inizio ? '<b>' + esc(inizio) + '</b>' : '') + '</div>' + esc(t).replace(/\n/g, '<br>');
   }
-  var nomeApri = false, nomeErr = '', nomeFatto = '', nomeBozza = null, nomeScrive = false;   // nomeBozza: quello che sta scrivendo, non si perde se la pagina si ridisegna
-  // dal 02/01/2027: salvataggio del nome più robusto su iPhone (invio da tastiera, conferma visibile, avviso se il telefono non salva)
-  function salvaNome() {
-    var i = $('nomeIn'); var v = String(i ? i.value : (nomeBozza || '')).trim().slice(0, 30); nomeBozza = null; nomeScrive = false;
-    nomeErr = ''; nomeFatto = '';
-    if (v) { scrivi('pc_nome', v); if (leggi('pc_nome') !== v) { nomeErr = 'Il telefono non lascia salvare il nome: apri l\u2019app dall\u2019icona sulla schermata Home (non dal link di WhatsApp) e, su iPhone, controlla che Safari non sia in navigazione privata.'; mostra(); return; } nomeFatto = v; }
-    else { try { localStorage.removeItem('pc_nome'); } catch (e) {} }
-    nomeApri = false; try { document.activeElement && document.activeElement.blur(); } catch (e) {}
-    mostra();
-    if (nomeFatto) { var t = document.createElement('div'); t.className = 'nomeok'; t.textContent = 'Fatto: ti chiameremo ' + nomeFatto; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3000); }
-  }
+  var nomeApri = false;
   function boxNome(dove) {
     var n = nomeCliente();
-    if (dove === 'info' && !nomeApri) return '<p class="disc" style="text-align:center;margin:18px 0 0">' + (n ? 'Nei messaggi ti chiamiamo <b>' + esc(n) + '</b> \u00b7 ' : '') + '<button type="button" class="linknome" id="nomeCambia" style="margin:0">' + (n ? 'Cambia' : 'Scegli come farti chiamare nei messaggi') + '</button></p><p class="disc" style="text-align:center;margin:6px 0 0;opacity:.55;font-size:.75em">versione app ' + (typeof VERSIONE !== 'undefined' ? VERSIONE : '') + '</p>';
+    if (dove === 'info' && !nomeApri) return '<p class="disc" style="text-align:center;margin:18px 0 0">' + (n ? 'Nei messaggi ti chiamiamo <b>' + esc(n) + '</b> \u00b7 ' : '') + '<button type="button" class="linknome" id="nomeCambia" style="margin:0">' + (n ? 'Cambia' : 'Scegli come farti chiamare nei messaggi') + '</button></p>';
     if (dove !== 'info' && (n || leggi('pc_nome_no'))) return '';
     return '<div class="card nomecard"><h2>IL TUO NOME</h2>' +
       '<p class="disc" style="margin:0 0 8px">Scrivi il tuo nome di battesimo o come vuoi farti chiamare da noi. Resta solo su questo telefono.</p>' +
-      '<div class="nomeriga"><input type="text" id="nomeIn" maxlength="30" autocomplete="off" autocorrect="off" enterkeyhint="done" value="' + esc(nomeBozza !== null ? nomeBozza : n) + '" placeholder="Il tuo nome"><button type="button" class="btnnome" id="nomeOk">Salva</button></div>' +
-      (nomeErr ? '<p class="disc" style="color:var(--red);margin:8px 0 0">' + esc(nomeErr) + '</p>' : '') +
+      '<div class="nomeriga"><input type="text" id="nomeIn" maxlength="30" autocomplete="given-name" value="' + esc(n) + '" placeholder="Il tuo nome"><button type="button" class="btnnome" id="nomeOk">Salva</button></div>' +
       (dove !== 'info' ? '<button type="button" class="linknome" id="nomeNo">Preferisco di no</button>' : '') + '</div>';
   }
   function legaNome() {
     if ($('nomeCambia')) $('nomeCambia').onclick = function () { nomeApri = true; mostra(); setTimeout(function () { var i = $('nomeIn'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } }, 50); };
-    // niente <form>: su iPhone l'invio del modulo ricaricava la pagina senza il codice del link (02/01/2027)
-    if ($('nomeOk')) $('nomeOk').onclick = function (e) { e.preventDefault(); salvaNome(); };
-    if ($('nomeIn')) { $('nomeIn').onkeydown = function (e) { if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); salvaNome(); } };
-      $('nomeIn').oninput = function () { nomeBozza = this.value; };
-      if (nomeBozza !== null && nomeScrive) { var i = $('nomeIn'); try { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } catch (e) {} }
-      $('nomeIn').onfocus = function () { nomeScrive = true; }; $('nomeIn').onblur = function () { setTimeout(function () { if (document.activeElement !== $('nomeIn')) nomeScrive = false; }, 0); }; }
+    if ($('nomeOk')) $('nomeOk').onclick = function () { nomeApri = false; var v = $('nomeIn').value.trim().slice(0, 30); scrivi('pc_nome', v); if (!v) { try { localStorage.removeItem('pc_nome'); } catch (e) {} } mostra(); };
     if ($('nomeNo')) $('nomeNo').onclick = function () { scrivi('pc_nome_no', '1'); mostra(); };
   }
   function sezioneMsg() {
@@ -1819,16 +1801,8 @@ var BEN = (function () {
   function card(titolo, tipo, testo, piccola, extra) {
     return '<section class="card' + (piccola ? ' piccola' : '') + '"><h2><span>' + esc(titolo) + (extra && extra.spostato ? '<span class="spostato">(spostato)</span>' : '') + '</span>' + (tipo ? '<span class="tipo">' + esc(tipo) + '</span>' : '') + '</h2><p>' + testoConRicetta(testo) + '</p>' + (extra && extra.appunto ? boxAppunto(extra.m, extra.d) : '') + '</section>';
   }
-  // avviso sopra il menù: le ricette del mese stanno nella sezione Ricette (Manuel, 01/01/2027)
-  function avvisoRicette() {
-    if (!puo('ricette') || !P) return '';
-    var n = RIC ? ricetteMese().length : Math.max((P.righe || []).filter(function (r) { return /ricetta del mese:/i.test(String(r.t || '')); }).length, (Array.isArray(P.ricette) ? P.ricette.filter(function (x) { return typeof x === 'number'; }) : []).length);
-    if (!n) return '';
-    return '<button type="button" class="ricnuove" id="vaiRicette"><span>Questo mese hai <b>' + (n === 1 ? 'una ricetta nuova' : n + ' ricette nuove') + '</b></span><span>Ricette \u2192</span></button>';
-  }
-  function legaAvvisoRicette() { if ($('vaiRicette')) $('vaiRicette').onclick = function () { vista = 'ricette'; ricAperta = null; ricPadre = null; mostra(); }; }
   function vistaGiorno() {
-    var h = bannerAudio() + bannerFoto() + (msgAttivi() ? boxNome('home') : '') + (typeof BEN !== 'undefined' ? BEN.scheda() : '') + guidaHome() + bannerProssimo() + validita() + richiamo() + avvisoRicette() + '<div class="giorni" role="group" aria-label="Giorno della settimana">';
+    var h = bannerAudio() + bannerFoto() + (msgAttivi() ? boxNome('home') : '') + (typeof BEN !== 'undefined' ? BEN.scheda() : '') + guidaHome() + bannerProssimo() + validita() + richiamo() + '<div class="giorni" role="group" aria-label="Giorno della settimana">';
     for (var d = 0; d < 7; d++) h += '<button type="button" data-d="' + d + '" aria-pressed="' + (d === giorno) + '" class="' + (d === oggi ? 'oggi' : '') + '"><b>' + (d + 1) + '</b>' + BREVI[d] + '</button>';
     h += '</div><h2 style="margin:0 0 10px;font-size:1.05em">' + GIORNI[giorno] + (giorno === oggi ? ' \u00b7 oggi' : '') + '</h2>';
     if (puo('scambi')) h += '<div class="barra"><button type="button" id="scGiorno">\u21c4 Scambia tutto il giorno</button>' + (modificato() ? '<button type="button" class="ripri" id="ripri">Ripristina ordine originale</button>' : '') + '</div>' + notaScambi();
@@ -1839,7 +1813,7 @@ var BEN = (function () {
       if (m === 'PRANZO' && P.merenda) h += card('Merenda', '', P.merenda, true);
     });
     $('main').innerHTML = h; if (typeof BEN !== 'undefined') BEN.lega();
-    attivaRichiamo(); attivaAppunti(giorno); attivaHome(); legaAvvisoRicette();
+    attivaRichiamo(); attivaAppunti(giorno); attivaHome();
     if ($('vaiAudio')) $('vaiAudio').onclick = function () { vista = 'audio'; mostra(); };
     legaNome(); legaBannerFoto();
     if ($('scGiorno')) $('scGiorno').onclick = function () { sceltaGiorno(giorno); };
@@ -1850,7 +1824,7 @@ var BEN = (function () {
     var sel = document.querySelector('.giorni [aria-pressed="true"]'); if (sel && sel.scrollIntoView) sel.scrollIntoView({ inline: 'center', block: 'nearest' });
   }
   function vistaSettimana() {
-    var h = bannerProssimo() + validita() + richiamo() + avvisoRicette() + (modificato() && puo('scambi') ? '<div class="barra"><button type="button" class="ripri" id="ripri">Ripristina ordine originale</button></div>' : '') + '<div class="sett">';
+    var h = bannerProssimo() + validita() + richiamo() + (modificato() && puo('scambi') ? '<div class="barra"><button type="button" class="ripri" id="ripri">Ripristina ordine originale</button></div>' : '') + '<div class="sett">';
     MOM.forEach(function (m) {
       h += '<h2>' + NOMI[m].toUpperCase() + '</h2>';
       for (var d = 0; d < 7; d++) { var r = pastoV(m, d); if (!r) continue; h += '<div class="r' + (d === oggi ? ' oggi' : '') + '"><div class="g">' + BREVI[d] + '</div><div>' + (r.tipo ? '<span class="tipo">' + esc(r.tipo) + '</span><br>' : '') + testoConRicetta(r.t) + (notaDi(m, d) ? '<span class="ap">\u270e ' + esc(notaDi(m, d)) + '</span>' : '') + '</div></div>'; }
@@ -1858,7 +1832,7 @@ var BEN = (function () {
       if (m === 'PRANZO' && P.merenda) h += '<h2>MERENDA</h2><p>' + esc(P.merenda) + '</p>';
     });
     $('main').innerHTML = h + '</div>' + (puo('stampa') ? bottoneStampa() : '') + bottoneFoto(); attivaFoto();
-    attivaRichiamo(); attivaStampa(); legaAvvisoRicette();
+    attivaRichiamo(); attivaStampa();
     if ($('ripri')) $('ripri').onclick = ripristina;
   }
   var REPARTI = ['Frutta e verdura', 'Carne e pesce', 'Uova e latticini', 'Pane, cereali e legumi', 'Dispensa'];
@@ -1967,7 +1941,7 @@ var BEN = (function () {
     // prima quello che è scritto nel menù; i numeri salvati col piano servono quando un nome non si riconosce (ritoccato a mano)
     var ids = [], scritte = 0, num = Array.isArray(P.ricette) ? P.ricette.filter(function (x) { return typeof x === 'number'; }) : [];
     (P.righe || []).forEach(function (r) { var mm = String(r.t || '').match(/ricetta del mese:\s*(.+)$/i); if (!mm) return; scritte++; var id = idDaTitolo(mm[1]); if (id && ids.indexOf(id) < 0) ids.push(id); });
-    num.forEach(function (id) { if ((!scritte || ids.length < scritte) && ids.indexOf(id) < 0) ids.push(id); });   // dal 01/01/2027 le ricette non sono più scritte nel menù: valgono i numeri del piano
+    num.forEach(function (id) { if (ids.length < scritte && ids.indexOf(id) < 0) ids.push(id); });
     return ids.map(function (id) { return RIC.filter(function (x) { return x.id === id; })[0]; }).filter(Boolean);
   }
   function doveRicetta(r) {
@@ -1979,13 +1953,6 @@ var BEN = (function () {
     for (var j = 0; j < rr.length; j++) { var y = rr[j], u = String(y.t || ''), q = u.search(/ricetta del mese:/i); if (q >= 0 && !idDaTitolo(u.slice(q).replace(/^ricetta del mese:\s*/i, ''))) return quando(y); }
     return '';
     function quando(x) { return GIORNI[x.d].toLowerCase() + (x.m === 'PRANZO' ? ' a pranzo' : x.m === 'CENA' ? ' a cena' : ' a colazione'); }
-  }
-  // ricette non scritte nel menù (dal 01/01/2027): i pasti del piano con lo stesso bollino, a cena o a pranzo di sabato e domenica
-  function postiRicetta(r) {
-    var tipi = r.regola === 'uova' ? ['U'] : (r.tipi || []), rr = P && P.righe || [], out = [];
-    rr.forEach(function (x) { if ((x.m === 'CENA' || (x.m === 'PRANZO' && x.d >= 5)) && tipi.indexOf(String(x.tipo || '').toUpperCase()) >= 0) out.push(x); });
-    out.sort(function (a, b) { return a.d - b.d || (a.m === 'PRANZO' ? -1 : 1); });
-    return out.slice(0, 3).map(function (x) { return GIORNI[x.d].toLowerCase() + (x.m === 'PRANZO' ? ' a pranzo' : ' a cena'); }).join(', ');
   }
   function salsine() { return RIC ? RIC.filter(function (x) { return x.sez === 'Salsine per le verdure'; }) : []; }
   document.addEventListener('click', function (e) {
@@ -2055,7 +2022,7 @@ var BEN = (function () {
     var mie = ricetteMese();
     var h = '<div class="ric"><h2 style="margin:0 0 12px;font-size:1.05em">Le tue ricette del mese</h2>';
     if (!mie.length) h += '<div class="vuoto">Le tue ricette arriveranno con il prossimo menù.</div>';
-    else h += mie.map(function (r) { var dove = doveRicetta(r), posti = dove ? '' : postiRicetta(r); return '<button type="button" class="rcard" data-id="' + r.id + '">' + (r.foto ? '<img loading="lazy" alt="" src="foto/' + r.id + '.jpg">' : '<i class="nofoto"></i>') + '<span>' + esc(r.titolo) + '<small>' + (dove ? 'Nel tuo menù: ' + esc(dove) + ' · ' : '') + 'al posto di un pasto ' + esc((r.regola === 'uova' ? ['U'] : r.tipi).join(' o ')) + (posti ? ', per esempio ' + esc(posti) : '') + '</small></span></button>'; }).join('') +
+    else h += mie.map(function (r) { var dove = doveRicetta(r); return '<button type="button" class="rcard" data-id="' + r.id + '">' + (r.foto ? '<img loading="lazy" alt="" src="foto/' + r.id + '.jpg">' : '<i class="nofoto"></i>') + '<span>' + esc(r.titolo) + '<small>' + (dove ? 'Nel tuo menù: ' + esc(dove) + ' · ' : '') + 'al posto di un pasto ' + esc((r.regola === 'uova' ? ['U'] : r.tipi).join(' o ')) + '</small></span></button>'; }).join('') +
       '<p class="nota-sc" style="margin:4px 0 14px">Sono un\u2019alternativa al pasto scritto nel menù: se preferisci, segui il pasto normale. Non mangiare mai cibi a cui sei allergica/o e, se un cibo non ti fa sentire bene, evitalo.</p>';
     h += premioHtml() + '</div>';
     m.innerHTML = h;
@@ -2118,15 +2085,7 @@ var BEN = (function () {
   function appuntamentoTxt(t) { t = Number(t); if (!(t > Date.now() - 3 * 3600000)) return ''; var d = new Date(t), p = function (n) { return (n < 10 ? '0' : '') + n; }; return 'Appuntamento: ' + ['DOM', 'LUN', 'MAR', 'MER', 'GIO', 'VEN', 'SAB'][d.getDay()] + ' ' + p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + String(d.getFullYear()).slice(2) + ' \u00b7 ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
   function errore(msg) { $('sotto').textContent = ''; $('sotto').className = ''; $('nav').hidden = true; $('main').innerHTML = '<div class="vuoto">' + msg + '</div>'; }
   var API = 'https://script.google.com/macros/s/AKfycbw_arUeUKxe_7lbKZEecvM3NSuxmOjnrnlP8JHRk8NMN1rLZpQ3117xoSfOiZyrYq5P/exec';
-  // il codice del link si ricorda sul telefono: se la pagina si apre senza codice (icona salvata male, ricarica) usa quello ricordato (Manuel, 02/01/2027)
   var token = (new URLSearchParams(location.search).get('k') || '').trim();
-  (function () {
-    var ok = /^[a-f0-9]{20}$/;
-    try {
-      if (ok.test(token)) localStorage.setItem('pc_token', token);
-      else { var t = localStorage.getItem('pc_token') || ''; if (ok.test(t)) { token = t; var u = new URL(location.href); u.searchParams.set('k', t); history.replaceState(null, '', u.toString()); } }
-    } catch (e) {}
-  })();
   var ultimo = 0, firma = '';
   var benAvviato = false;
   function avviaBen() { if (benAvviato || typeof BEN === 'undefined' || FUN.benessere !== true) return; benAvviato = true; BEN.avvia({ token: token, api: API, attivo: function () { return FUN.benessere === true; }, cambiato: function () { if (vista === 'giorno') mostra(); } }); }
@@ -2161,7 +2120,7 @@ var BEN = (function () {
         if (!r.piano) { errore((prossimo ? 'Men\u00f9 disponibile nei prossimi giorni.' : 'Il men\u00f9 d\u2019esempio non \u00e8 ancora disponibile.') + (appuntamentoTxt(r.appuntamento) ? '<br><br><span style="color:var(--red);font-weight:700">' + esc(appuntamentoTxt(r.appuntamento)) + '</span>' : '')); return; }
         var nuovo = P && P.codice !== r.piano.codice;
         P = r.piano; caricaScambi(); pulisciNote();
-        $('titolo').firstChild.nodeValue = 'Men\u00f9 d\u2019esempio n\u00b0 ' + P.codice; $('sotto').innerHTML = appuntamentoTxt(r.appuntamento) ? esc(appuntamentoTxt(r.appuntamento)).replace(/^(Appuntamento:)\s*(.*)$/, '$1 <span style="white-space:nowrap">$2</span>') : ''; $('sotto').className = appuntamentoTxt(r.appuntamento) ? 'app' : '';
+        $('titolo').firstChild.nodeValue = 'Men\u00f9 d\u2019esempio n\u00b0 ' + P.codice; $('sotto').textContent = appuntamentoTxt(r.appuntamento); $('sotto').className = appuntamentoTxt(r.appuntamento) ? 'app' : '';
         avviaGioco();
         $('nav').hidden = false;
         if (nuovo) { vista = 'giorno'; }
@@ -2173,14 +2132,14 @@ var BEN = (function () {
         // copia di riserva: se Google non risponde o non c'è connessione, mostra l'ultimo menù scaricato
         var r = null; try { r = JSON.parse(localStorage.getItem('pc_ultimo') || 'null'); } catch (e) {}
         if (r && r.piano && !P) { firma = 'riserva'; FUN = r.funzioni || {}; AUDIO = []; MSG = r.messaggi || []; PERS = r.personale || null; MIS = r.misure || []; if (r.fissi) AUDIO_FISSI = r.fissi; P = r.piano; prossimo = null; caricaScambi();
-          $('titolo').firstChild.nodeValue = 'Men\u00f9 d\u2019esempio n\u00b0 ' + P.codice; $('sotto').innerHTML = appuntamentoTxt(r.appuntamento) ? esc(appuntamentoTxt(r.appuntamento)).replace(/^(Appuntamento:)\s*(.*)$/, '$1 <span style="white-space:nowrap">$2</span>') : ''; $('sotto').className = appuntamentoTxt(r.appuntamento) ? 'app' : '';
+          $('titolo').firstChild.nodeValue = 'Men\u00f9 d\u2019esempio n\u00b0 ' + P.codice; $('sotto').textContent = appuntamentoTxt(r.appuntamento); $('sotto').className = appuntamentoTxt(r.appuntamento) ? 'app' : '';
           $('nav').hidden = false; $('riserva').hidden = false; avviaGioco(); oggi = (new Date().getDay() + 6) % 7; giorno = oggi; mostra(); return; }
         if (!P) errore('Non riesco a caricare il men\u00f9 d\u2019esempio. Controlla la connessione e riprova.');
       });
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2027-01-02a', ultimoControllo = Date.now();
+  var VERSIONE = '2027-01-02r', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
