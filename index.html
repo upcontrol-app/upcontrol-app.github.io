@@ -1612,8 +1612,9 @@ var BEN = (function () {
   }
   function attivaAppunti(d) {
     Array.prototype.forEach.call(document.querySelectorAll('.app'), function (box) {
-      var m = box.getAttribute('data-m');
-      box.querySelector('.apri').onclick = function () {
+      var m = box.getAttribute('data-m'), ap = box.querySelector('.apri');
+      if (!ap) return;   // la riga dell'appuntamento in alto ha anche lei la classe "app": va saltata (02/01/2027)
+      ap.onclick = function () {
         var t = notaDi(m, d);
         box.innerHTML = '<textarea maxlength="1000" placeholder="Es. sostituito con\u2026, da comprare\u2026">' + esc(t) + '</textarea><div class="az"><button type="button" class="salva">Salva</button><button type="button" class="annulla">Annulla</button>' + (t ? '<button type="button" class="cancella">Cancella</button>' : '') + '</div>';
         var ta = box.querySelector('textarea'); ta.focus();
@@ -2139,7 +2140,7 @@ var BEN = (function () {
   }
   carica(false);
   // aggiornamento automatico della pagina: se su internet c'è una versione nuova, la pagina si ricarica da sola
-  var VERSIONE = '2027-01-02r', ultimoControllo = Date.now();
+  var VERSIONE = '2027-01-02s', ultimoControllo = Date.now();
   function controllaVersione() {
     ultimoControllo = Date.now();
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (x) { return x.text(); }).then(function (t) {
